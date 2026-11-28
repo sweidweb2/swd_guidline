@@ -6,19 +6,30 @@ import {
   normalizeInspirationPath,
   OTHER_CATEGORY_VALUE,
   resolveInspirationCategory,
+  stripInspirationLinkPrefix,
 } from "@/validations/inspiration";
 
+describe("stripInspirationLinkPrefix", () => {
+  it("removes http(s) so the field stays domain-only", () => {
+    expect(stripInspirationLinkPrefix("https://etkan.org")).toBe("etkan.org");
+    expect(stripInspirationLinkPrefix("http://example.com/path")).toBe(
+      "example.com/path",
+    );
+    expect(stripInspirationLinkPrefix(" example.com ")).toBe("example.com");
+  });
+});
+
 describe("normalizeInspirationPath", () => {
-  it("forces https and strips spaces", () => {
-    expect(normalizeInspirationPath(" etkan.org ")).toBe("https://etkan.org");
-    expect(normalizeInspirationPath("http://example.com")).toBe(
+  it("always prefixes https://", () => {
+    expect(normalizeInspirationPath("etkan.org")).toBe("https://etkan.org");
+    expect(normalizeInspirationPath("https://example.com")).toBe(
       "https://example.com",
     );
   });
 });
 
 describe("createInspirationFormSchema", () => {
-  it("accepts an existing category and normalizes path", () => {
+  it("accepts domain-only path and normalizes to https", () => {
     const parsed = createInspirationFormSchema.safeParse({
       path: "etkan.org",
       categoryKey: "Portfolio",
@@ -33,7 +44,7 @@ describe("createInspirationFormSchema", () => {
   it("rejects localhost and bare hostnames", () => {
     expect(
       createInspirationFormSchema.safeParse({
-        path: "https://localhost",
+        path: "localhost",
         categoryKey: "Portfolio",
       }).success,
     ).toBe(false);
@@ -46,18 +57,9 @@ describe("createInspirationFormSchema", () => {
     ).toBe(false);
   });
 
-  it("rejects non-https schemes after normalize only if invalid domain", () => {
-    expect(
-      createInspirationFormSchema.safeParse({
-        path: "ftp://files.example.com",
-        categoryKey: "Portfolio",
-      }).success,
-    ).toBe(false);
-  });
-
   it("requires custom category when Other is selected", () => {
     const parsed = createInspirationFormSchema.safeParse({
-      path: "https://example.com",
+      path: "example.com",
       categoryKey: OTHER_CATEGORY_VALUE,
       customCategory: "",
     });
@@ -66,7 +68,7 @@ describe("createInspirationFormSchema", () => {
 
   it("accepts Other with a custom category", () => {
     const parsed = createInspirationFormSchema.safeParse({
-      path: "https://example.com",
+      path: "example.com",
       categoryKey: OTHER_CATEGORY_VALUE,
       customCategory: " Gallery ",
     });
@@ -77,7 +79,7 @@ describe("createInspirationFormSchema", () => {
 describe("createInspirationSchema", () => {
   it("rejects empty category", () => {
     const parsed = createInspirationSchema.safeParse({
-      path: "https://example.com",
+      path: "example.com",
       category: " ",
     });
     expect(parsed.success).toBe(false);

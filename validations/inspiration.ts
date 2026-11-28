@@ -3,6 +3,9 @@ import { z } from "zod";
 /** Sentinel value for the searchable category combobox “Other” option. */
 export const OTHER_CATEGORY_VALUE = "__other__";
 
+/** Locked link scheme shown as a fixed prefix in the create form. */
+export const INSPIRATION_LINK_PREFIX = "https://";
+
 /** Domain with a real TLD — e.g. example.com, sub.example.co.uk */
 const HOSTNAME_RE =
   /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
@@ -17,14 +20,19 @@ const categorySchema = z
     "Use letters, numbers, spaces, or & / ' -",
   );
 
+/** Strip scheme / spaces so the form field is domain (+ optional path) only. */
+export function stripInspirationLinkPrefix(value: string) {
+  return value
+    .trim()
+    .replace(/\s+/g, "")
+    .replace(/^https:\/\//i, "")
+    .replace(/^http:\/\//i, "");
+}
+
 export function normalizeInspirationPath(value: string) {
-  const cleaned = value.trim().replace(/\s+/g, "");
-  if (!cleaned) return cleaned;
-  if (/^https:\/\//i.test(cleaned)) return cleaned;
-  if (/^http:\/\//i.test(cleaned)) {
-    return cleaned.replace(/^http:\/\//i, "https://");
-  }
-  return `https://${cleaned}`;
+  const hostPath = stripInspirationLinkPrefix(value);
+  if (!hostPath) return "";
+  return `${INSPIRATION_LINK_PREFIX}${hostPath}`;
 }
 
 function assertInspirationPath(value: string, ctx: z.RefinementCtx) {
@@ -34,7 +42,7 @@ function assertInspirationPath(value: string, ctx: z.RefinementCtx) {
   } catch {
     ctx.addIssue({
       code: "custom",
-      message: "Use a full link like https://example.com",
+      message: "Enter a domain like example.com",
     });
     return;
   }
@@ -42,7 +50,7 @@ function assertInspirationPath(value: string, ctx: z.RefinementCtx) {
   if (url.protocol !== "https:") {
     ctx.addIssue({
       code: "custom",
-      message: "Link must start with https://",
+      message: "Link must use https://",
     });
   }
 
@@ -66,19 +74,12 @@ function assertInspirationPath(value: string, ctx: z.RefinementCtx) {
       message: "Use a domain with a TLD (e.g. example.com)",
     });
   }
-
-  if (/\s/.test(value)) {
-    ctx.addIssue({
-      code: "custom",
-      message: "Link cannot contain spaces",
-    });
-  }
 }
 
 const pathSchema = z
   .string()
   .trim()
-  .min(1, "Link is required")
+  .min(1, "Domain is required")
   .max(2048, "Link is too long")
   .transform(normalizeInspirationPath)
   .superRefine(assertInspirationPath);

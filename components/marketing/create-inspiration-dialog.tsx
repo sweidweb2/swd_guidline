@@ -22,8 +22,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   createInspirationFormSchema,
+  INSPIRATION_LINK_PREFIX,
   OTHER_CATEGORY_VALUE,
   resolveInspirationCategory,
+  stripInspirationLinkPrefix,
   type CreateInspirationFormInput,
   type CreateInspirationFormValues,
 } from "@/validations/inspiration";
@@ -43,6 +45,7 @@ export function CreateInspirationDialog({
     control,
     watch,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<CreateInspirationFormInput, unknown, CreateInspirationFormValues>(
     {
@@ -50,7 +53,7 @@ export function CreateInspirationDialog({
       mode: "onBlur",
       reValidateMode: "onChange",
       defaultValues: {
-        path: "https://",
+        path: "",
         categoryKey: "",
         customCategory: "",
       },
@@ -59,6 +62,11 @@ export function CreateInspirationDialog({
 
   const categoryKey = watch("categoryKey");
   const showCustomCategory = categoryKey === OTHER_CATEGORY_VALUE;
+  const {
+    onChange: onPathChange,
+    onBlur: onPathBlur,
+    ...pathField
+  } = register("path");
 
   function onSubmit(values: CreateInspirationFormValues) {
     const category = resolveInspirationCategory(
@@ -111,17 +119,47 @@ export function CreateInspirationDialog({
         >
           <div className="grid gap-2">
             <Label htmlFor="inspiration-path">Link</Label>
-            <Input
-              id="inspiration-path"
-              type="url"
-              inputMode="url"
-              placeholder="https://example.com"
-              autoComplete="url"
-              spellCheck={false}
-              aria-invalid={Boolean(errors.path)}
-              aria-describedby="inspiration-path-hint"
-              {...register("path")}
-            />
+            <div
+              className={
+                errors.path
+                  ? "flex min-h-11 items-stretch overflow-hidden rounded-lg border border-destructive bg-transparent ring-3 ring-destructive/20 dark:bg-input/30 sm:min-h-8"
+                  : "flex min-h-11 items-stretch overflow-hidden rounded-lg border border-input bg-transparent dark:bg-input/30 sm:min-h-8"
+              }
+            >
+              <span
+                aria-hidden
+                className="flex shrink-0 items-center border-r border-input bg-muted/60 px-2.5 font-mono text-sm text-muted-foreground select-none"
+              >
+                {INSPIRATION_LINK_PREFIX}
+              </span>
+              <Input
+                id="inspiration-path"
+                type="text"
+                inputMode="url"
+                placeholder="example.com"
+                autoComplete="url"
+                spellCheck={false}
+                aria-invalid={Boolean(errors.path)}
+                aria-describedby="inspiration-path-hint"
+                className="min-h-11 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 sm:min-h-8 dark:bg-transparent"
+                {...pathField}
+                onBlur={onPathBlur}
+                onChange={(event) => {
+                  const next = stripInspirationLinkPrefix(event.target.value);
+                  event.target.value = next;
+                  void onPathChange(event);
+                }}
+                onPaste={(event) => {
+                  event.preventDefault();
+                  const pasted = event.clipboardData.getData("text");
+                  const next = stripInspirationLinkPrefix(pasted);
+                  setValue("path", next, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
+              />
+            </div>
             {errors.path ? (
               <p className="text-sm text-destructive">{errors.path.message}</p>
             ) : (
@@ -129,7 +167,7 @@ export function CreateInspirationDialog({
                 id="inspiration-path-hint"
                 className="text-xs text-muted-foreground"
               >
-                https:// only · public domain with a TLD (e.g. example.com)
+                Domain only — https:// is fixed (e.g. example.com)
               </p>
             )}
           </div>

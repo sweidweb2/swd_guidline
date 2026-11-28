@@ -133,7 +133,7 @@ export function InspirationsBrowser({
       <div
         className={cn(
           "flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 px-6 py-12 text-center",
-          compact ? "h-full min-h-0" : "flex-1 py-16",
+          compact ? "py-12" : "flex-1 py-16",
           className,
         )}
       >
@@ -152,20 +152,15 @@ export function InspirationsBrowser({
     <div
       className={cn(
         "flex min-h-0 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]",
-        compact ? "h-full overflow-hidden" : "flex-1 gap-6 lg:gap-8",
+        compact ? "w-full" : "flex-1 gap-6 lg:gap-8",
         className,
       )}
     >
-      <aside className={cn("min-w-0", compact && "min-h-0 overflow-hidden")}>
+      <aside className="min-w-0">
         <p className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase sm:mb-3">
           Sites
         </p>
-        <ul
-          className={cn(
-            "flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0",
-            compact && "lg:max-h-full lg:overflow-y-auto",
-          )}
-        >
+        <ul className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
           {items.map((item) => {
             const active = item.id === selected.id;
             return (
@@ -199,7 +194,7 @@ export function InspirationsBrowser({
         </ul>
       </aside>
 
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 sm:gap-3">
+      <section className="flex min-w-0 flex-col gap-2 sm:gap-3">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <div className="min-w-0">
             <h2
@@ -229,7 +224,7 @@ export function InspirationsBrowser({
           </Button>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
           <div className="flex shrink-0 items-center gap-3 border-b border-border bg-muted/80 px-3 py-2">
             <div className="flex shrink-0 items-center gap-1.5" aria-hidden>
               <span className="size-2.5 rounded-full bg-destructive/70" />
@@ -252,8 +247,8 @@ export function InspirationsBrowser({
           <div
             ref={containerRef}
             className={cn(
-              "relative w-full overflow-hidden bg-muted",
-              compact ? "min-h-0 flex-1" : "aspect-[1440/900]",
+              "relative w-full overflow-hidden bg-muted aspect-[1440/900]",
+              compact && "max-h-[min(22rem,55vh)]",
             )}
           >
             {previewStatus === "loading" ? <PreviewLoading /> : null}

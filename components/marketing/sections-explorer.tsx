@@ -2,19 +2,13 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 
-import {
-  InspirationsBrowserSection,
-  PlaceholderFeaturesSection,
-  PlaceholderHeroSection,
-} from "@/components/marketing/section-bodies";
+import { InspirationsBrowserSection } from "@/components/marketing/section-bodies";
 import { SectionShowcaseFrame } from "@/components/marketing/section-showcase-frame";
 import { SHOWCASE_SECTIONS } from "@/constants/showcase-sections";
 import { cn } from "@/lib/utils";
 
 const SECTION_BODIES: Record<string, () => ReactNode> = {
   "inspirations-browser": () => <InspirationsBrowserSection />,
-  "placeholder-hero": () => <PlaceholderHeroSection />,
-  "placeholder-features": () => <PlaceholderFeaturesSection />,
 };
 
 export function SectionsExplorer() {
