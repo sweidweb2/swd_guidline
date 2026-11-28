@@ -11,10 +11,12 @@
   --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
   --font-heading:
     "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
-  --color-brand-cream: var(--brand-cream);
-  --color-brand-violet: var(--brand-violet);
-  --color-brand-purple: var(--brand-purple);
-  --color-brand-deep: var(--brand-deep);
+  --color-brand-light: var(--brand-light);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-dark-deep: var(--brand-dark-deep);
+  --color-brand-dark-raised: var(--brand-dark-raised);
+  --color-brand-dark-soft: var(--brand-dark-soft);
+  --color-brand-neon: var(--brand-neon);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -54,90 +56,198 @@
 }
 
 :root {
-  /* Brand palette */
-  --brand-cream: #fff7d1;
-  --brand-violet: #8b5dff;
-  --brand-purple: #6a42c2;
-  --brand-deep: #563a9c;
+  /*
+   * 60-30-10 palette
+   * 60% light surfaces  → --brand-light
+   * 30% dark structure  → --brand-dark (+ levels)
+   * 10% neon accent     → --brand-neon
+   *
+   * Dark scale (no pure black):
+   *   deep  #0e0e0e  | base #121212 | raised #1a1a1a | soft #242424
+   */
+  --brand-light: #f0f3ff;
+  --brand-dark: #121212;
+  --brand-dark-deep: #0e0e0e;
+  --brand-dark-raised: #1a1a1a;
+  --brand-dark-soft: #242424;
+  --brand-neon: #00ff87;
 
-  --background: #f0f3ff;
-  --foreground: #000000;
-  --background-dot: color-mix(in srgb, var(--brand-purple) 14%, transparent);
-  --card: #ffffff;
-  --card-foreground: #000000;
-  --popover: #ffffff;
-  --popover-foreground: #000000;
-  --primary: var(--brand-violet);
-  --primary-foreground: #ffffff;
-  --secondary: var(--brand-purple);
-  --secondary-foreground: #ffffff;
-  --muted: color-mix(in srgb, var(--brand-cream) 70%, var(--brand-violet) 30%);
+  --background: var(--brand-light);
+  --foreground: var(--brand-dark);
+  --background-dot: color-mix(in srgb, var(--brand-dark) 10%, transparent);
+
+  --card: var(--brand-light);
+  --card-foreground: var(--brand-dark);
+  --popover: var(--brand-light);
+  --popover-foreground: var(--brand-dark);
+
+  /* 10% — neon for primary actions */
+  --primary: var(--brand-neon);
+  --primary-foreground: var(--brand-dark);
+
+  /* 30% — dark for secondary chrome */
+  --secondary: var(--brand-dark);
+  --secondary-foreground: #f5f5f5;
+
+  --muted: color-mix(in srgb, var(--brand-light) 82%, var(--brand-dark) 18%);
   --muted-foreground: #525252;
-  --accent: color-mix(in srgb, var(--brand-cream) 85%, var(--brand-violet) 15%);
-  --accent-foreground: #000000;
+  --accent: color-mix(in srgb, var(--brand-light) 90%, var(--brand-neon) 10%);
+  --accent-foreground: var(--brand-dark);
+
   --destructive: oklch(0.577 0.245 27.325);
-  --border: color-mix(in srgb, var(--brand-purple) 22%, white 78%);
-  --input: color-mix(in srgb, var(--brand-purple) 22%, white 78%);
-  --ring: var(--brand-violet);
-  --chart-1: var(--brand-violet);
-  --chart-2: var(--brand-purple);
-  --chart-3: var(--brand-deep);
-  --chart-4: color-mix(in srgb, var(--brand-violet) 60%, white 40%);
-  --chart-5: color-mix(in srgb, var(--brand-deep) 70%, black 30%);
+  --border: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
+  --input: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
+  --ring: var(--brand-neon);
+
+  --chart-1: var(--brand-neon);
+  --chart-2: var(--brand-dark);
+  --chart-3: color-mix(in srgb, var(--brand-neon) 55%, var(--brand-dark) 45%);
+  --chart-4: color-mix(in srgb, var(--brand-neon) 35%, var(--brand-light) 65%);
+  --chart-5: var(--brand-dark-soft);
+
   --radius: 0.625rem;
-  /* Solid primary-purple portal chrome around the inset panel */
-  --sidebar: var(--brand-purple);
-  --sidebar-foreground: #ffffff;
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: color-mix(in srgb, white 16%, var(--brand-purple) 84%);
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: color-mix(in srgb, white 18%, var(--brand-purple) 82%);
-  --sidebar-ring: var(--primary);
+
+  /* Dark chrome (30%) with neon accents (10%) */
+  --sidebar: var(--brand-dark);
+  --sidebar-foreground: #f5f5f5;
+  --sidebar-primary: var(--brand-neon);
+  --sidebar-primary-foreground: var(--brand-dark);
+  --sidebar-accent: var(--brand-dark-raised);
+  --sidebar-accent-foreground: #f5f5f5;
+  --sidebar-border: color-mix(in srgb, #f5f5f5 14%, var(--brand-dark) 86%);
+  --sidebar-ring: var(--brand-neon);
 }
 
 .dark {
-  --brand-cream: #fff7d1;
-  --brand-violet: #8b5dff;
-  --brand-purple: #6a42c2;
-  --brand-deep: #563a9c;
+  --brand-light: #f0f3ff;
+  --brand-dark: #121212;
+  --brand-dark-deep: #0e0e0e;
+  --brand-dark-raised: #1a1a1a;
+  --brand-dark-soft: #242424;
+  --brand-neon: #00ff87;
 
-  --background: #1a122e;
-  --background-dot: color-mix(in srgb, var(--brand-cream) 16%, transparent);
-  --foreground: var(--brand-cream);
-  --card: #24183d;
-  --card-foreground: var(--brand-cream);
-  --popover: #24183d;
-  --popover-foreground: var(--brand-cream);
-  --primary: var(--brand-violet);
-  --primary-foreground: #ffffff;
-  --secondary: var(--brand-purple);
-  --secondary-foreground: #ffffff;
-  --muted: #2d214a;
-  --muted-foreground: color-mix(in srgb, var(--brand-cream) 70%, transparent);
-  --accent: var(--brand-deep);
-  --accent-foreground: var(--brand-cream);
+  /* Invert 60/30: dark dominates surfaces in dark mode */
+  --background: var(--brand-dark);
+  --background-dot: color-mix(in srgb, var(--brand-light) 12%, transparent);
+  --foreground: #f5f5f5;
+
+  --card: var(--brand-dark-raised);
+  --card-foreground: #f5f5f5;
+  --popover: var(--brand-dark-raised);
+  --popover-foreground: #f5f5f5;
+
+  --primary: var(--brand-neon);
+  --primary-foreground: var(--brand-dark);
+
+  --secondary: var(--brand-dark-soft);
+  --secondary-foreground: #f5f5f5;
+
+  --muted: var(--brand-dark-raised);
+  --muted-foreground: #a3a3a3;
+  --accent: color-mix(in srgb, var(--brand-neon) 18%, var(--brand-dark) 82%);
+  --accent-foreground: var(--brand-neon);
+
   --destructive: oklch(0.704 0.191 22.216);
-  --border: color-mix(in srgb, var(--brand-violet) 28%, transparent);
-  --input: color-mix(in srgb, var(--brand-violet) 28%, transparent);
-  --ring: var(--brand-violet);
-  --chart-1: var(--brand-violet);
-  --chart-2: var(--brand-purple);
-  --chart-3: var(--brand-cream);
-  --chart-4: color-mix(in srgb, var(--brand-violet) 60%, white 40%);
-  --chart-5: var(--brand-deep);
-  --sidebar: var(--brand-deep);
-  --sidebar-foreground: var(--brand-cream);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
+  --border: color-mix(in srgb, #f5f5f5 12%, transparent);
+  --input: color-mix(in srgb, #f5f5f5 14%, transparent);
+  --ring: var(--brand-neon);
+
+  --chart-1: var(--brand-neon);
+  --chart-2: #f5f5f5;
+  --chart-3: color-mix(in srgb, var(--brand-neon) 50%, #f5f5f5 50%);
+  --chart-4: #525252;
+  --chart-5: var(--brand-dark-soft);
+
+  --sidebar: var(--brand-dark-deep);
+  --sidebar-foreground: #f5f5f5;
+  --sidebar-primary: var(--brand-neon);
+  --sidebar-primary-foreground: var(--brand-dark);
+  --sidebar-accent: var(--brand-dark-raised);
+  --sidebar-accent-foreground: #f5f5f5;
+  --sidebar-border: color-mix(in srgb, #f5f5f5 12%, transparent);
+  --sidebar-ring: var(--brand-neon);
+}
+
+/* Portal-only themes (avatar menu). Scoped to dashboard shell. */
+[data-portal-theme="white"] {
+  --sidebar: var(--brand-light);
+  --sidebar-foreground: var(--brand-dark);
+  --sidebar-primary: var(--brand-neon);
+  --sidebar-primary-foreground: var(--brand-dark);
   --sidebar-accent: color-mix(
     in srgb,
-    var(--brand-violet) 40%,
-    var(--brand-deep) 60%
+    var(--brand-light) 92%,
+    var(--brand-dark) 8%
   );
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: color-mix(in srgb, var(--brand-violet) 35%, transparent);
-  --sidebar-ring: var(--primary);
+  --sidebar-accent-foreground: var(--brand-dark);
+  --sidebar-border: color-mix(
+    in srgb,
+    var(--brand-dark) 12%,
+    var(--brand-light) 88%
+  );
+  --sidebar-ring: var(--brand-neon);
+
+  --background: var(--brand-light);
+  --foreground: var(--brand-dark);
+  --card: var(--brand-light);
+  --card-foreground: var(--brand-dark);
+  --popover: var(--brand-light);
+  --popover-foreground: var(--brand-dark);
+  --muted: color-mix(in srgb, var(--brand-light) 92%, var(--brand-dark) 8%);
+  --muted-foreground: #737373;
+  --accent: color-mix(in srgb, var(--brand-light) 92%, var(--brand-dark) 8%);
+  --accent-foreground: var(--brand-dark);
+  --border: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
+  --input: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
+}
+
+[data-portal-theme="half"] {
+  /* Dark sidebar only — page / inset stay light */
+  --sidebar: var(--brand-dark);
+  --sidebar-foreground: #f5f5f5;
+  --sidebar-primary: var(--brand-neon);
+  --sidebar-primary-foreground: var(--brand-dark);
+  --sidebar-accent: var(--brand-dark-raised);
+  --sidebar-accent-foreground: #f5f5f5;
+  --sidebar-border: color-mix(in srgb, #f5f5f5 14%, var(--brand-dark) 86%);
+  --sidebar-ring: var(--brand-neon);
+
+  --background: var(--brand-light);
+  --foreground: var(--brand-dark);
+  --card: #ffffff;
+  --card-foreground: var(--brand-dark);
+  --popover: #ffffff;
+  --popover-foreground: var(--brand-dark);
+  --muted: color-mix(in srgb, var(--brand-light) 92%, var(--brand-dark) 8%);
+  --muted-foreground: #737373;
+  --accent: color-mix(in srgb, var(--brand-light) 92%, var(--brand-dark) 8%);
+  --accent-foreground: var(--brand-dark);
+  --border: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
+  --input: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
+}
+
+[data-portal-theme="black"] {
+  --sidebar: var(--brand-dark-deep);
+  --sidebar-foreground: #f5f5f5;
+  --sidebar-primary: var(--brand-neon);
+  --sidebar-primary-foreground: var(--brand-dark);
+  --sidebar-accent: var(--brand-dark-raised);
+  --sidebar-accent-foreground: #f5f5f5;
+  --sidebar-border: color-mix(in srgb, #f5f5f5 10%, transparent);
+  --sidebar-ring: var(--brand-neon);
+
+  --background: var(--brand-dark);
+  --foreground: #f5f5f5;
+  --card: var(--brand-dark-raised);
+  --card-foreground: #f5f5f5;
+  --popover: var(--brand-dark-raised);
+  --popover-foreground: #f5f5f5;
+  --muted: var(--brand-dark-soft);
+  --muted-foreground: #a3a3a3;
+  --accent: color-mix(in srgb, var(--brand-neon) 16%, var(--brand-dark) 84%);
+  --accent-foreground: var(--brand-neon);
+  --border: color-mix(in srgb, #f5f5f5 10%, transparent);
+  --input: color-mix(in srgb, #f5f5f5 12%, transparent);
 }
 
 @layer base {

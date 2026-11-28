@@ -28,7 +28,7 @@ export default function NotFound() {
           <Button className="w-full" asChild>
             <Link href={ROUTES.home}>Go home</Link>
           </Button>
-          <Button variant="outline" className="w-full" asChild>
+          <Button variant="secondary" className="w-full" asChild>
             <Link href={ROUTES.dashboard}>Dashboard</Link>
           </Button>
         </ErrorScreen>

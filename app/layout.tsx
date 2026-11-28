@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           enableSystem
           disableTransitionOnChange
         >
-          <NextTopLoader color="#8B5DFF" height={2} showSpinner={false} />
+          <NextTopLoader color="#00FF87" height={2} showSpinner={false} />
           <TooltipProvider>{children}</TooltipProvider>
           <Toaster />
         </ThemeProvider>

@@ -80,7 +80,7 @@ export function AppSidebar() {
                       asChild
                       isActive={isActive}
                       tooltip={item.title}
-                      className="data-active:bg-white/20 data-active:text-white data-active:hover:bg-white/25 data-active:hover:text-white"
+                      className="data-active:bg-sidebar-primary data-active:text-sidebar-primary-foreground data-active:hover:bg-sidebar-primary/90 data-active:hover:text-sidebar-primary-foreground"
                     >
                       <Link href={item.href}>
                         <Icon />

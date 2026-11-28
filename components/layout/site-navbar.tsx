@@ -37,26 +37,20 @@ export function SiteNavbar({ labels }: SiteNavbarProps) {
   const authLinks = (
     <>
       <Button
-        variant="ghost"
+        variant="secondary"
         size="sm"
         asChild
-        className={cn(
-          "min-h-11 justify-start lg:min-h-8",
-          pathname.startsWith(dashboardHref) && "bg-muted",
-        )}
+        className="min-h-11 w-full justify-center lg:min-h-8 lg:w-auto"
       >
         <Link href={dashboardHref} onClick={() => setOpen(false)}>
           {labels.dashboard?.label ?? "Dashboard"}
         </Link>
       </Button>
       <Button
-        variant="ghost"
+        variant="default"
         size="sm"
         asChild
-        className={cn(
-          "min-h-11 justify-start lg:min-h-8",
-          pathname === loginHref && "bg-muted",
-        )}
+        className="min-h-11 w-full justify-center lg:min-h-8 lg:w-auto"
       >
         <Link href={loginHref} onClick={() => setOpen(false)}>
           {labels.login?.label ?? "Login"}
@@ -87,7 +81,9 @@ export function SiteNavbar({ labels }: SiteNavbarProps) {
               size="sm"
               asChild
               className={cn(
-                isNavActive(pathname, item.href) && "bg-muted font-semibold",
+                "text-muted-foreground",
+                isNavActive(pathname, item.href) &&
+                  "font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-8",
               )}
             >
               <Link href={item.href}>{item.label}</Link>
@@ -126,9 +122,9 @@ export function SiteNavbar({ labels }: SiteNavbarProps) {
                     variant="ghost"
                     asChild
                     className={cn(
-                      "h-11 justify-start",
+                      "h-11 justify-start text-muted-foreground",
                       isNavActive(pathname, item.href) &&
-                        "bg-muted font-semibold",
+                        "font-semibold text-foreground",
                     )}
                   >
                     <Link href={item.href} onClick={() => setOpen(false)}>
@@ -137,7 +133,9 @@ export function SiteNavbar({ labels }: SiteNavbarProps) {
                   </Button>
                 ))}
                 <div className="my-2 border-t" />
-                <div className="flex flex-col gap-1">{authLinks}</div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                  {authLinks}
+                </div>
               </nav>
             </SheetContent>
           </Sheet>

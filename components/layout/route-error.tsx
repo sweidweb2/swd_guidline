@@ -34,7 +34,7 @@ export function RouteError({
       <Button type="button" className="w-full" onClick={reset}>
         Try again
       </Button>
-      <Button variant="outline" className="w-full" asChild>
+      <Button variant="secondary" className="w-full" asChild>
         {homeAsAnchor ? (
           <a href={ROUTES.home}>Go home</a>
         ) : (

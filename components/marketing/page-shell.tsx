@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 export type MarketingCta = {
   href: string;
   label: string;
-  variant?: "default" | "outline" | "ghost";
+  variant?: "default" | "secondary" | "outline" | "ghost";
 };
 
 type MarketingPageShellProps = {

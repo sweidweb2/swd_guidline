@@ -37,11 +37,14 @@ export function siteFooterLabels(): SiteFooterLabels {
     connect: [],
     socialHeading: "Follow",
     social: [
-      { href: "https://www.linkedin.com", label: "LinkedIn" },
-      { href: "https://x.com", label: "X" },
-      { href: "https://www.youtube.com", label: "YouTube" },
+      {
+        href: "https://www.linkedin.com/in/ali-sweid-27114b270/",
+        label: "LinkedIn",
+      },
+      { href: "https://x.com/AliSweid638342", label: "X" },
+      { href: "https://www.instagram.com/sweid53", label: "Instagram" },
     ],
     copyright: `© ${new Date().getFullYear()} SWD. All rights reserved.`,
-    note: "Placeholder footer — replace social URLs when ready.",
+    note: "Built by Ali Sweid.",
   };
 }
