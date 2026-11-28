@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+
+import { publicPath, ROUTES } from "@/constants/routes";
+import { pageAlternates, siteUrl } from "@/lib/seo/alternates";
+
+describe("publicPath", () => {
+  it("maps home and slugs without locale prefix", () => {
+    expect(publicPath()).toBe(ROUTES.home);
+    expect(publicPath("")).toBe("/");
+  });
+});
+
+describe("siteUrl / pageAlternates", () => {
+  it("builds canonical paths", () => {
+    expect(siteUrl("/")).toBe("/");
+    expect(siteUrl("/docs")).toBe("/docs");
+    expect(pageAlternates("/").canonical).toBe("/");
+  });
+});

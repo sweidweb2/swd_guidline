@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
 
-import type { Locale } from "@/constants/locales";
 import { pageAlternates, pageOpenGraph } from "@/lib/seo/alternates";
 
 type BuildMarketingMetadataInput = {
-  locale: Locale;
   path: string;
   title: string;
   description: string;
 };
 
 export function buildMarketingMetadata({
-  locale,
   path,
   title,
   description,
@@ -19,7 +16,7 @@ export function buildMarketingMetadata({
   return {
     title,
     description,
-    alternates: pageAlternates(locale, path),
-    openGraph: pageOpenGraph(locale, path, title, description),
+    alternates: pageAlternates(path),
+    openGraph: pageOpenGraph(path, title, description),
   };
 }

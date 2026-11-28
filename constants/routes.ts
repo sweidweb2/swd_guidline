@@ -1,4 +1,3 @@
-import type { Locale } from "@/constants/locales";
 import type { PublicPageSlug } from "@/constants/public-pages";
 
 export const ROUTES = {
@@ -15,7 +14,7 @@ export const ROUTES = {
   settings: "/dashboard/settings",
 } as const;
 
-/** Locale-prefixed marketing path. Home slug `""` → `/en` or `/fr`. */
-export function publicPath(locale: Locale, slug: PublicPageSlug = ""): string {
-  return slug === "" ? `/${locale}` : `/${locale}/${slug}`;
+/** Public marketing path. Home slug `""` → `/`. */
+export function publicPath(slug: PublicPageSlug = ""): string {
+  return slug === "" ? ROUTES.home : `/${slug}`;
 }

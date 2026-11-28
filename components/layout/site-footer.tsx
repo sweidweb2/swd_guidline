@@ -122,25 +122,33 @@ export function SiteFooter({ labels }: SiteFooterProps) {
             </div>
           </div>
 
-          <FooterLinkList
-            heading={labels.exploreHeading}
-            links={labels.explore}
-          />
-          <FooterLinkList
-            heading={labels.programmeHeading}
-            links={labels.programme}
-          />
-          <FooterLinkList
-            heading={labels.connectHeading}
-            links={labels.connect}
-          />
+          {labels.explore.length > 0 ? (
+            <FooterLinkList
+              heading={labels.exploreHeading}
+              links={labels.explore}
+            />
+          ) : null}
+          {labels.programme.length > 0 ? (
+            <FooterLinkList
+              heading={labels.programmeHeading}
+              links={labels.programme}
+            />
+          ) : null}
+          {labels.connect.length > 0 ? (
+            <FooterLinkList
+              heading={labels.connectHeading}
+              links={labels.connect}
+            />
+          ) : null}
         </div>
 
         <Separator className="my-8" />
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground">{labels.copyright}</p>
-          <p className="text-xs text-muted-foreground/80 italic">{labels.note}</p>
+          <p className="text-xs text-muted-foreground/80 italic">
+            {labels.note}
+          </p>
         </div>
       </div>
     </footer>

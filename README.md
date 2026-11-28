@@ -24,3 +24,11 @@ npx supabase link --project-ref <YOUR_PROJECT_REF>
 - `npm test` — Vitest
 - `npm run test:e2e` — Playwright
 - `npm run typecheck` — TypeScript
+- `npm run check` — lint + typecheck + unit tests
+- `npm run db:start` / `db:stop` / `db:status` — local Supabase
+- `npm run db:reset` — reset local DB (migrations + seed)
+- `npm run db:migrate:local` — apply pending migrations locally
+- `npm run db:migrate:remote` — push pending migrations to the linked remote project
+- `npm run db:diff` — generate a migration from schema drift
+- `npm run db:link` — link CLI to a Supabase project
+- `npm run db:types` / `db:types:remote` — generate `types/database.ts`

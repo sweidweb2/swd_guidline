@@ -1,16 +1,5 @@
-/** Marketing page slugs under /en and /fr (home = ""). */
-export const PUBLIC_PAGE_SLUGS = [
-  "",
-  "about",
-  "programme",
-  "portfolio",
-  "impact",
-  "partners",
-  "insights",
-  "apply",
-  "contact",
-  "faq",
-] as const;
+/** Public marketing page slugs (home = ""). */
+export const PUBLIC_PAGE_SLUGS = [""] as const;
 
 export type PublicPageSlug = (typeof PUBLIC_PAGE_SLUGS)[number];
 

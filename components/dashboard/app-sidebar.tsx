@@ -29,19 +29,21 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { DASHBOARD_NAV_ITEMS } from "@/constants/dashboard-nav";
-import { publicPath, ROUTES } from "@/constants/routes";
+import { ROUTES } from "@/constants/routes";
 
-const NAV_ICONS: Record<(typeof DASHBOARD_NAV_ITEMS)[number]["href"], LucideIcon> =
-  {
-    [ROUTES.dashboard]: LayoutDashboardIcon,
-    [ROUTES.users]: UsersIcon,
-    [ROUTES.registrations]: UserPlusIcon,
-    [ROUTES.portfolio]: BriefcaseIcon,
-    [ROUTES.contactUs]: MailIcon,
-    [ROUTES.analytics]: BarChart3Icon,
-    [ROUTES.backup]: DatabaseBackupIcon,
-    [ROUTES.settings]: SettingsIcon,
-  };
+const NAV_ICONS: Record<
+  (typeof DASHBOARD_NAV_ITEMS)[number]["href"],
+  LucideIcon
+> = {
+  [ROUTES.dashboard]: LayoutDashboardIcon,
+  [ROUTES.users]: UsersIcon,
+  [ROUTES.registrations]: UserPlusIcon,
+  [ROUTES.portfolio]: BriefcaseIcon,
+  [ROUTES.contactUs]: MailIcon,
+  [ROUTES.analytics]: BarChart3Icon,
+  [ROUTES.backup]: DatabaseBackupIcon,
+  [ROUTES.settings]: SettingsIcon,
+};
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -52,7 +54,7 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link href={publicPath("en")}>
+              <Link href={ROUTES.home}>
                 <span className="flex size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground">
                   S
                 </span>
