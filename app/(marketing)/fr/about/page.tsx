@@ -5,17 +5,17 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 export const metadata = buildMarketingMetadata({
   locale: "fr",
   path: "/about",
-  title: "À propos d’ASIP",
+  title: "À propos d’swd_guidline",
   description:
-    "Découvrez comment le Programme africain d’initiative pour les startups accompagne les fondateurs à travers le continent.",
+    "Découvrez comment le SWD Guideline accompagne les fondateurs à travers le continent.",
 });
 
 export default function FrAboutPage() {
   return (
     <MarketingPageShell
-      title="À propos d’ASIP"
-      description="ASIP met le réseau, l’expertise et la portée marché du Groupe Telecel au service de startups africaines ambitieuses qui construisent la suite de l’économie numérique."
-      note="Texte provisoire — à remplacer par la version française validée par Telecel."
+      title="À propos d’swd_guidline"
+      description="swd_guidline met le réseau, l’expertise et la portée marché du SWD au service de startups africaines ambitieuses qui construisent la suite de l’économie numérique."
+      note="Texte provisoire — à remplacer par la version française validée par SWD."
       ctas={[
         {
           href: publicPath("fr", "impact"),

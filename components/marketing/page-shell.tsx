@@ -12,7 +12,7 @@ export type MarketingCta = {
 type MarketingPageShellProps = {
   title: string;
   description: string;
-  /** Optional note under body (e.g. Telecel content pending). */
+  /** Optional note under body (e.g. SWD content pending). */
   note?: string;
   ctas?: MarketingCta[];
   children?: ReactNode;

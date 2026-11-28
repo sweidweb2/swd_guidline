@@ -5,9 +5,9 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 export const metadata = buildMarketingMetadata({
   locale: "en",
   path: "/programme",
-  title: "Programme — ASIP",
+  title: "Programme — swd_guidline",
   description:
-    "How the Africa Startup Initiative Program accelerates founders through mentorship, market access and visibility.",
+    "How the SWD Guideline accelerates founders through mentorship, market access and visibility.",
 });
 
 export default function EnProgrammePage() {
@@ -15,7 +15,7 @@ export default function EnProgrammePage() {
     <MarketingPageShell
       title="The programme"
       description="Structured acceleration, ecosystem introductions and visibility that help African technology ventures scale with credibility."
-      note="Placeholder copy — replace with Telecel-approved English when supplied."
+      note="Placeholder copy — replace with SWD-approved English when supplied."
       ctas={[
         {
           href: publicPath("en", "apply"),

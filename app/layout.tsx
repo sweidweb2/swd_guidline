@@ -14,11 +14,10 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "ASIP — Africa Startup Initiative Program",
+    default: "swd_guidline — SWD Guideline",
     template: "%s",
   },
-  description:
-    "Telecel Group’s Africa Startup Initiative Program supporting African technology ventures.",
+  description: "SWD Guideline — internal guidelines and tooling.",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

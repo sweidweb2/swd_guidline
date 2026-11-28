@@ -5,17 +5,17 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 export const metadata = buildMarketingMetadata({
   locale: "en",
   path: "/impact",
-  title: "Impact — ASIP",
+  title: "Impact — swd_guidline",
   description:
-    "Outcomes and stories from the Africa Startup Initiative Program across Africa’s technology ecosystem.",
+    "Outcomes and stories from the SWD Guideline across Africa’s technology ecosystem.",
 });
 
 export default function EnImpactPage() {
   return (
     <MarketingPageShell
       title="Impact"
-      description="Measured outcomes and founder stories that show how ASIP strengthens Africa’s technology ecosystem."
-      note="Placeholder copy — replace with Telecel-approved English when supplied."
+      description="Measured outcomes and founder stories that show how swd_guidline strengthens Africa’s technology ecosystem."
+      note="Placeholder copy — replace with SWD-approved English when supplied."
       ctas={[
         {
           href: publicPath("en", "partners"),

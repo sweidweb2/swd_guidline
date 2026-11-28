@@ -5,17 +5,17 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 export const metadata = buildMarketingMetadata({
   locale: "fr",
   path: "/contact",
-  title: "Contact — ASIP",
+  title: "Contact — swd_guidline",
   description:
-    "Contactez l’équipe du Programme africain d’initiative pour les startups.",
+    "Contactez l’équipe du SWD Guideline.",
 });
 
 export default function FrContactPage() {
   return (
     <MarketingPageShell
       title="Contact"
-      description="Questions sur le programme, les partenariats ou la presse — écrivez à l’équipe ASIP via les canaux ci-dessous."
-      note="Texte provisoire — à remplacer par la version française validée par Telecel. Le formulaire arrivera dans une phase ultérieure."
+      description="Questions sur le programme, les partenariats ou la presse — écrivez à l’équipe swd_guidline via les canaux ci-dessous."
+      note="Texte provisoire — à remplacer par la version française validée par SWD. Le formulaire arrivera dans une phase ultérieure."
       ctas={[
         {
           href: publicPath("fr", "faq"),

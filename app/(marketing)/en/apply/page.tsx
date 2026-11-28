@@ -5,9 +5,9 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 export const metadata = buildMarketingMetadata({
   locale: "en",
   path: "/apply",
-  title: "Register interest — ASIP",
+  title: "Register interest — swd_guidline",
   description:
-    "Register your interest in the Africa Startup Initiative Program or start an application.",
+    "Register your interest in the SWD Guideline or start an application.",
 });
 
 export default function EnApplyPage() {
@@ -15,7 +15,7 @@ export default function EnApplyPage() {
     <MarketingPageShell
       title="Register interest"
       description="Tell us about your venture. We will follow up with next steps for the programme when applications are open."
-      note="Placeholder copy — replace with Telecel-approved English when supplied. Form wiring comes in a later phase."
+      note="Placeholder copy — replace with SWD-approved English when supplied. Form wiring comes in a later phase."
       ctas={[
         {
           href: publicPath("en", "contact"),

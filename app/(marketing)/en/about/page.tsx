@@ -5,17 +5,17 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 export const metadata = buildMarketingMetadata({
   locale: "en",
   path: "/about",
-  title: "About ASIP",
+  title: "About swd_guidline",
   description:
-    "Learn how the Africa Startup Initiative Program supports founders across the continent.",
+    "Learn how the SWD Guideline supports founders across the continent.",
 });
 
 export default function EnAboutPage() {
   return (
     <MarketingPageShell
-      title="About ASIP"
-      description="ASIP brings Telecel Group’s network, expertise and market reach to ambitious African startups building the next chapter of the digital economy."
-      note="Placeholder copy — replace with Telecel-approved English when supplied."
+      title="About swd_guidline"
+      description="swd_guidline brings SWD’s network, expertise and market reach to ambitious African startups building the next chapter of the digital economy."
+      note="Placeholder copy — replace with SWD-approved English when supplied."
       ctas={[
         {
           href: publicPath("en", "impact"),

@@ -54,9 +54,9 @@ export function AppSidebar() {
             <SidebarMenuButton size="lg" asChild>
               <Link href={publicPath("en")}>
                 <span className="flex size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground">
-                  T
+                  S
                 </span>
-                <span className="font-heading font-medium">Telecel</span>
+                <span className="font-heading font-medium">swd_guidline</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

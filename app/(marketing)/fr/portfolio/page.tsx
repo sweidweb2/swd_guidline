@@ -5,17 +5,17 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 export const metadata = buildMarketingMetadata({
   locale: "fr",
   path: "/portfolio",
-  title: "Portefeuille — ASIP",
+  title: "Portefeuille — swd_guidline",
   description:
-    "Explorez les startups accompagnées par le Programme africain d’initiative pour les startups, par cohorte, pays et secteur.",
+    "Explorez les startups accompagnées par le SWD Guideline, par cohorte, pays et secteur.",
 });
 
 export default function FrPortfolioPage() {
   return (
     <MarketingPageShell
       title="Portefeuille"
-      description="Une archive vivante des entreprises accompagnées par ASIP — filtrable par cohorte, pays et secteur à mesure que la plateforme s’enrichit."
-      note="Texte provisoire — à remplacer par la version française validée par Telecel."
+      description="Une archive vivante des entreprises accompagnées par swd_guidline — filtrable par cohorte, pays et secteur à mesure que la plateforme s’enrichit."
+      note="Texte provisoire — à remplacer par la version française validée par SWD."
       ctas={[
         {
           href: publicPath("fr", "insights"),

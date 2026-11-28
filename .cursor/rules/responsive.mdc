@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Responsive UI
 
-Every UI change must work on mobile (~375), tablet (~768), and desktop (~1280). RFQ requires full responsiveness. Prefer Tailwind mobile-first utilities — never desktop-only layouts.
+Every UI change must work on mobile (~375), tablet (~768), and desktop (~1280). Prefer Tailwind mobile-first utilities — never desktop-only layouts.
 
 ## Defaults
 

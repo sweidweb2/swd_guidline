@@ -5,17 +5,17 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 export const metadata = buildMarketingMetadata({
   locale: "fr",
   path: "/insights",
-  title: "Perspectives — ASIP",
+  title: "Perspectives — swd_guidline",
   description:
-    "Articles, actualités et études de cas du Programme africain d’initiative pour les startups.",
+    "Articles, actualités et études de cas du SWD Guideline.",
 });
 
 export default function FrInsightsPage() {
   return (
     <MarketingPageShell
       title="Perspectives"
-      description="Articles, actualités du programme et études de cas issus de la communauté ASIP."
-      note="Texte provisoire — à remplacer par la version française validée par Telecel."
+      description="Articles, actualités du programme et études de cas issus de la communauté swd_guidline."
+      note="Texte provisoire — à remplacer par la version française validée par SWD."
       ctas={[
         {
           href: publicPath("fr", "portfolio"),

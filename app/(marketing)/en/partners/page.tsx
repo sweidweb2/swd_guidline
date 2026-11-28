@@ -5,17 +5,17 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 export const metadata = buildMarketingMetadata({
   locale: "en",
   path: "/partners",
-  title: "Partners — ASIP",
+  title: "Partners — swd_guidline",
   description:
-    "Organisations collaborating with the Africa Startup Initiative Program to support African founders.",
+    "Organisations collaborating with the SWD Guideline to support African founders.",
 });
 
 export default function EnPartnersPage() {
   return (
     <MarketingPageShell
       title="Partners"
-      description="Ecosystem collaborators who help ASIP open doors — from mentorship and markets to capital and media."
-      note="Placeholder copy — replace with Telecel-approved English when supplied."
+      description="Ecosystem collaborators who help swd_guidline open doors — from mentorship and markets to capital and media."
+      note="Placeholder copy — replace with SWD-approved English when supplied."
       ctas={[
         {
           href: publicPath("en", "contact"),

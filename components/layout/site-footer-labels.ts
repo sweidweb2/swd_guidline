@@ -39,9 +39,8 @@ function links(
 
 export function enFooterLabels(): SiteFooterLabels {
   return {
-    brand: "ASIP",
-    tagline:
-      "Africa Startup Initiative Program — Telecel Group’s platform for African technology ventures.",
+    brand: "SWD Guideline",
+    tagline: "SWD Guideline — internal guidelines and tooling.",
     exploreHeading: "Explore",
     programmeHeading: "Programme",
     connectHeading: "Connect",
@@ -68,16 +67,15 @@ export function enFooterLabels(): SiteFooterLabels {
       { href: "https://x.com", label: "X" },
       { href: "https://www.youtube.com", label: "YouTube" },
     ],
-    copyright: `© ${new Date().getFullYear()} Telecel Group. All rights reserved.`,
-    note: "Placeholder footer — replace social URLs and legal links when Telecel supplies them.",
+    copyright: `© ${new Date().getFullYear()} SWD. All rights reserved.`,
+    note: "Placeholder footer — replace social URLs and legal links when SWD supplies them.",
   };
 }
 
 export function frFooterLabels(): SiteFooterLabels {
   return {
-    brand: "ASIP",
-    tagline:
-      "Programme africain d’initiative pour les startups — la plateforme du Groupe Telecel pour les entreprises technologiques africaines.",
+    brand: "SWD Guideline",
+    tagline: "SWD Guideline — guidelines et outils internes.",
     exploreHeading: "Explorer",
     programmeHeading: "Programme",
     connectHeading: "Contact",
@@ -104,7 +102,7 @@ export function frFooterLabels(): SiteFooterLabels {
       { href: "https://x.com", label: "X" },
       { href: "https://www.youtube.com", label: "YouTube" },
     ],
-    copyright: `© ${new Date().getFullYear()} Groupe Telecel. Tous droits réservés.`,
-    note: "Pied de page provisoire — remplacer les liens sociaux et légaux lorsque Telecel les fournira.",
+    copyright: `© ${new Date().getFullYear()} SWD. Tous droits réservés.`,
+    note: "Pied de page provisoire — remplacer les liens sociaux et légaux lorsque SWD les fournira.",
   };
 }

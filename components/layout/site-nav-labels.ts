@@ -32,7 +32,7 @@ const EN_NAV: { slug: PublicPageSlug; label: string }[] = [
 
 export function enNavLabels(): SiteNavLabels {
   return {
-    brand: "ASIP",
+    brand: "SWD Guideline",
     languageGroupLabel: "Language",
     menuLabel: "Menu",
     items: EN_NAV.map(({ slug, label }) => ({
@@ -60,7 +60,7 @@ const FR_NAV: { slug: PublicPageSlug; label: string }[] = [
 
 export function frNavLabels(): SiteNavLabels {
   return {
-    brand: "ASIP",
+    brand: "SWD Guideline",
     languageGroupLabel: "Langue",
     menuLabel: "Menu",
     items: FR_NAV.map(({ slug, label }) => ({

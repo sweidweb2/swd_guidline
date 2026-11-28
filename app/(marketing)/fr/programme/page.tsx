@@ -5,9 +5,9 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 export const metadata = buildMarketingMetadata({
   locale: "fr",
   path: "/programme",
-  title: "Programme — ASIP",
+  title: "Programme — swd_guidline",
   description:
-    "Comment le Programme africain d’initiative pour les startups accélère les fondateurs grâce au mentorat, à l’accès marché et à la visibilité.",
+    "Comment le SWD Guideline accélère les fondateurs grâce au mentorat, à l’accès marché et à la visibilité.",
 });
 
 export default function FrProgrammePage() {
@@ -15,7 +15,7 @@ export default function FrProgrammePage() {
     <MarketingPageShell
       title="Le programme"
       description="Une accélération structurée, des introductions dans l’écosystème et une visibilité qui aident les entreprises technologiques africaines à se développer avec crédibilité."
-      note="Texte provisoire — à remplacer par la version française validée par Telecel."
+      note="Texte provisoire — à remplacer par la version française validée par SWD."
       ctas={[
         {
           href: publicPath("fr", "apply"),

@@ -5,17 +5,17 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 export const metadata = buildMarketingMetadata({
   locale: "fr",
   path: "/partners",
-  title: "Partenaires — ASIP",
+  title: "Partenaires — swd_guidline",
   description:
-    "Organisations qui collaborent avec le Programme africain d’initiative pour les startups pour soutenir les fondateurs africains.",
+    "Organisations qui collaborent avec le SWD Guideline pour soutenir les fondateurs africains.",
 });
 
 export default function FrPartnersPage() {
   return (
     <MarketingPageShell
       title="Partenaires"
-      description="Des acteurs de l’écosystème qui aident ASIP à ouvrir des portes — mentorat, marchés, capital et médias."
-      note="Texte provisoire — à remplacer par la version française validée par Telecel."
+      description="Des acteurs de l’écosystème qui aident swd_guidline à ouvrir des portes — mentorat, marchés, capital et médias."
+      note="Texte provisoire — à remplacer par la version française validée par SWD."
       ctas={[
         {
           href: publicPath("fr", "contact"),
