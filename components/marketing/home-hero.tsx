@@ -76,7 +76,7 @@ function HeroDoodles() {
 
 export function HomeHero() {
   return (
-    <main className="relative flex w-full flex-1 flex-col items-center justify-center overflow-x-clip px-4 py-16 sm:px-6 sm:py-20 lg:overflow-visible lg:py-24">
+    <section className="relative flex w-full flex-col items-center overflow-x-clip px-4 pt-16 pb-12 sm:px-6 sm:pt-20 sm:pb-14 lg:overflow-visible lg:pt-24 lg:pb-16">
       <div className="hero relative mx-auto w-full max-w-[900px] lg:w-[900px]">
         <HeroDoodles />
 
@@ -86,8 +86,8 @@ export function HomeHero() {
           </h1>
 
           <p className="hero-fade-delay mt-5 max-w-md text-base text-muted-foreground text-pretty sm:mt-6 sm:text-lg">
-            Guidelines, resources, tools, and workflows — so freelancers work
-            with clarity from brief to delivery.
+            Guidelines, resources, tools, and workflows so freelancers work with
+            clarity from brief to delivery.
           </p>
 
           <div className="hero-fade-cta mt-8 sm:mt-10">
@@ -101,6 +101,6 @@ export function HomeHero() {
           </div>
         </div>
       </div>
-    </main>
+    </section>
   );
 }

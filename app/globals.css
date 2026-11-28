@@ -328,13 +328,96 @@
   animation: hero-draw 1s ease-out 0.2s both;
 }
 
+@keyframes lifecycle-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lifecycle-card {
+  animation: lifecycle-card-in 0.65s ease-out both;
+}
+
+.lifecycle-art {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--lc-pastel) 55%, white) 0%,
+    color-mix(in srgb, var(--lc-accent) 8%, white) 100%
+  );
+}
+
+.lifecycle-art-stage {
+  background: linear-gradient(
+    165deg,
+    var(--lc-pastel) 0%,
+    color-mix(in srgb, var(--lc-pastel) 70%, white) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 10px 24px -16px color-mix(in srgb, var(--lc-accent) 45%, transparent);
+}
+
+.lifecycle-art-grid {
+  opacity: 0.22;
+  background-image:
+    linear-gradient(
+      30deg,
+      color-mix(in srgb, var(--lc-accent) 14%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--lc-accent) 10%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 18px 18px;
+}
+
+.dark .lifecycle-art {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--lc-accent) 16%, #242424) 0%,
+    color-mix(in srgb, var(--lc-accent) 8%, #1a1a1a) 100%
+  );
+}
+
+.dark .lifecycle-art-stage {
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--lc-pastel) 78%, #1a1a1a) 0%,
+    color-mix(in srgb, var(--lc-pastel) 62%, #121212) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 28px -14px rgba(0, 0, 0, 0.55);
+}
+
+.dark .lifecycle-art-grid {
+  opacity: 0.12;
+}
+
+.lifecycle-illust {
+  filter: drop-shadow(0 6px 10px rgba(18, 18, 18, 0.12));
+}
+
+.dark .lifecycle-illust {
+  filter: saturate(1.08) contrast(1.04)
+    drop-shadow(0 8px 14px rgba(0, 0, 0, 0.4));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-fade,
   .hero-fade-delay,
   .hero-fade-cta,
   .hero-draw,
   .hero-draw-delay,
-  .hero-draw-arrow {
+  .hero-draw-arrow,
+  .lifecycle-card {
     animation: none !important;
   }
 }

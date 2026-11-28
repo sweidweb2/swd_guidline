@@ -28,13 +28,14 @@ export type SiteFooterLabels = {
 export function siteFooterLabels(): SiteFooterLabels {
   return {
     brand: "SWD Guideline",
-    tagline: "SWD Guideline — internal guidelines and tooling.",
+    tagline: "SWD Guideline: internal guidelines and tooling.",
     exploreHeading: "Explore",
     programmeHeading: "Programme",
     connectHeading: "Connect",
     explore: [
       { href: publicPath(), label: "Home" },
       { href: publicPath("inspirations"), label: "Inspirations" },
+      { href: publicPath("sections"), label: "Sections" },
     ],
     programme: [],
     connect: [],

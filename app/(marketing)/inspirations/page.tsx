@@ -1,28 +1,37 @@
-import { InspirationsBrowser } from "@/components/marketing/inspirations-browser";
-import { DUMMY_INSPIRATIONS } from "@/constants/inspirations";
+import { CreateInspirationDialog } from "@/components/marketing/create-inspiration-dialog";
+import { InspirationsGrid } from "@/components/marketing/inspirations-grid";
+import { getAuthUser } from "@/data/auth";
+import { getInspirationCategories, getInspirations } from "@/data/inspirations";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 
 export const metadata = buildMarketingMetadata({
   path: "/inspirations",
   title: "Inspirations",
   description:
-    "Browse design and product sites in a live preview — click a link to load it on the screen.",
+    "Browse design and product sites as cards. Filter by category and open any site.",
 });
 
-export default function InspirationsPage() {
+export default async function InspirationsPage() {
+  const [user, items, categories] = await Promise.all([
+    getAuthUser(),
+    getInspirations(),
+    getInspirationCategories(),
+  ]);
+
+  // Portal accounts are invite-only — treat signed-in users as admins.
+  const isAdmin = Boolean(user);
+
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
-      <header className="mb-6 max-w-2xl space-y-2 sm:mb-8 sm:space-y-3">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-          Inspirations
-        </h1>
-        <p className="text-base text-muted-foreground sm:text-lg">
-          Pick a site on the left — the live screen loads a preview on the
-          right.
-        </p>
-      </header>
+      <h1 className="sr-only">Inspirations</h1>
 
-      <InspirationsBrowser items={DUMMY_INSPIRATIONS} />
+      <InspirationsGrid
+        items={items}
+        categories={categories}
+        actions={
+          isAdmin ? <CreateInspirationDialog categories={categories} /> : null
+        }
+      />
     </main>
   );
 }

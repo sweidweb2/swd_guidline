@@ -39,6 +39,33 @@ export type Database = {
   };
   public: {
     Tables: {
+      inspirations: {
+        Row: {
+          category: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          path: string;
+          updated_at: string;
+        };
+        Insert: {
+          category: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          path: string;
+          updated_at?: string;
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          path?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;

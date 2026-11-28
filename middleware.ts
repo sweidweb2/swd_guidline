@@ -1,73 +1,24 @@
-import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest } from "next/server";
 
 import { ROUTES } from "@/constants/routes";
-
-async function getSessionUser(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!url || !anonKey) {
-    return {
-      user: null,
-      response: NextResponse.next({ request }),
-    };
-  }
-
-  let response = NextResponse.next({ request });
-
-  const supabase = createServerClient(url, anonKey, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) =>
-          request.cookies.set(name, value),
-        );
-        response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options),
-        );
-      },
-    },
-  });
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  return { user, response };
-}
-
-function redirectWithCookies(
-  request: NextRequest,
-  path: string,
-  from: NextResponse,
-) {
-  const redirectResponse = NextResponse.redirect(new URL(path, request.url));
-  from.cookies.getAll().forEach((cookie) => {
-    redirectResponse.cookies.set(cookie.name, cookie.value);
-  });
-  return redirectResponse;
-}
+import { redirectWithSession, updateSession } from "@/lib/supabase/middleware";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const { user, response } = await getSessionUser(request);
+  const { user, response, cookiesToSet } = await updateSession(request);
 
   // Legacy locale prefixes → English home / same path without locale
   if (pathname === "/en" || pathname === "/fr") {
-    return NextResponse.redirect(new URL("/", request.url));
+    return redirectWithSession(request, "/", cookiesToSet);
   }
   if (pathname.startsWith("/en/") || pathname.startsWith("/fr/")) {
     const stripped = pathname.replace(/^\/(en|fr)/, "") || "/";
-    return NextResponse.redirect(new URL(stripped, request.url));
+    return redirectWithSession(request, stripped, cookiesToSet);
   }
 
   // Public registration is locked
   if (pathname === "/register" || pathname.startsWith("/register/")) {
-    return redirectWithCookies(request, ROUTES.login, response);
+    return redirectWithSession(request, ROUTES.login, cookiesToSet);
   }
 
   const isDashboard =
@@ -77,11 +28,11 @@ export async function middleware(request: NextRequest) {
     pathname === ROUTES.login || pathname.startsWith(`${ROUTES.login}/`);
 
   if (isDashboard && !user) {
-    return redirectWithCookies(request, ROUTES.login, response);
+    return redirectWithSession(request, ROUTES.login, cookiesToSet);
   }
 
   if (isLogin && user) {
-    return redirectWithCookies(request, ROUTES.dashboard, response);
+    return redirectWithSession(request, ROUTES.dashboard, cookiesToSet);
   }
 
   return response;

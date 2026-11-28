@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     default: "SWD Guideline",
     template: "%s",
   },
-  description: "SWD Guideline — internal guidelines and tooling.",
+  description: "SWD Guideline: internal guidelines and tooling.",
   icons: {
     icon: [
       { url: "/icon.png?v=neon-round", type: "image/png", sizes: "48x48" },
