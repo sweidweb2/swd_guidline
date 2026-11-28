@@ -5,21 +5,20 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 export const metadata = buildMarketingMetadata({
   locale: "fr",
   path: "/about",
-  title: "À propos d’swd_guidline",
-  description:
-    "Découvrez comment le SWD Guideline accompagne les fondateurs à travers le continent.",
+  title: "À propos de SWD Guideline",
+  description: "À propos de SWD Guideline — standards et outils internes.",
 });
 
 export default function FrAboutPage() {
   return (
     <MarketingPageShell
-      title="À propos d’swd_guidline"
-      description="swd_guidline met le réseau, l’expertise et la portée marché du SWD au service de startups africaines ambitieuses qui construisent la suite de l’économie numérique."
-      note="Texte provisoire — à remplacer par la version française validée par SWD."
+      title="À propos de SWD Guideline"
+      description="SWD Guideline regroupe les standards, workflows et outils partagés de SWD."
+      note="Texte provisoire — à remplacer au fur et à mesure."
       ctas={[
         {
-          href: publicPath("fr", "impact"),
-          label: "Voir notre impact",
+          href: publicPath("fr", "contact"),
+          label: "Contact",
           variant: "outline",
         },
       ]}

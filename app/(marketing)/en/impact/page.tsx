@@ -7,14 +7,14 @@ export const metadata = buildMarketingMetadata({
   path: "/impact",
   title: "Impact — swd_guidline",
   description:
-    "Outcomes and stories from the SWD Guideline across Africa’s technology ecosystem.",
+    "Outcomes and stories from the SWD Guideline across the organisation.",
 });
 
 export default function EnImpactPage() {
   return (
     <MarketingPageShell
       title="Impact"
-      description="Measured outcomes and founder stories that show how swd_guidline strengthens Africa’s technology ecosystem."
+      description="Measured outcomes and founder stories that show how swd_guidline strengthens the organisation."
       note="Placeholder copy — replace with SWD-approved English when supplied."
       ctas={[
         {

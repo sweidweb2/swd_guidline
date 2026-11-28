@@ -7,7 +7,7 @@ export const metadata = buildMarketingMetadata({
   path: "/partners",
   title: "Partners — swd_guidline",
   description:
-    "Organisations collaborating with the SWD Guideline to support African founders.",
+    "Organisations collaborating with the SWD Guideline to support teams.",
 });
 
 export default function EnPartnersPage() {

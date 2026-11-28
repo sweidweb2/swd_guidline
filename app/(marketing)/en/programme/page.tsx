@@ -14,7 +14,7 @@ export default function EnProgrammePage() {
   return (
     <MarketingPageShell
       title="The programme"
-      description="Structured acceleration, ecosystem introductions and visibility that help African technology ventures scale with credibility."
+      description="Structured acceleration, ecosystem introductions and visibility that help teams scale with credibility."
       note="Placeholder copy — replace with SWD-approved English when supplied."
       ctas={[
         {

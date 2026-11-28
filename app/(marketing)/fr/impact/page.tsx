@@ -7,14 +7,14 @@ export const metadata = buildMarketingMetadata({
   path: "/impact",
   title: "Impact — swd_guidline",
   description:
-    "Résultats et témoignages du SWD Guideline dans l’écosystème technologique africain.",
+    "Résultats et témoignages du SWD Guideline dans l’organisation.",
 });
 
 export default function FrImpactPage() {
   return (
     <MarketingPageShell
       title="Impact"
-      description="Des résultats concrets et des parcours de fondateurs qui illustrent comment swd_guidline renforce l’écosystème technologique africain."
+      description="Des résultats concrets et des parcours de fondateurs qui illustrent comment swd_guidline renforce l’organisation."
       note="Texte provisoire — à remplacer par la version française validée par SWD."
       ctas={[
         {

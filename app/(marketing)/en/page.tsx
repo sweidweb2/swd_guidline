@@ -5,25 +5,24 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 export const metadata = buildMarketingMetadata({
   locale: "en",
   path: "/",
-  title: "swd_guidline — SWD Guideline",
-  description:
-    "SWD’s programme supporting African technology ventures through acceleration, ecosystem access and market visibility.",
+  title: "SWD Guideline",
+  description: "SWD Guideline — internal guidelines and tooling.",
 });
 
 export default function EnHomePage() {
   return (
     <MarketingPageShell
       title="SWD Guideline"
-      description="A SWD initiative helping African technology ventures grow through acceleration, ecosystem access and market visibility."
-      note="Placeholder copy — replace with SWD-approved English when supplied."
+      description="Internal guidelines and tooling for the SWD team."
+      note="Placeholder copy — replace as product content lands."
       ctas={[
         {
-          href: publicPath("en", "programme"),
-          label: "Explore the programme",
+          href: publicPath("en", "about"),
+          label: "About",
         },
         {
-          href: publicPath("en", "apply"),
-          label: "Register interest",
+          href: publicPath("en", "contact"),
+          label: "Contact",
           variant: "outline",
         },
       ]}
