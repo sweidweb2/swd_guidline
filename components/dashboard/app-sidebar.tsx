@@ -14,11 +14,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { BrandLogo } from "@/components/brand/logo";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -49,16 +48,14 @@ export function AppSidebar() {
   const pathname = usePathname();
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar variant="inset" collapsible="icon">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link href={ROUTES.home}>
-                <span className="flex size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground">
-                  S
-                </span>
-                <span className="font-heading font-medium">swd_guidline</span>
+                <BrandLogo className="size-8 rounded-lg" />
+                <span className="font-heading font-medium">SWD Guideline</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -71,13 +68,19 @@ export function AppSidebar() {
             <SidebarMenu>
               {DASHBOARD_NAV_ITEMS.map((item) => {
                 const Icon = NAV_ICONS[item.href];
+                const isActive =
+                  item.href === ROUTES.dashboard
+                    ? pathname === item.href
+                    : pathname === item.href ||
+                      pathname.startsWith(`${item.href}/`);
 
                 return (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
                       asChild
-                      isActive={pathname === item.href}
+                      isActive={isActive}
                       tooltip={item.title}
+                      className="data-active:bg-white/20 data-active:text-white data-active:hover:bg-white/25 data-active:hover:text-white"
                     >
                       <Link href={item.href}>
                         <Icon />
@@ -91,18 +94,6 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg">
-              <Avatar size="sm">
-                <AvatarFallback>AD</AvatarFallback>
-              </Avatar>
-              <span className="truncate text-sm font-medium">Admin</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

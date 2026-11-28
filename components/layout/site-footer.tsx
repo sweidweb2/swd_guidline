@@ -82,7 +82,7 @@ function FooterLinkList({
 
 export function SiteFooter({ labels }: SiteFooterProps) {
   return (
-    <footer className="mt-auto border-t bg-muted/30">
+    <footer className="mt-auto border-t bg-background">
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:py-14">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
           <div className="space-y-4 sm:col-span-2 lg:col-span-1">

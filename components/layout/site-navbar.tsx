@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MenuIcon } from "lucide-react";
 
+import { BrandLogo } from "@/components/brand/logo";
 import type { SiteNavLabels } from "@/components/layout/site-nav-labels";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -30,7 +32,6 @@ export function SiteNavbar({ labels }: SiteNavbarProps) {
   const [open, setOpen] = useState(false);
   const dashboardHref = labels.dashboard?.href ?? ROUTES.dashboard;
   const loginHref = labels.login?.href ?? ROUTES.login;
-  const registerHref = labels.register?.href ?? ROUTES.register;
   const menuLabel = labels.menuLabel ?? "Menu";
 
   const authLinks = (
@@ -61,11 +62,6 @@ export function SiteNavbar({ labels }: SiteNavbarProps) {
           {labels.login?.label ?? "Login"}
         </Link>
       </Button>
-      <Button size="sm" asChild className="min-h-11 lg:min-h-8">
-        <Link href={registerHref} onClick={() => setOpen(false)}>
-          {labels.register?.label ?? "Register"}
-        </Link>
-      </Button>
     </>
   );
 
@@ -74,9 +70,10 @@ export function SiteNavbar({ labels }: SiteNavbarProps) {
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link
           href={labels.items[0]?.href ?? ROUTES.home}
-          className="font-heading shrink-0 text-sm font-semibold tracking-tight"
+          className="font-heading flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight"
         >
-          {labels.brand}
+          <BrandLogo priority className="size-8" />
+          <span>{labels.brand}</span>
         </Link>
 
         <nav
@@ -97,11 +94,13 @@ export function SiteNavbar({ labels }: SiteNavbarProps) {
             </Button>
           ))}
           <div className="ml-1 flex shrink-0 items-center gap-1 border-l pl-2">
+            <ThemeToggle />
             {authLinks}
           </div>
         </nav>
 
         <div className="flex items-center gap-1 lg:hidden">
+          <ThemeToggle />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button

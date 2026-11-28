@@ -1,12 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import type { FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ROUTES } from "@/constants/routes";
 
 export function LoginForm() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -38,13 +36,7 @@ export function LoginForm() {
         Sign in
       </Button>
       <p className="text-center text-sm text-muted-foreground">
-        No account?{" "}
-        <Link
-          href={ROUTES.register}
-          className="text-foreground underline-offset-4 hover:underline"
-        >
-          Register
-        </Link>
+        Registration is currently closed.
       </p>
     </form>
   );

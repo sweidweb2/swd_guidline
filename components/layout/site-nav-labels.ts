@@ -12,7 +12,6 @@ export type SiteNavLabels = {
   menuLabel: string;
   dashboard: NavItem;
   login: NavItem;
-  register: NavItem;
 };
 
 const NAV: { slug: PublicPageSlug; label: string }[] = [
@@ -29,6 +28,5 @@ export function siteNavLabels(): SiteNavLabels {
     })),
     dashboard: { href: ROUTES.dashboard, label: "Dashboard" },
     login: { href: ROUTES.login, label: "Login" },
-    register: { href: ROUTES.register, label: "Register" },
   };
 }

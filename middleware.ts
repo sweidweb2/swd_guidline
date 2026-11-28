@@ -48,6 +48,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(stripped, request.url));
   }
 
+  // Public registration is locked
+  if (pathname === "/register" || pathname.startsWith("/register/")) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+
   return response;
 }
 
