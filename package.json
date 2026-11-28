@@ -19,7 +19,7 @@
     "db:status": "npx supabase status",
     "db:reset": "npx supabase db reset",
     "db:migrate:local": "npx supabase migration up",
-    "db:migrate:remote": "npx supabase db push",
+    "db:migrate:remote": "npx supabase db push --yes --remote",
     "db:diff": "npx supabase db diff",
     "db:link": "npx supabase link",
     "db:types": "npx supabase gen types typescript --local -o types/database.ts",

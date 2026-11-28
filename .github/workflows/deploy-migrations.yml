@@ -45,5 +45,6 @@ jobs:
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
 
       # Applies pending files in supabase/migrations only. Never runs seed.sql.
+      # CLI v3: --remote targets the linked hosted project; --yes is required in CI.
       - name: Push migrations
-        run: supabase db push
+        run: supabase db push --yes --remote
