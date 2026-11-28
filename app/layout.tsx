@@ -15,11 +15,21 @@ export const metadata: Metadata = {
   description: "SWD Guideline — internal guidelines and tooling.",
   icons: {
     icon: [
-      { url: "/icon.png", type: "image/png", sizes: "48x48" },
-      { url: "/brand/logo-192.png", type: "image/png", sizes: "192x192" },
+      { url: "/icon.png?v=neon-round", type: "image/png", sizes: "48x48" },
+      {
+        url: "/brand/logo-192.png?v=neon-round",
+        type: "image/png",
+        sizes: "192x192",
+      },
     ],
-    apple: [{ url: "/apple-icon.png", type: "image/png", sizes: "180x180" }],
-    shortcut: ["/icon.png"],
+    apple: [
+      {
+        url: "/apple-icon.png?v=neon-round",
+        type: "image/png",
+        sizes: "180x180",
+      },
+    ],
+    shortcut: ["/icon.png?v=neon-round"],
   },
 };
 
