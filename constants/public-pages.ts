@@ -1,5 +1,5 @@
 /** Public marketing page slugs (home = ""). */
-export const PUBLIC_PAGE_SLUGS = [""] as const;
+export const PUBLIC_PAGE_SLUGS = ["", "inspirations"] as const;
 
 export type PublicPageSlug = (typeof PUBLIC_PAGE_SLUGS)[number];
 

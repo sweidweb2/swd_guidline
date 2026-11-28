@@ -21,42 +21,42 @@ import { cn } from "@/lib/utils";
 
 type SiteNavbarProps = {
   labels: SiteNavLabels;
+  authenticated?: boolean;
 };
 
 function isNavActive(pathname: string, href: string) {
   return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }
 
-export function SiteNavbar({ labels }: SiteNavbarProps) {
+export function SiteNavbar({ labels, authenticated = false }: SiteNavbarProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const dashboardHref = labels.dashboard?.href ?? ROUTES.dashboard;
   const loginHref = labels.login?.href ?? ROUTES.login;
   const menuLabel = labels.menuLabel ?? "Menu";
 
-  const authLinks = (
-    <>
-      <Button
-        variant="secondary"
-        size="sm"
-        asChild
-        className="min-h-11 w-full justify-center lg:min-h-8 lg:w-auto"
-      >
-        <Link href={dashboardHref} onClick={() => setOpen(false)}>
-          {labels.dashboard?.label ?? "Dashboard"}
-        </Link>
-      </Button>
-      <Button
-        variant="default"
-        size="sm"
-        asChild
-        className="min-h-11 w-full justify-center lg:min-h-8 lg:w-auto"
-      >
-        <Link href={loginHref} onClick={() => setOpen(false)}>
-          {labels.login?.label ?? "Login"}
-        </Link>
-      </Button>
-    </>
+  const authLinks = authenticated ? (
+    <Button
+      variant="default"
+      size="sm"
+      asChild
+      className="min-h-11 w-full justify-center lg:min-h-8 lg:w-auto"
+    >
+      <Link href={dashboardHref} onClick={() => setOpen(false)}>
+        {labels.dashboard?.label ?? "Dashboard"}
+      </Link>
+    </Button>
+  ) : (
+    <Button
+      variant="default"
+      size="sm"
+      asChild
+      className="min-h-11 w-full justify-center lg:min-h-8 lg:w-auto"
+    >
+      <Link href={loginHref} onClick={() => setOpen(false)}>
+        {labels.login?.label ?? "Login"}
+      </Link>
+    </Button>
   );
 
   return (

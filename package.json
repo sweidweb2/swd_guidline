@@ -19,11 +19,11 @@
     "db:status": "npx supabase status",
     "db:reset": "npx supabase db reset",
     "db:migrate:local": "npx supabase migration up",
-    "db:migrate:remote": "npx supabase db push --yes --remote",
+    "db:migrate:remote": "npx supabase db push --yes --linked",
     "db:diff": "npx supabase db diff",
     "db:link": "npx supabase link",
-    "db:types": "npx supabase gen types typescript --local -o types/database.ts",
-    "db:types:remote": "npx supabase gen types typescript --linked -o types/database.ts",
+    "db:types": "npx supabase gen types typescript --local > types/database.ts",
+    "db:types:remote": "npx supabase gen types typescript --linked > types/database.ts",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -41,6 +41,7 @@
     "@supabase/supabase-js": "^2.112.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "cn": "^0.5.2",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.33.0",
     "nanoid": "^6.0.1",

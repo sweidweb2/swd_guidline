@@ -1,14 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-async function refreshSupabaseSession(request: NextRequest): Promise<{
-  response: NextResponse;
-}> {
+import { ROUTES } from "@/constants/routes";
+
+async function getSessionUser(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !anonKey) {
-    return { response: NextResponse.next({ request }) };
+    return {
+      user: null,
+      response: NextResponse.next({ request }),
+    };
   }
 
   let response = NextResponse.next({ request });
@@ -30,14 +33,28 @@ async function refreshSupabaseSession(request: NextRequest): Promise<{
     },
   });
 
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  return { response };
+  return { user, response };
+}
+
+function redirectWithCookies(
+  request: NextRequest,
+  path: string,
+  from: NextResponse,
+) {
+  const redirectResponse = NextResponse.redirect(new URL(path, request.url));
+  from.cookies.getAll().forEach((cookie) => {
+    redirectResponse.cookies.set(cookie.name, cookie.value);
+  });
+  return redirectResponse;
 }
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const { response } = await refreshSupabaseSession(request);
+  const { user, response } = await getSessionUser(request);
 
   // Legacy locale prefixes → English home / same path without locale
   if (pathname === "/en" || pathname === "/fr") {
@@ -50,7 +67,21 @@ export async function middleware(request: NextRequest) {
 
   // Public registration is locked
   if (pathname === "/register" || pathname.startsWith("/register/")) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return redirectWithCookies(request, ROUTES.login, response);
+  }
+
+  const isDashboard =
+    pathname === ROUTES.dashboard ||
+    pathname.startsWith(`${ROUTES.dashboard}/`);
+  const isLogin =
+    pathname === ROUTES.login || pathname.startsWith(`${ROUTES.login}/`);
+
+  if (isDashboard && !user) {
+    return redirectWithCookies(request, ROUTES.login, response);
+  }
+
+  if (isLogin && user) {
+    return redirectWithCookies(request, ROUTES.dashboard, response);
   }
 
   return response;

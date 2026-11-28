@@ -1,18 +1,13 @@
-import { MarketingPageShell } from "@/components/marketing/page-shell";
+import { HomeHero } from "@/components/marketing/home-hero";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 
 export const metadata = buildMarketingMetadata({
   path: "/",
   title: "SWD Guideline",
-  description: "SWD Guideline — internal guidelines and tooling.",
+  description:
+    "Guidelines, resources, tools, and workflows for freelancers — clarity from brief to delivery.",
 });
 
 export default function HomePage() {
-  return (
-    <MarketingPageShell
-      title="SWD Guideline"
-      description="Internal guidelines and tooling for the SWD team."
-      note="Placeholder home — more pages come later."
-    />
-  );
+  return <HomeHero />;
 }

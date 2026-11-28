@@ -30,6 +30,8 @@ import {
   type PortalTheme,
 } from "@/constants/portal-theme";
 import { ROUTES } from "@/constants/routes";
+import { getInitials } from "@/lib/initials";
+import type { PortalUser } from "@/types/user";
 
 const THEME_ICONS: Record<
   PortalTheme,
@@ -40,8 +42,9 @@ const THEME_ICONS: Record<
   black: MoonIcon,
 };
 
-export function UserMenu() {
+export function UserMenu({ user }: { user: PortalUser }) {
   const { theme, setTheme, mounted } = usePortalTheme();
+  const initials = getInitials(user.fullName || user.email);
 
   return (
     <DropdownMenu>
@@ -49,12 +52,12 @@ export function UserMenu() {
         <Button
           variant="ghost"
           size="icon"
-          className="size-9 rounded-full"
+          className="size-11 rounded-full"
           aria-label="Open account menu"
         >
-          <Avatar size="sm" className="size-8">
-            <AvatarFallback className="bg-primary text-xs font-medium text-primary-foreground">
-              AD
+          <Avatar size="lg" className="size-10">
+            <AvatarFallback className="bg-primary text-sm font-medium text-primary-foreground">
+              {initials}
             </AvatarFallback>
           </Avatar>
         </Button>
@@ -62,10 +65,8 @@ export function UserMenu() {
       <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-medium">Admin</span>
-            <span className="text-xs text-muted-foreground">
-              Portal account
-            </span>
+            <span className="text-sm font-medium">{user.fullName}</span>
+            <span className="text-xs text-muted-foreground">{user.email}</span>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

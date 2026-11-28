@@ -188,6 +188,7 @@
   --sidebar-ring: var(--brand-neon);
 
   --background: var(--brand-light);
+  --background-dot: color-mix(in srgb, var(--brand-dark) 10%, transparent);
   --foreground: var(--brand-dark);
   --card: var(--brand-light);
   --card-foreground: var(--brand-dark);
@@ -213,6 +214,7 @@
   --sidebar-ring: var(--brand-neon);
 
   --background: var(--brand-light);
+  --background-dot: color-mix(in srgb, var(--brand-dark) 10%, transparent);
   --foreground: var(--brand-dark);
   --card: #ffffff;
   --card-foreground: var(--brand-dark);
@@ -237,6 +239,7 @@
   --sidebar-ring: var(--brand-neon);
 
   --background: var(--brand-dark);
+  --background-dot: color-mix(in srgb, var(--brand-light) 12%, transparent);
   --foreground: #f5f5f5;
   --card: var(--brand-dark-raised);
   --card-foreground: #f5f5f5;
@@ -266,5 +269,72 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+@layer utilities {
+  .bg-dotted {
+    background-color: var(--background);
+    background-image: radial-gradient(
+      circle,
+      var(--background-dot) 1px,
+      transparent 1px
+    );
+    background-size: 18px 18px;
+    background-attachment: fixed;
+  }
+}
+
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-draw {
+  from {
+    opacity: 0.2;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    opacity: 1;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+.hero-fade {
+  animation: hero-fade 0.75s ease-out both;
+}
+.hero-fade-delay {
+  animation: hero-fade 0.8s ease-out 0.1s both;
+}
+.hero-fade-cta {
+  animation: hero-fade 0.9s ease-out 0.18s both;
+}
+.hero-draw {
+  animation: hero-draw 0.9s ease-out both;
+}
+.hero-draw-delay {
+  animation: hero-draw 0.95s ease-out 0.12s both;
+}
+.hero-draw-arrow {
+  animation: hero-draw 1s ease-out 0.2s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-fade,
+  .hero-fade-delay,
+  .hero-fade-cta,
+  .hero-draw,
+  .hero-draw-delay,
+  .hero-draw-arrow {
+    animation: none !important;
   }
 }

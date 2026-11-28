@@ -9,15 +9,22 @@ import {
   usePortalTheme,
 } from "@/components/dashboard/portal-theme-provider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import type { PortalUser } from "@/types/user";
 
-function DashboardShellInner({ children }: { children: ReactNode }) {
+function DashboardShellInner({
+  children,
+  user,
+}: {
+  children: ReactNode;
+  user: PortalUser;
+}) {
   const { theme } = usePortalTheme();
 
   return (
     <SidebarProvider data-portal-theme={theme}>
       <AppSidebar />
-      <SidebarInset className="overflow-hidden bg-background">
-        <DashboardHeader />
+      <SidebarInset className="overflow-hidden bg-dotted">
+        <DashboardHeader user={user} />
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0 sm:p-6 sm:pt-0">
           {children}
         </div>
@@ -26,10 +33,16 @@ function DashboardShellInner({ children }: { children: ReactNode }) {
   );
 }
 
-export function DashboardShell({ children }: { children: ReactNode }) {
+export function DashboardShell({
+  children,
+  user,
+}: {
+  children: ReactNode;
+  user: PortalUser;
+}) {
   return (
     <PortalThemeProvider>
-      <DashboardShellInner>{children}</DashboardShellInner>
+      <DashboardShellInner user={user}>{children}</DashboardShellInner>
     </PortalThemeProvider>
   );
 }

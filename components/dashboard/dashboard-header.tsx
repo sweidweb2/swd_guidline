@@ -6,8 +6,9 @@ import { UserMenu } from "@/components/dashboard/user-menu";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { getDashboardPageTitle } from "@/constants/dashboard-nav";
+import type { PortalUser } from "@/types/user";
 
-export function DashboardHeader() {
+export function DashboardHeader({ user }: { user: PortalUser }) {
   const pathname = usePathname();
   const title = getDashboardPageTitle(pathname);
 
@@ -28,7 +29,7 @@ export function DashboardHeader() {
           </h1>
         </div>
       </div>
-      <UserMenu />
+      <UserMenu user={user} />
     </header>
   );
 }

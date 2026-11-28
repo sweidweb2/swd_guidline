@@ -32,7 +32,10 @@ export function siteFooterLabels(): SiteFooterLabels {
     exploreHeading: "Explore",
     programmeHeading: "Programme",
     connectHeading: "Connect",
-    explore: [{ href: publicPath(), label: "Home" }],
+    explore: [
+      { href: publicPath(), label: "Home" },
+      { href: publicPath("inspirations"), label: "Inspirations" },
+    ],
     programme: [],
     connect: [],
     socialHeading: "Follow",

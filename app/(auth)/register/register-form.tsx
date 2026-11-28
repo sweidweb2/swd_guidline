@@ -1,20 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import type { FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { ROUTES } from "@/constants/routes";
 
+/** Public registration stays disabled — middleware also redirects `/register` → `/login`. */
 export function RegisterForm() {
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-  }
-
   return (
-    <form className="grid gap-4" onSubmit={handleSubmit}>
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+      }}
+    >
       <div className="grid gap-2">
         <Label htmlFor="name">Name</Label>
         <Input
@@ -23,6 +25,7 @@ export function RegisterForm() {
           type="text"
           autoComplete="name"
           placeholder="Your name"
+          disabled
         />
       </div>
       <div className="grid gap-2">
@@ -33,37 +36,41 @@ export function RegisterForm() {
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
+          disabled
         />
       </div>
       <div className="grid gap-2">
         <Label htmlFor="password">Password</Label>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="new-password"
+          placeholder="At least 8 characters"
+          disabled
         />
       </div>
       <div className="grid gap-2">
         <Label htmlFor="confirmPassword">Confirm password</Label>
-        <Input
+        <PasswordInput
           id="confirmPassword"
           name="confirmPassword"
-          type="password"
           autoComplete="new-password"
+          placeholder="Re-enter your password"
+          disabled
         />
       </div>
-      <Button type="submit" className="w-full">
-        Create account
+      <Button type="submit" className="w-full" disabled>
+        Registration closed
       </Button>
       <p className="text-center text-sm text-muted-foreground">
-        Already have an account?{" "}
+        Public signup is disabled.{" "}
         <Link
           href={ROUTES.login}
           className="text-foreground underline-offset-4 hover:underline"
         >
           Login
-        </Link>
+        </Link>{" "}
+        if you already have access.
       </p>
     </form>
   );

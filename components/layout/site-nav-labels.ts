@@ -16,6 +16,7 @@ export type SiteNavLabels = {
 
 const NAV: { slug: PublicPageSlug; label: string }[] = [
   { slug: "", label: "Home" },
+  { slug: "inspirations", label: "Inspirations" },
 ];
 
 export function siteNavLabels(): SiteNavLabels {

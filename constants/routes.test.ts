@@ -7,6 +7,7 @@ describe("publicPath", () => {
   it("maps home and slugs without locale prefix", () => {
     expect(publicPath()).toBe(ROUTES.home);
     expect(publicPath("")).toBe("/");
+    expect(publicPath("inspirations")).toBe("/inspirations");
   });
 });
 
