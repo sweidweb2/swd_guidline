@@ -386,7 +386,13 @@ export function DocCoverArt({
           </g>
         )}
         <defs>
-          <filter id={`doc-shadow-${docId}`} x="-20%" y="-20%" width="140%" height="150%">
+          <filter
+            id={`doc-shadow-${docId}`}
+            x="-20%"
+            y="-20%"
+            width="140%"
+            height="150%"
+          >
             <feDropShadow dx="0" dy="4" stdDeviation="5" floodOpacity="0.12" />
           </filter>
         </defs>
