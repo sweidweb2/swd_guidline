@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
+import { OPEN_SECTION_EVENT } from "./events";
+
 export type OutlineItem = {
   /** Element id of the section to jump to. */
   id: string;
@@ -11,9 +13,6 @@ export type OutlineItem = {
   /** Phase order number, shown before the label. */
   number?: number;
 };
-
-/** Fired so the phases accordion can open the section being jumped to. */
-export const OPEN_SECTION_EVENT = "client-discovery:open-section";
 
 function useActiveSection(ids: string[], offset: number) {
   const [active, setActive] = useState(ids[0]);

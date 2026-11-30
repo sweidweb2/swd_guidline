@@ -12,8 +12,16 @@ import { sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { cn } from "@/lib/utils";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 
-import { ClientDiscoveryForm } from "./client-discovery-form";
-import { ClientDiscoveryView, PAGE_GRID } from "./client-discovery-view";
+import {
+  ClientDiscoveryForm,
+  PAGE_DETAILS_SECTION_ID,
+} from "./client-discovery-form";
+import {
+  ClientDiscoveryView,
+  outlineOffset,
+  PAGE_GRID,
+} from "./client-discovery-view";
+import { OutlineMobile, OutlineSidebar } from "./outline-nav";
 import { ModeSwitch } from "./mode-switch";
 import { PhasesEditor } from "./phases-editor";
 
@@ -47,6 +55,16 @@ export default async function ClientDiscoveryPage() {
     })),
   };
 
+  // Edit mode outline: page details + saved phases (new ones appear on save).
+  const editOutline = [
+    { id: PAGE_DETAILS_SECTION_ID, label: content.name },
+    ...phases.map((phase) => ({
+      id: `phase-editor-${phase.id}`,
+      label: phase.name,
+      number: phase.orderNumber,
+    })),
+  ];
+
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
       <Link
@@ -61,8 +79,16 @@ export default async function ClientDiscoveryPage() {
         <ModeSwitch
           edit={
             <div className={cn("mt-6", PAGE_GRID)}>
-              <div aria-hidden className="hidden lg:block" />
+              <OutlineSidebar
+                items={editOutline}
+                offset={outlineOffset(true)}
+                withModeBar
+              />
               <div className="min-w-0">
+                <OutlineMobile
+                  items={editOutline}
+                  offset={outlineOffset(true)}
+                />
                 <StepLabel />
                 <ClientDiscoveryForm initial={content} />
                 <PhasesEditor phases={phases} />

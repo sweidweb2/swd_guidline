@@ -9,7 +9,8 @@ import {
 import { cn } from "@/lib/utils";
 
 import { PhasesAccordion, type PhaseView } from "./phases-accordion";
-import { SectionOutline, type OutlineItem } from "./section-outline";
+import { OutlineMobile, OutlineSidebar } from "./outline-nav";
+import type { OutlineItem } from "./section-outline";
 
 export type { PhaseView };
 
@@ -17,6 +18,11 @@ export type { PhaseView };
 export const PAGE_GRID = "lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12";
 
 export const OVERVIEW_SECTION_ID = "overview";
+
+/** Sticky chrome above content: navbar (57px) [+ mode bar (57px)] + room. */
+export function outlineOffset(withModeBar: boolean) {
+  return withModeBar ? 130 : 73;
+}
 
 type ClientDiscoveryViewProps = {
   name: string;
@@ -34,8 +40,7 @@ export function ClientDiscoveryView({
   phases,
   withModeBar = false,
 }: ClientDiscoveryViewProps) {
-  // navbar (57px) [+ mode bar (57px)] + breathing room
-  const offset = withModeBar ? 130 : 73;
+  const offset = outlineOffset(withModeBar);
   const scrollMargin = withModeBar ? "scroll-mt-36" : "scroll-mt-20";
 
   const outline: OutlineItem[] = [
@@ -49,33 +54,14 @@ export function ClientDiscoveryView({
 
   return (
     <div className={cn("mt-6", PAGE_GRID)}>
-      <aside className="hidden lg:block">
-        <nav
-          aria-label="On this page"
-          className={cn(
-            "sticky max-h-[calc(100vh-10rem)] overflow-y-auto pb-6",
-            withModeBar ? "top-36" : "top-20",
-          )}
-        >
-          <p className="mb-3 text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-            On this page
-          </p>
-          <SectionOutline items={outline} offset={offset} />
-        </nav>
-      </aside>
+      <OutlineSidebar
+        items={outline}
+        offset={offset}
+        withModeBar={withModeBar}
+      />
 
       <article className="min-w-0">
-        {outline.length > 1 ? (
-          <details className="group mb-6 rounded-xl border border-border/80 bg-card/60 lg:hidden">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
-              On this page
-              <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
-            </summary>
-            <nav aria-label="On this page" className="px-4 pb-3">
-              <SectionOutline items={outline} offset={offset} />
-            </nav>
-          </details>
-        ) : null}
+        <OutlineMobile items={outline} offset={offset} />
 
         <section
           id={OVERVIEW_SECTION_ID}
