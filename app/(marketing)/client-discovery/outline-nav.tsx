@@ -18,15 +18,22 @@ export function OutlineSidebar({
     <aside className="hidden lg:block">
       <nav
         aria-label="On this page"
-        className={cn(
-          "sticky max-h-[calc(100vh-10rem)] overflow-y-auto pb-6",
-          withModeBar ? "top-36" : "top-20",
-        )}
+        className={cn("sticky pb-6", withModeBar ? "top-36" : "top-20")}
       >
         <p className="mb-3 text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
           On this page
         </p>
-        <SectionOutline items={items} offset={offset} />
+        {/* Only the list scrolls (thin theme-colored scrollbar). */}
+        <div
+          className={cn(
+            "scrollbar-brand overflow-y-auto overscroll-contain pr-1",
+            withModeBar
+              ? "max-h-[calc(100vh-13rem)]"
+              : "max-h-[calc(100vh-9rem)]",
+          )}
+        >
+          <SectionOutline items={items} offset={offset} />
+        </div>
       </nav>
     </aside>
   );
