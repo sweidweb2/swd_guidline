@@ -45,6 +45,7 @@ const STEPS: Step[] = [
     pastel: "#F5EBE0",
     accent: "#A68B6A", // taupe
     Illustration: IllustScope,
+    href: ROUTES.scopeDefinition,
   },
   {
     step: 3,

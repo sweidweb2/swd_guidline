@@ -10,6 +10,7 @@ describe("publicPath", () => {
     expect(publicPath("inspirations")).toBe("/inspirations");
     expect(publicPath("sections")).toBe("/sections");
     expect(publicPath("client-discovery")).toBe(ROUTES.clientDiscovery);
+    expect(publicPath("scope-definition")).toBe(ROUTES.scopeDefinition);
   });
 });
 

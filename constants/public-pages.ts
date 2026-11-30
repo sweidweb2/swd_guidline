@@ -4,6 +4,7 @@ export const PUBLIC_PAGE_SLUGS = [
   "inspirations",
   "sections",
   "client-discovery",
+  "scope-definition",
 ] as const;
 
 export type PublicPageSlug = (typeof PUBLIC_PAGE_SLUGS)[number];
