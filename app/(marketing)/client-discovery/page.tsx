@@ -9,10 +9,11 @@ import {
   getClientDiscoveryPhases,
 } from "@/data/client-discovery";
 import { sanitizeRichText } from "@/lib/rich-text/sanitize";
+import { cn } from "@/lib/utils";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 
 import { ClientDiscoveryForm } from "./client-discovery-form";
-import { ClientDiscoveryView } from "./client-discovery-view";
+import { ClientDiscoveryView, PAGE_GRID } from "./client-discovery-view";
 import { ModeSwitch } from "./mode-switch";
 import { PhasesEditor } from "./phases-editor";
 
@@ -35,21 +36,19 @@ export default async function ClientDiscoveryPage() {
   // Portal accounts are invite-only — treat signed-in users as admins.
   const isAdmin = Boolean(user);
 
-  const view = (
-    <ClientDiscoveryView
-      name={content.name}
-      html={content.description ? sanitizeRichText(content.description) : ""}
-      phases={phases.map((phase) => ({
-        id: phase.id,
-        name: phase.name,
-        orderNumber: phase.orderNumber,
-        html: phase.description ? sanitizeRichText(phase.description) : "",
-      }))}
-    />
-  );
+  const viewProps = {
+    name: content.name,
+    html: content.description ? sanitizeRichText(content.description) : "",
+    phases: phases.map((phase) => ({
+      sectionId: `phase-${phase.id}`,
+      name: phase.name,
+      orderNumber: phase.orderNumber,
+      html: phase.description ? sanitizeRichText(phase.description) : "",
+    })),
+  };
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
       <Link
         href={`${ROUTES.home}#lifecycle-heading`}
         className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-8"
@@ -61,24 +60,19 @@ export default async function ClientDiscoveryPage() {
       {isAdmin ? (
         <ModeSwitch
           edit={
-            <>
-              <StepLabel />
-              <ClientDiscoveryForm initial={content} />
-              <PhasesEditor phases={phases} />
-            </>
+            <div className={cn("mt-6", PAGE_GRID)}>
+              <div aria-hidden className="hidden lg:block" />
+              <div className="min-w-0">
+                <StepLabel />
+                <ClientDiscoveryForm initial={content} />
+                <PhasesEditor phases={phases} />
+              </div>
+            </div>
           }
-          preview={
-            <>
-              <StepLabel />
-              {view}
-            </>
-          }
+          preview={<ClientDiscoveryView {...viewProps} withModeBar />}
         />
       ) : (
-        <>
-          <StepLabel />
-          {view}
-        </>
+        <ClientDiscoveryView {...viewProps} />
       )}
     </main>
   );
@@ -86,7 +80,7 @@ export default async function ClientDiscoveryPage() {
 
 function StepLabel() {
   return (
-    <p className="mt-6 flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#2f7d92] uppercase dark:text-[#84c6d8]">
+    <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#2f7d92] uppercase dark:text-[#84c6d8]">
       <span aria-hidden className="h-px w-5 rounded-full bg-[#4FA8C0]" />
       Step 01
     </p>
