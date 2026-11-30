@@ -97,7 +97,6 @@ export function DocForm({ doc }: { doc: ScopeDefinitionDoc }) {
       <FormSection
         title="Cover"
         description="The card shown on the Scope definition page."
-        dirty={isDirty}
       >
         <Field
           id="doc-cover-name"
@@ -217,24 +216,17 @@ export function DocForm({ doc }: { doc: ScopeDefinitionDoc }) {
 function FormSection({
   title,
   description,
-  dirty,
   children,
 }: {
   title: string;
   description: string;
-  dirty?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <fieldset className="grid gap-5">
       <legend className="mb-4">
-        <span className="flex items-center gap-2 font-heading text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+        <span className="block font-heading text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
           {title}
-          {dirty ? (
-            <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
-              Unsaved
-            </span>
-          ) : null}
         </span>
         <span className="mt-1 block text-sm text-muted-foreground">
           {description}
