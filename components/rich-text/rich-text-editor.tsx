@@ -1,7 +1,7 @@
 "use client";
 
-import type { ComponentType } from "react";
-import { FontSize, TextStyle } from "@tiptap/extension-text-style";
+import { useState, type ComponentType } from "react";
+import { Color, FontSize, TextStyle } from "@tiptap/extension-text-style";
 import {
   EditorContent,
   useEditor,
@@ -10,7 +10,9 @@ import {
 } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
+  BanIcon,
   BoldIcon,
+  CheckIcon,
   ItalicIcon,
   ListIcon,
   ListOrderedIcon,
@@ -27,7 +29,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
+import { TEXT_COLOR_ROWS, toPaletteHex } from "@/lib/rich-text/colors";
 import { RICH_TEXT_FONT_SIZES } from "@/lib/rich-text/font-sizes";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +52,7 @@ type RichTextEditorProps = {
   "aria-describedby"?: string;
 };
 
-/** Basic rich-text editor: font size, bold, italic, underline, lists. */
+/** Basic rich-text editor: font size, bold, italic, underline, text color, lists. */
 export function RichTextEditor({
   id,
   value,
@@ -70,6 +78,7 @@ export function RichTextEditor({
       }),
       TextStyle,
       FontSize,
+      Color,
     ],
     content: value,
     editorProps: {
@@ -124,6 +133,9 @@ function Toolbar({
         orderedList: e.isActive("orderedList"),
         fontSize:
           (e.getAttributes("textStyle").fontSize as string | undefined) ?? null,
+        color: toPaletteHex(
+          e.getAttributes("textStyle").color as string | undefined,
+        ),
         canUndo: e.can().undo(),
         canRedo: e.can().redo(),
       };
@@ -188,6 +200,16 @@ function Toolbar({
         active={state?.underline}
         disabled={off}
         onClick={() => editor?.chain().focus().toggleUnderline().run()}
+      />
+      <TextColorPicker
+        value={state?.color ?? null}
+        disabled={off}
+        onChange={(hex) => {
+          if (!editor) return;
+          const chain = editor.chain().focus();
+          if (hex) chain.setColor(hex).run();
+          else chain.unsetColor().run();
+        }}
       />
 
       <Separator orientation="vertical" className="mx-1 hidden h-6 sm:block" />
@@ -258,4 +280,100 @@ function ToolButton({
       <Icon />
     </Button>
   );
+}
+
+/** Google Docs–style text color palette. */
+function TextColorPicker({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: string | null;
+  disabled?: boolean;
+  onChange: (hex: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const pick = (hex: string | null) => {
+    onChange(hex);
+    setOpen(false);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          title="Text color"
+          aria-label="Text color"
+          disabled={disabled}
+          onMouseDown={(event) => event.preventDefault()}
+          className="size-11 flex-col gap-0 sm:size-8"
+        >
+          <span className="text-[0.95rem] leading-none font-semibold">A</span>
+          <span
+            aria-hidden
+            className="mt-0.5 h-[3px] w-4 rounded-full border border-border/60"
+            style={{ background: value ?? "currentColor" }}
+          />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-auto p-3"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+      >
+        <button
+          type="button"
+          onClick={() => pick(null)}
+          className="mb-2 flex min-h-10 w-full items-center gap-3 rounded-md px-2 text-sm hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <BanIcon className="size-4 text-muted-foreground" />
+          None
+        </button>
+        <div
+          role="group"
+          aria-label="Text colors"
+          className="grid grid-cols-10 gap-1.5"
+        >
+          {TEXT_COLOR_ROWS.flat().map((color) => {
+            const selected = value === color.hex;
+            return (
+              <button
+                key={color.hex}
+                type="button"
+                title={color.name}
+                aria-label={color.name}
+                aria-pressed={selected}
+                onClick={() => pick(color.hex)}
+                className={cn(
+                  "flex size-7 items-center justify-center rounded-full border border-black/10 transition-transform hover:scale-110 focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none sm:size-6 dark:border-white/15",
+                  selected &&
+                    "ring-2 ring-foreground ring-offset-2 ring-offset-popover",
+                )}
+                style={{ background: color.hex }}
+              >
+                {selected ? (
+                  <CheckIcon
+                    className={cn(
+                      "size-3.5",
+                      isLight(color.hex) ? "text-black" : "text-white",
+                    )}
+                  />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function isLight(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return 0.299 * r + 0.587 * g + 0.114 * b > 160;
 }

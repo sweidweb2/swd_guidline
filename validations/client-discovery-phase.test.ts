@@ -32,14 +32,16 @@ describe("phaseFormSchema", () => {
   });
 
   it("enforces a whole order number in range", () => {
-    for (const orderNumber of [0, 1000, 1.5, Number.NaN]) {
+    for (const orderNumber of [-1, 1000, 1.5, Number.NaN]) {
       expect(phaseFormSchema.safeParse({ ...valid, orderNumber }).success).toBe(
         false,
       );
     }
-    expect(
-      phaseFormSchema.safeParse({ ...valid, orderNumber: 999 }).success,
-    ).toBe(true);
+    for (const orderNumber of [0, 999]) {
+      expect(phaseFormSchema.safeParse({ ...valid, orderNumber }).success).toBe(
+        true,
+      );
+    }
   });
 
   it("allows an empty description but caps its length", () => {

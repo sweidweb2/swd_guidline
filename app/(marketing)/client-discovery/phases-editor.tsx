@@ -82,8 +82,9 @@ export function PhasesEditor({ phases }: { phases: ClientDiscoveryPhase[] }) {
       toast.error(`You can have at most ${PHASE_LIMITS.maxPhases} phases`);
       return;
     }
+    // First phase is 00; each new one follows the highest existing number.
     const highest = Math.max(
-      0,
+      PHASE_LIMITS.orderMin - 1,
       ...phases.map((p) => p.orderNumber),
       ...drafts.map((d) => d.orderNumber),
     );

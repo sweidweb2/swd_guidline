@@ -447,3 +447,20 @@
   outline: none;
   min-height: 12rem;
 }
+
+/* Text colors that would vanish on the current theme fall back to the
+   normal text color (black/dark gray in dark mode, white/near-white in light). */
+:root:not(.dark) .rich-text [style*="color:#ffffff"],
+:root:not(.dark) .rich-text [style*="color: #ffffff"],
+:root:not(.dark) .rich-text [style*="color:#f3f3f3"],
+:root:not(.dark) .rich-text [style*="color: #f3f3f3"],
+:root:not(.dark) .rich-text [style*="color:#efefef"],
+:root:not(.dark) .rich-text [style*="color: #efefef"] {
+  color: var(--foreground) !important;
+}
+.dark .rich-text [style*="color:#000000"],
+.dark .rich-text [style*="color: #000000"],
+.dark .rich-text [style*="color:#434343"],
+.dark .rich-text [style*="color: #434343"] {
+  color: var(--foreground) !important;
+}
