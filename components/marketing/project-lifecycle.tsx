@@ -120,16 +120,16 @@ function LifecycleCard({
   return (
     <article
       className={cn(
-        "lifecycle-card group relative flex flex-col overflow-hidden rounded-2xl",
-        "border border-border/80 bg-white/85",
-        "shadow-[0_1px_0_rgba(255,255,255,0.7)_inset,0_12px_32px_-16px_rgba(18,18,18,0.14)]",
-        "dark:border-white/[0.09] dark:bg-[#1a1a1a]",
-        "dark:shadow-[0_1px_0_rgba(255,255,255,0.05)_inset,0_18px_40px_-20px_rgba(0,0,0,0.8)]",
-        "backdrop-blur-sm transition-[transform,box-shadow] duration-300 ease-out",
-        "hover:-translate-y-1",
-        "hover:shadow-[0_1px_0_rgba(255,255,255,0.85)_inset,0_20px_40px_-16px_rgba(18,18,18,0.2)]",
-        "dark:hover:border-white/[0.14]",
-        "dark:hover:shadow-[0_1px_0_rgba(255,255,255,0.07)_inset,0_24px_48px_-18px_rgba(0,0,0,0.85)]",
+        "lifecycle-card group relative flex items-center gap-3.5 rounded-2xl p-2.5",
+        "sm:flex-col sm:items-stretch sm:gap-0",
+        "border border-border/70 bg-white/90",
+        "shadow-[0_1px_2px_rgba(18,18,18,0.04),0_10px_28px_-18px_rgba(18,18,18,0.18)]",
+        "dark:border-white/[0.08] dark:bg-[#1a1a1a]",
+        "dark:shadow-[0_1px_0_rgba(255,255,255,0.04)_inset,0_18px_40px_-22px_rgba(0,0,0,0.8)]",
+        "transition-[transform,box-shadow,border-color] duration-300 ease-out",
+        "hover:-translate-y-1 hover:border-[color:var(--lc-accent)]/40",
+        "hover:shadow-[0_1px_2px_rgba(18,18,18,0.04),0_22px_40px_-20px_rgba(18,18,18,0.28)]",
+        "dark:hover:border-white/[0.16]",
       )}
       style={
         {
@@ -139,34 +139,33 @@ function LifecycleCard({
         } as CSSProperties
       }
     >
-      <div className="lifecycle-art relative flex aspect-[5/3] items-center justify-center overflow-hidden p-3 sm:p-3.5">
+      <div
+        className={cn(
+          "lifecycle-art relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl",
+          "sm:aspect-[5/3] sm:size-auto sm:w-full",
+        )}
+      >
         <div className="lifecycle-art-grid pointer-events-none absolute inset-0" />
         <div
-          className="pointer-events-none absolute -top-8 -right-8 size-28 rounded-full opacity-25 blur-3xl dark:opacity-35"
+          className="pointer-events-none absolute -top-10 -right-10 size-28 rounded-full opacity-30 blur-2xl dark:opacity-25"
           style={{ background: accent }}
         />
-        <div className="lifecycle-art-stage relative z-[1] flex h-full w-full items-center justify-center rounded-xl">
-          <Illustration className="lifecycle-illust h-[88%] w-[88%] transition-transform duration-500 ease-out group-hover:scale-[1.04] group-hover:-translate-y-0.5" />
-        </div>
-
-        <span
-          className={cn(
-            "absolute top-3 left-3 z-[2] flex size-8 items-center justify-center rounded-full",
-            "text-xs font-semibold tracking-tight text-white shadow-sm",
-            "ring-2 ring-white/50 dark:ring-black/30",
-            "sm:size-9 sm:text-sm",
-          )}
-          style={{ background: accent }}
-        >
-          {String(step).padStart(2, "0")}
-        </span>
+        <Illustration className="lifecycle-illust relative z-[1] h-[86%] w-[86%] transition-transform duration-500 ease-out group-hover:-translate-y-0.5 group-hover:scale-[1.05] sm:h-[80%] sm:w-[80%]" />
       </div>
 
-      <div className="flex flex-1 flex-col gap-1.5 px-4 pt-1 pb-4 sm:px-5 sm:pb-5">
-        <h3 className="font-heading text-base font-semibold tracking-tight text-foreground sm:text-[1.05rem]">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 py-1 pr-1.5 sm:px-2 sm:pt-3.5 sm:pb-2">
+        <span className="lifecycle-step flex items-center gap-2 text-[0.7rem] font-semibold tracking-[0.14em] uppercase">
+          <span
+            aria-hidden
+            className="h-px w-4 rounded-full"
+            style={{ background: accent }}
+          />
+          Step {String(step).padStart(2, "0")}
+        </span>
+        <h3 className="font-heading text-base leading-snug font-semibold tracking-tight text-foreground">
           {title}
         </h3>
-        <p className="text-sm leading-relaxed text-muted-foreground text-pretty">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           {description}
         </p>
       </div>
@@ -196,11 +195,13 @@ export function ProjectLifecycle() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:grid-cols-3 lg:grid-cols-5 lg:gap-4">
+        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-5">
           {STEPS.map((step, index) => (
-            <LifecycleCard key={step.step} {...step} index={index} />
+            <li key={step.step} className="flex">
+              <LifecycleCard {...step} index={index} />
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   );
