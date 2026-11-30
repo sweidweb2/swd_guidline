@@ -71,12 +71,18 @@ export default async function ClientDiscoveryPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
-      <BackLink href={`${ROUTES.home}#lifecycle-heading`}>
-        Project lifecycle
-      </BackLink>
+      {isAdmin ? null : (
+        <BackLink href={`${ROUTES.home}#lifecycle-heading`}>
+          Project lifecycle
+        </BackLink>
+      )}
 
       {isAdmin ? (
         <ModeSwitch
+          back={{
+            href: `${ROUTES.home}#lifecycle-heading`,
+            label: "Project lifecycle",
+          }}
           editActions={<AddPhaseBarButton />}
           edit={
             <div className={cn("mt-6", PAGE_GRID)}>
