@@ -1,23 +1,23 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { EyeIcon, PencilLineIcon, PlusIcon } from "lucide-react";
+import { EyeIcon, PencilLineIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import { ADD_PHASE_EVENT } from "./events";
-
 /**
- * Admin-only Edit / Preview switch. Both panels stay mounted so unsaved
- * edits survive a trip to Preview. Preview shows saved content.
+ * Admin-only Edit / Preview switch in a sticky bar under the navbar. Both
+ * panels stay mounted so unsaved edits survive a trip to Preview (which
+ * shows saved content). `editActions` render in the bar in Edit mode only.
  */
 export function ModeSwitch({
   edit,
   preview,
+  editActions,
 }: {
   edit: ReactNode;
   preview: ReactNode;
+  editActions?: ReactNode;
 }) {
   const [mode, setMode] = useState("edit");
 
@@ -32,19 +32,7 @@ export function ModeSwitch({
           </span>
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          {mode === "edit" ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => window.dispatchEvent(new Event(ADD_PHASE_EVENT))}
-              aria-label="Add phase"
-              title="Add phase"
-              className="size-11 bg-background px-0 sm:h-9 sm:w-auto sm:px-3"
-            >
-              <PlusIcon />
-              <span className="hidden sm:inline">Add phase</span>
-            </Button>
-          ) : null}
+          {mode === "edit" ? editActions : null}
           <TabsList aria-label="Page mode" className="h-11 sm:h-9">
             <TabsTrigger value="edit" className="min-h-9 px-3 sm:min-h-7">
               <PencilLineIcon />

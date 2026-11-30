@@ -5,6 +5,7 @@ export const ROUTES = {
   login: "/login",
   register: "/register",
   clientDiscovery: "/client-discovery",
+  scopeDefinition: "/scope-definition",
   dashboard: "/dashboard",
   users: "/dashboard/users",
   registrations: "/dashboard/registrations",
@@ -18,4 +19,9 @@ export const ROUTES = {
 /** Public marketing path. Home slug `""` → `/`. */
 export function publicPath(slug: PublicPageSlug = ""): string {
   return slug === "" ? ROUTES.home : `/${slug}`;
+}
+
+/** Details page of a scope definition doc. */
+export function scopeDefinitionDocPath(id: string): string {
+  return `${ROUTES.scopeDefinition}/${id}`;
 }

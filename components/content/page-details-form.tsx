@@ -6,7 +6,6 @@ import { ChevronDownIcon } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
-import { updateClientDiscovery } from "@/actions/client-discovery";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,50 +15,66 @@ import {
 } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { ClientDiscovery } from "@/types/client-discovery";
 import {
-  updateClientDiscoverySchema,
-  type UpdateClientDiscoveryInput,
-  type UpdateClientDiscoveryValues,
-} from "@/validations/client-discovery";
-
-import { OPEN_SECTION_EVENT } from "./events";
+  pageDetailsSchema,
+  type PageDetailsInput,
+  type PageDetailsValues,
+} from "@/validations/page-details";
 
 export const PAGE_DETAILS_SECTION_ID = "page-details";
 
-export function ClientDiscoveryForm({ initial }: { initial: ClientDiscovery }) {
+export type PageDetailsActionResult =
+  | { status: "success"; description: string }
+  | { status: "error" | "validation_error"; message: string };
+
+type PageDetailsFormProps = {
+  initial: { name: string; description: string };
+  /** Server action that saves the values. */
+  action: (values: PageDetailsValues) => Promise<PageDetailsActionResult>;
+  /** Prefix for input ids (unique per page). */
+  idPrefix: string;
+  /** Window event whose detail === PAGE_DETAILS_SECTION_ID re-opens it. */
+  openEvent?: string;
+};
+
+/** Collapsible "Page details" form: name + rich-text description. */
+export function PageDetailsForm({
+  initial,
+  action,
+  idPrefix,
+  openEvent,
+}: PageDetailsFormProps) {
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(true);
 
   useEffect(() => {
+    if (!openEvent) return;
     const onOpen = (event: Event) => {
       if ((event as CustomEvent<string>).detail === PAGE_DETAILS_SECTION_ID)
         setOpen(true);
     };
-    window.addEventListener(OPEN_SECTION_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_SECTION_EVENT, onOpen);
-  }, []);
+    window.addEventListener(openEvent, onOpen);
+    return () => window.removeEventListener(openEvent, onOpen);
+  }, [openEvent]);
   const {
     register,
     control,
     handleSubmit,
     reset,
     formState: { errors, isDirty },
-  } = useForm<UpdateClientDiscoveryInput, unknown, UpdateClientDiscoveryValues>(
-    {
-      resolver: zodResolver(updateClientDiscoverySchema),
-      mode: "onBlur",
-      reValidateMode: "onChange",
-      defaultValues: {
-        name: initial.name,
-        description: initial.description,
-      },
+  } = useForm<PageDetailsInput, unknown, PageDetailsValues>({
+    resolver: zodResolver(pageDetailsSchema),
+    mode: "onBlur",
+    reValidateMode: "onChange",
+    defaultValues: {
+      name: initial.name,
+      description: initial.description,
     },
-  );
+  });
 
-  function onSubmit(values: UpdateClientDiscoveryValues) {
+  function onSubmit(values: PageDetailsValues) {
     startTransition(async () => {
-      const result = await updateClientDiscovery(values);
+      const result = await action(values);
       if (result.status === "success") {
         // Saved values become the new baseline (Save disables until edited).
         reset({ name: values.name, description: result.description });
@@ -100,13 +115,15 @@ export function ClientDiscoveryForm({ initial }: { initial: ClientDiscovery }) {
             </Button>
           </CollapsibleTrigger>
         </div>
-        {/* Fields unmount when collapsed; RHF keeps their unsaved values. */}
-        <CollapsibleContent>
+        {/* Fields unmount when collapsed; RHF keeps their unsaved values.
+            The -mx/px pair leaves room so focus rings aren't clipped by the
+            collapsible's overflow-hidden (same thickness on every side). */}
+        <CollapsibleContent className="-mx-1.5 px-1.5 pb-1.5">
           <div className="grid gap-6 pt-4">
             <div className="grid gap-2">
-              <Label htmlFor="client-discovery-name">Name</Label>
+              <Label htmlFor={`${idPrefix}-name`}>Name</Label>
               <Input
-                id="client-discovery-name"
+                id={`${idPrefix}-name`}
                 autoComplete="off"
                 disabled={pending}
                 aria-invalid={Boolean(errors.name)}
@@ -121,7 +138,7 @@ export function ClientDiscoveryForm({ initial }: { initial: ClientDiscovery }) {
             </div>
 
             <div className="grid gap-2">
-              <Label id="client-discovery-description-label">Description</Label>
+              <Label id={`${idPrefix}-description-label`}>Description</Label>
               <Controller
                 control={control}
                 name="description"
@@ -132,7 +149,7 @@ export function ClientDiscoveryForm({ initial }: { initial: ClientDiscovery }) {
                     onBlur={field.onBlur}
                     disabled={pending}
                     invalid={Boolean(errors.description)}
-                    aria-labelledby="client-discovery-description-label"
+                    aria-labelledby={`${idPrefix}-description-label`}
                   />
                 )}
               />

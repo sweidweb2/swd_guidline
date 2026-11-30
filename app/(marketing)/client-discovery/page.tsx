@@ -1,7 +1,13 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon } from "lucide-react";
 
+import { updateClientDiscovery } from "@/actions/client-discovery";
+import { BackLink } from "@/components/content/back-link";
+import { ModeSwitch } from "@/components/content/mode-switch";
+import {
+  PAGE_DETAILS_SECTION_ID,
+  PageDetailsForm,
+} from "@/components/content/page-details-form";
+import { StepLabel } from "@/components/content/step-label";
 import { ROUTES } from "@/constants/routes";
 import { getAuthUser } from "@/data/auth";
 import {
@@ -12,17 +18,15 @@ import { sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { cn } from "@/lib/utils";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 
-import {
-  ClientDiscoveryForm,
-  PAGE_DETAILS_SECTION_ID,
-} from "./client-discovery-form";
+import { AddPhaseBarButton } from "./add-phase-button";
 import {
   ClientDiscoveryView,
   outlineOffset,
   PAGE_GRID,
 } from "./client-discovery-view";
+import { CLIENT_DISCOVERY_ACCENT } from "./accent";
+import { OPEN_SECTION_EVENT } from "./events";
 import { OutlineMobile, OutlineSidebar } from "./outline-nav";
-import { ModeSwitch } from "./mode-switch";
 import { PhasesEditor } from "./phases-editor";
 
 export const metadata = buildMarketingMetadata({
@@ -67,16 +71,13 @@ export default async function ClientDiscoveryPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
-      <Link
-        href={`${ROUTES.home}#lifecycle-heading`}
-        className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-8"
-      >
-        <ArrowLeftIcon className="size-4" />
+      <BackLink href={`${ROUTES.home}#lifecycle-heading`}>
         Project lifecycle
-      </Link>
+      </BackLink>
 
       {isAdmin ? (
         <ModeSwitch
+          editActions={<AddPhaseBarButton />}
           edit={
             <div className={cn("mt-6", PAGE_GRID)}>
               <OutlineSidebar
@@ -89,8 +90,13 @@ export default async function ClientDiscoveryPage() {
                   items={editOutline}
                   offset={outlineOffset(true)}
                 />
-                <StepLabel />
-                <ClientDiscoveryForm initial={content} />
+                <StepLabel step={1} accent={CLIENT_DISCOVERY_ACCENT} />
+                <PageDetailsForm
+                  initial={content}
+                  action={updateClientDiscovery}
+                  idPrefix="client-discovery"
+                  openEvent={OPEN_SECTION_EVENT}
+                />
                 <PhasesEditor phases={phases} />
               </div>
             </div>
@@ -101,14 +107,5 @@ export default async function ClientDiscoveryPage() {
         <ClientDiscoveryView {...viewProps} />
       )}
     </main>
-  );
-}
-
-function StepLabel() {
-  return (
-    <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#2f7d92] uppercase dark:text-[#84c6d8]">
-      <span aria-hidden className="h-px w-5 rounded-full bg-[#4FA8C0]" />
-      Step 01
-    </p>
   );
 }

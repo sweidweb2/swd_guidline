@@ -50,6 +50,8 @@ type RichTextEditorProps = {
   invalid?: boolean;
   "aria-labelledby"?: string;
   "aria-describedby"?: string;
+  /** Extra classes for the writing area, e.g. a taller min height. */
+  contentClassName?: string;
 };
 
 /** Basic rich-text editor: font size, bold, italic, underline, text color, lists. */
@@ -62,6 +64,7 @@ export function RichTextEditor({
   invalid = false,
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
+  contentClassName,
 }: RichTextEditorProps) {
   const editor = useEditor({
     immediatelyRender: false,
@@ -107,7 +110,12 @@ export function RichTextEditor({
       )}
     >
       <Toolbar editor={editor} disabled={disabled} />
-      <div className="rich-text px-3 py-3 text-foreground sm:px-4">
+      <div
+        className={cn(
+          "rich-text px-3 py-3 text-foreground sm:px-4",
+          contentClassName,
+        )}
+      >
         <EditorContent editor={editor} />
       </div>
     </div>
