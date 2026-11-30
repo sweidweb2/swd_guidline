@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ClientDiscoveryLoading() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
       <Skeleton className="h-8 w-40" />
       <Skeleton className="mt-6 h-4 w-20" />
       <Skeleton className="mt-4 h-10 w-3/4 sm:h-11" />

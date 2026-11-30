@@ -98,6 +98,7 @@ export function SectionOutline({
           <li key={item.id}>
             <a
               href={`#${item.id}`}
+              title={item.label}
               aria-current={isActive ? "location" : undefined}
               onClick={(event) => {
                 event.preventDefault();
@@ -124,7 +125,7 @@ export function SectionOutline({
                   {String(item.number).padStart(2, "0")}
                 </span>
               ) : null}
-              <span className="min-w-0">{item.label}</span>
+              <span className="min-w-0 lg:truncate">{item.label}</span>
             </a>
           </li>
         );

@@ -8,7 +8,7 @@ import { SectionOutline, type OutlineItem } from "./section-outline";
 export type { PhaseView };
 
 /** Shared with the edit panel so both modes line up. */
-export const PAGE_GRID = "lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-12";
+export const PAGE_GRID = "lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-12";
 
 export const OVERVIEW_SECTION_ID = "overview";
 
