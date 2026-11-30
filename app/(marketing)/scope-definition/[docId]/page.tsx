@@ -52,11 +52,17 @@ export default async function ScopeDefinitionDocPage(
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
-      <BackLink href={ROUTES.scopeDefinition}>Scope definition</BackLink>
       {isAdmin ? (
-        <ModeSwitch edit={<DocForm doc={doc} />} preview={view} />
+        <ModeSwitch
+          back={{ href: ROUTES.scopeDefinition, label: "Scope definition" }}
+          edit={<DocForm doc={doc} />}
+          preview={view}
+        />
       ) : (
-        view
+        <>
+          <BackLink href={ROUTES.scopeDefinition}>Scope definition</BackLink>
+          {view}
+        </>
       )}
     </main>
   );
