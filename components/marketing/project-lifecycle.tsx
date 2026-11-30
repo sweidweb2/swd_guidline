@@ -1,5 +1,7 @@
 import type { ComponentType, CSSProperties } from "react";
+import Link from "next/link";
 
+import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 
 import {
@@ -22,6 +24,8 @@ type Step = {
   pastel: string;
   accent: string;
   Illustration: ComponentType<{ className?: string }>;
+  /** Details page for this step, when it exists. */
+  href?: string;
 };
 
 const STEPS: Step[] = [
@@ -32,6 +36,7 @@ const STEPS: Step[] = [
     pastel: "#E3F4F8",
     accent: "#4FA8C0", // cyan
     Illustration: IllustDiscover,
+    href: ROUTES.clientDiscovery,
   },
   {
     step: 2,
@@ -115,6 +120,7 @@ function LifecycleCard({
   pastel,
   accent,
   Illustration,
+  href,
   index,
 }: Step & { index: number }) {
   return (
@@ -130,6 +136,7 @@ function LifecycleCard({
         "hover:-translate-y-1 hover:border-[color:var(--lc-accent)]/40",
         "hover:shadow-[0_1px_2px_rgba(18,18,18,0.04),0_22px_40px_-20px_rgba(18,18,18,0.28)]",
         "dark:hover:border-white/[0.16]",
+        href && "cursor-pointer focus-within:ring-3 focus-within:ring-ring/50",
       )}
       style={
         {
@@ -163,7 +170,16 @@ function LifecycleCard({
           Step {String(step).padStart(2, "0")}
         </span>
         <h3 className="font-heading text-base leading-snug font-semibold tracking-tight text-foreground">
-          {title}
+          {href ? (
+            <Link
+              href={href}
+              className="outline-none after:absolute after:inset-0 after:z-10 after:rounded-2xl after:content-['']"
+            >
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
         </h3>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {description}
