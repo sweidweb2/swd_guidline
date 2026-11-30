@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { nanoid } from "nanoid";
@@ -49,6 +49,29 @@ type Draft = { key: string; orderNumber: number };
 export function PhasesEditor({ phases }: { phases: ClientDiscoveryPhase[] }) {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [open, setOpen] = useState<string[]>([]);
+  // Newly added draft to bring into view once it has rendered.
+  const [scrollTarget, setScrollTarget] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!scrollTarget) return;
+    const frame = requestAnimationFrame(() => {
+      const item = document.getElementById(`phase-editor-${scrollTarget}`);
+      if (item) {
+        const reduce = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        item.scrollIntoView({
+          behavior: reduce ? "auto" : "smooth",
+          block: "start",
+        });
+        document
+          .getElementById(`phase-${scrollTarget}-name`)
+          ?.focus({ preventScroll: true });
+      }
+      setScrollTarget(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [scrollTarget]);
 
   const total = phases.length + drafts.length;
   const atLimit = total >= PHASE_LIMITS.maxPhases;
@@ -66,6 +89,7 @@ export function PhasesEditor({ phases }: { phases: ClientDiscoveryPhase[] }) {
     };
     setDrafts((prev) => [...prev, draft]);
     setOpen((prev) => [...prev, draft.key]);
+    setScrollTarget(draft.key);
   }
 
   function removeDraft(key: string) {
@@ -203,9 +227,10 @@ function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
 
   return (
     <AccordionItem
+      id={`phase-editor-${value}`}
       value={value}
       className={cn(
-        "overflow-hidden rounded-xl border bg-card/80 last:border-b dark:bg-[#1a1a1a]",
+        "scroll-mt-36 overflow-hidden rounded-xl border bg-card/80 last:border-b dark:bg-[#1a1a1a]",
         hasErrors
           ? "border-destructive/60"
           : isDraft
