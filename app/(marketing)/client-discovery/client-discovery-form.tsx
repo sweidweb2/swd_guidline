@@ -100,8 +100,10 @@ export function ClientDiscoveryForm({ initial }: { initial: ClientDiscovery }) {
             </Button>
           </CollapsibleTrigger>
         </div>
-        {/* Fields unmount when collapsed; RHF keeps their unsaved values. */}
-        <CollapsibleContent>
+        {/* Fields unmount when collapsed; RHF keeps their unsaved values.
+            The -mx/px pair leaves room so focus rings aren't clipped by the
+            collapsible's overflow-hidden (same thickness on every side). */}
+        <CollapsibleContent className="-mx-1.5 px-1.5 pb-1.5">
           <div className="grid gap-6 pt-4">
             <div className="grid gap-2">
               <Label htmlFor="client-discovery-name">Name</Label>
