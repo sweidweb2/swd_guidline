@@ -1,4 +1,5 @@
 import { HomeHero } from "@/components/marketing/home-hero";
+import { HomeMindset } from "@/components/marketing/home-mindset";
 import { ProjectLifecycle } from "@/components/marketing/project-lifecycle";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 
@@ -14,6 +15,7 @@ export default function HomePage() {
     <main className="flex w-full flex-1 flex-col">
       <HomeHero />
       <ProjectLifecycle />
+      <HomeMindset />
     </main>
   );
 }
