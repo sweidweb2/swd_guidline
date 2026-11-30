@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -17,36 +17,54 @@ export const OPEN_SECTION_EVENT = "client-discovery:open-section";
 
 function useActiveSection(ids: string[], offset: number) {
   const [active, setActive] = useState(ids[0]);
+  // After an outline click, keep that item active until the user scrolls
+  // themselves (the page may not be able to bring a late section to the top).
+  const locked = useRef(false);
 
   useEffect(() => {
     let frame = 0;
     const update = () => {
+      if (locked.current) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        const line = offset + window.innerHeight * 0.25;
         let current = ids[0];
         for (const id of ids) {
           const el = document.getElementById(id);
           if (!el || el.offsetParent === null) continue; // hidden panel
-          if (el.getBoundingClientRect().top <= offset + 8) current = id;
+          if (el.getBoundingClientRect().top <= line) current = id;
         }
-        // At the bottom of the page, the last section is the active one.
         const atBottom =
           window.innerHeight + window.scrollY >=
           document.documentElement.scrollHeight - 4;
         setActive(atBottom ? ids[ids.length - 1] : current);
       });
     };
+    const unlock = () => {
+      locked.current = false;
+    };
     update();
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
+    for (const type of ["wheel", "touchstart", "keydown"] as const) {
+      window.addEventListener(type, unlock, { passive: true });
+    }
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
+      for (const type of ["wheel", "touchstart", "keydown"] as const) {
+        window.removeEventListener(type, unlock);
+      }
     };
   }, [ids, offset]);
 
-  return active;
+  const select = (id: string) => {
+    locked.current = true;
+    setActive(id);
+  };
+
+  return [active, select] as const;
 }
 
 function jumpTo(id: string) {
@@ -70,7 +88,7 @@ export function SectionOutline({
   className?: string;
 }) {
   const [ids] = useState(() => items.map((item) => item.id));
-  const active = useActiveSection(ids, offset);
+  const [active, select] = useActiveSection(ids, offset);
 
   return (
     <ol className={cn("border-l border-border", className)}>
@@ -83,6 +101,7 @@ export function SectionOutline({
               aria-current={isActive ? "location" : undefined}
               onClick={(event) => {
                 event.preventDefault();
+                select(item.id);
                 jumpTo(item.id);
               }}
               className={cn(
