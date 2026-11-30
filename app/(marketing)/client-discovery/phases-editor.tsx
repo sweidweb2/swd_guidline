@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { nanoid } from "nanoid";
@@ -42,6 +42,7 @@ import {
   type PhaseFormValues,
 } from "@/validations/client-discovery-phase";
 
+import { ADD_PHASE_EVENT, OPEN_SECTION_EVENT } from "./events";
 import { PhaseNumber } from "./phase-number";
 
 type Draft = { key: string; orderNumber: number };
@@ -77,9 +78,13 @@ export function PhasesEditor({ phases }: { phases: ClientDiscoveryPhase[] }) {
   const atLimit = total >= PHASE_LIMITS.maxPhases;
 
   function addDraft() {
-    if (atLimit) return;
+    if (atLimit) {
+      toast.error(`You can have at most ${PHASE_LIMITS.maxPhases} phases`);
+      return;
+    }
+    // First phase is 00; each new one follows the highest existing number.
     const highest = Math.max(
-      0,
+      PHASE_LIMITS.orderMin - 1,
       ...phases.map((p) => p.orderNumber),
       ...drafts.map((d) => d.orderNumber),
     );
@@ -91,6 +96,28 @@ export function PhasesEditor({ phases }: { phases: ClientDiscoveryPhase[] }) {
     setOpen((prev) => [...prev, draft.key]);
     setScrollTarget(draft.key);
   }
+
+  // The sticky admin bar's "Add phase" and outline jumps arrive as events.
+  const addDraftRef = useRef(addDraft);
+  useEffect(() => {
+    addDraftRef.current = addDraft;
+  });
+  useEffect(() => {
+    const onAdd = () => addDraftRef.current();
+    const onOpen = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      const prefix = "phase-editor-";
+      if (!id?.startsWith(prefix)) return;
+      const value = id.slice(prefix.length);
+      setOpen((prev) => (prev.includes(value) ? prev : [...prev, value]));
+    };
+    window.addEventListener(ADD_PHASE_EVENT, onAdd);
+    window.addEventListener(OPEN_SECTION_EVENT, onOpen);
+    return () => {
+      window.removeEventListener(ADD_PHASE_EVENT, onAdd);
+      window.removeEventListener(OPEN_SECTION_EVENT, onOpen);
+    };
+  }, []);
 
   function removeDraft(key: string) {
     setDrafts((prev) => prev.filter((d) => d.key !== key));

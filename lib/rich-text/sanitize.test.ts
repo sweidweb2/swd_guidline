@@ -47,6 +47,39 @@ describe("sanitizeRichText", () => {
   });
 });
 
+describe("sanitizeRichText colors", () => {
+  it("keeps palette colors and normalizes rgb() to hex", () => {
+    expect(
+      sanitizeRichText('<p><span style="color: #FF0000">Red</span></p>'),
+    ).toBe('<p><span style="color:#ff0000">Red</span></p>');
+    expect(
+      sanitizeRichText(
+        '<p><span style="color: rgb(74, 134, 232); font-size: 20px;">Blue</span></p>',
+      ),
+    ).toBe('<p><span style="color:#4a86e8;font-size:20px">Blue</span></p>');
+  });
+
+  it("drops colors outside the palette and anything sneaky", () => {
+    expect(
+      sanitizeRichText('<p><span style="color: #123456">X</span></p>'),
+    ).toBe("<p><span>X</span></p>");
+    expect(
+      sanitizeRichText(
+        '<p><span style="color: red; background: url(https://x.example)">X</span></p>',
+      ),
+    ).toBe("<p><span>X</span></p>");
+    expect(
+      sanitizeRichText(
+        '<p><span style="color:#ff0000&quot; onmouseover=&quot;alert(1)">X</span></p>',
+      ),
+    ).toBe("<p><span>X</span></p>");
+  });
+
+  it("does not allow style on other tags", () => {
+    expect(sanitizeRichText('<p style="color:#ff0000">X</p>')).toBe("<p>X</p>");
+  });
+});
+
 describe("isRichTextEmpty", () => {
   it("detects empty editor output", () => {
     expect(isRichTextEmpty("")).toBe(true);

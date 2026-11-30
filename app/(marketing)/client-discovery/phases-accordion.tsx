@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { PhaseNumber } from "./phase-number";
-import { OPEN_SECTION_EVENT } from "./section-outline";
+import { OPEN_SECTION_EVENT } from "./events";
 
 export type PhaseView = {
   /** Section element id (also the accordion value). */

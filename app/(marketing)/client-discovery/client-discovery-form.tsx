@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDownIcon } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
@@ -23,8 +23,22 @@ import {
   type UpdateClientDiscoveryValues,
 } from "@/validations/client-discovery";
 
+import { OPEN_SECTION_EVENT } from "./events";
+
+export const PAGE_DETAILS_SECTION_ID = "page-details";
+
 export function ClientDiscoveryForm({ initial }: { initial: ClientDiscovery }) {
   const [pending, startTransition] = useTransition();
+  const [open, setOpen] = useState(true);
+
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === PAGE_DETAILS_SECTION_ID)
+        setOpen(true);
+    };
+    window.addEventListener(OPEN_SECTION_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SECTION_EVENT, onOpen);
+  }, []);
   const {
     register,
     control,
@@ -57,8 +71,13 @@ export function ClientDiscoveryForm({ initial }: { initial: ClientDiscovery }) {
   }
 
   return (
-    <Collapsible defaultOpen asChild>
-      <form className="mt-3" onSubmit={handleSubmit(onSubmit)} noValidate>
+    <Collapsible open={open} onOpenChange={setOpen} asChild>
+      <form
+        id={PAGE_DETAILS_SECTION_ID}
+        className="mt-3 scroll-mt-36"
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+      >
         <div className="flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 font-heading text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
             Page details

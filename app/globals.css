@@ -447,3 +447,46 @@
   outline: none;
   min-height: 12rem;
 }
+
+/* Text colors that would vanish on the current theme fall back to the
+   normal text color (black/dark gray in dark mode, white/near-white in light). */
+:root:not(.dark) .rich-text [style*="color:#ffffff"],
+:root:not(.dark) .rich-text [style*="color: #ffffff"],
+:root:not(.dark) .rich-text [style*="color:#f3f3f3"],
+:root:not(.dark) .rich-text [style*="color: #f3f3f3"],
+:root:not(.dark) .rich-text [style*="color:#efefef"],
+:root:not(.dark) .rich-text [style*="color: #efefef"] {
+  color: var(--foreground) !important;
+}
+.dark .rich-text [style*="color:#000000"],
+.dark .rich-text [style*="color: #000000"],
+.dark .rich-text [style*="color:#434343"],
+.dark .rich-text [style*="color: #434343"] {
+  color: var(--foreground) !important;
+}
+
+/* Very thin scrollbar in the theme color (e.g. the page outline).
+   Chrome/Safari/Edge use the ::-webkit-scrollbar rules (3px); setting the
+   standard properties there would override them, so those are only applied
+   where ::-webkit-scrollbar isn't supported (Firefox: "thin"). */
+.scrollbar-brand::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+.scrollbar-brand::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scrollbar-brand::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--primary) 75%, transparent);
+  border-radius: 9999px;
+}
+.scrollbar-brand::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .scrollbar-brand {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--primary) 75%, transparent)
+      transparent;
+  }
+}
