@@ -166,7 +166,7 @@ function Toolbar({
         </SelectContent>
       </Select>
 
-      <Separator orientation="vertical" className="mx-1 h-6" />
+      <Separator orientation="vertical" className="mx-1 hidden h-6 sm:block" />
 
       <ToolButton
         label="Bold"
@@ -190,7 +190,7 @@ function Toolbar({
         onClick={() => editor?.chain().focus().toggleUnderline().run()}
       />
 
-      <Separator orientation="vertical" className="mx-1 h-6" />
+      <Separator orientation="vertical" className="mx-1 hidden h-6 sm:block" />
 
       <ToolButton
         label="Bullet list"
@@ -207,7 +207,7 @@ function Toolbar({
         onClick={() => editor?.chain().focus().toggleOrderedList().run()}
       />
 
-      <Separator orientation="vertical" className="mx-1 h-6" />
+      <Separator orientation="vertical" className="mx-1 hidden h-6 sm:block" />
 
       <ToolButton
         label="Undo"

@@ -18,6 +18,12 @@ describe("sanitizeRichText", () => {
     ).toBe("<p><span>Big</span></p>");
   });
 
+  it("accepts the editor's own font-size output", () => {
+    expect(
+      sanitizeRichText('<p><span style="font-size: 20px;">Large</span></p>'),
+    ).toBe('<p><span style="font-size:20px">Large</span></p>');
+  });
+
   it("drops other styles and attributes", () => {
     expect(
       sanitizeRichText(

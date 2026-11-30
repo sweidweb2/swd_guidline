@@ -173,7 +173,7 @@ function LifecycleCard({
           {href ? (
             <Link
               href={href}
-              className="outline-none after:absolute after:inset-0 after:rounded-2xl after:content-['']"
+              className="outline-none after:absolute after:inset-0 after:z-10 after:rounded-2xl after:content-['']"
             >
               {title}
             </Link>
