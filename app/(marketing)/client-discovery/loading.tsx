@@ -11,6 +11,12 @@ export default function ClientDiscoveryLoading() {
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-2/3" />
       </div>
+      <Skeleton className="mt-12 h-7 w-28" />
+      <div className="mt-4 grid gap-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-14 w-full rounded-xl" />
+        ))}
+      </div>
     </main>
   );
 }
