@@ -1,23 +1,24 @@
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { ChevronDownIcon } from "lucide-react";
 
-export type PhaseView = {
-  id: string;
-  name: string;
-  orderNumber: number;
-  /** Sanitized HTML. */
-  html: string;
-};
+import { cn } from "@/lib/utils";
+
+import { PhasesAccordion, type PhaseView } from "./phases-accordion";
+import { SectionOutline, type OutlineItem } from "./section-outline";
+
+export type { PhaseView };
+
+/** Shared with the edit panel so both modes line up. */
+export const PAGE_GRID = "lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-12";
+
+export const OVERVIEW_SECTION_ID = "overview";
 
 type ClientDiscoveryViewProps = {
   name: string;
   /** Sanitized HTML. */
   html: string;
   phases: PhaseView[];
+  /** Admin pages have the sticky Edit/Preview bar under the navbar. */
+  withModeBar?: boolean;
 };
 
 /** What visitors see — also the admin's Preview mode. */
@@ -25,80 +26,91 @@ export function ClientDiscoveryView({
   name,
   html,
   phases,
+  withModeBar = false,
 }: ClientDiscoveryViewProps) {
+  // navbar (57px) [+ mode bar (57px)] + breathing room
+  const offset = withModeBar ? 130 : 73;
+  const scrollMargin = withModeBar ? "scroll-mt-36" : "scroll-mt-20";
+
+  const outline: OutlineItem[] = [
+    { id: OVERVIEW_SECTION_ID, label: name },
+    ...phases.map((phase) => ({
+      id: phase.sectionId,
+      label: phase.name,
+      number: phase.orderNumber,
+    })),
+  ];
+
   return (
-    <article className="mt-3">
-      <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
-        {name}
-      </h1>
-      {html ? (
-        <div
-          className="rich-text mt-6 text-muted-foreground sm:text-[1.05rem]"
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
-      ) : null}
+    <div className={cn("mt-6", PAGE_GRID)}>
+      <aside className="hidden lg:block">
+        <nav
+          aria-label="On this page"
+          className={cn(
+            "sticky max-h-[calc(100vh-10rem)] overflow-y-auto pb-6",
+            withModeBar ? "top-36" : "top-20",
+          )}
+        >
+          <p className="mb-3 text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+            On this page
+          </p>
+          <SectionOutline items={outline} offset={offset} />
+        </nav>
+      </aside>
 
-      {phases.length > 0 ? (
-        <section aria-labelledby="phases-heading" className="mt-10 sm:mt-12">
-          <div className="mb-4 flex items-baseline justify-between gap-3">
-            <h2
-              id="phases-heading"
-              className="font-heading text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
-            >
-              Phases
-            </h2>
-            <span className="text-sm text-muted-foreground">
-              {phases.length} {phases.length === 1 ? "phase" : "phases"}
-            </span>
-          </div>
+      <article className="min-w-0">
+        {outline.length > 1 ? (
+          <details className="group mb-6 rounded-xl border border-border/80 bg-card/60 lg:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
+              On this page
+              <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
+            <nav aria-label="On this page" className="px-4 pb-3">
+              <SectionOutline items={outline} offset={offset} />
+            </nav>
+          </details>
+        ) : null}
 
-          <Accordion
-            type="multiple"
-            defaultValue={[phases[0].id]}
-            className="grid gap-3"
+        <section
+          id={OVERVIEW_SECTION_ID}
+          aria-labelledby="overview-heading"
+          className={scrollMargin}
+        >
+          <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.14em] text-[#2f7d92] uppercase dark:text-[#84c6d8]">
+            <span aria-hidden className="h-px w-5 rounded-full bg-[#4FA8C0]" />
+            Step 01
+          </p>
+          <h1
+            id="overview-heading"
+            className="mt-3 font-heading text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
           >
-            {phases.map((phase) => (
-              <AccordionItem
-                key={phase.id}
-                value={phase.id}
-                className="overflow-hidden rounded-xl border border-border/80 bg-card/80 last:border-b dark:border-white/[0.08] dark:bg-[#1a1a1a]"
-              >
-                <AccordionTrigger className="min-h-14 items-center gap-3 px-4 py-3 text-base hover:no-underline sm:px-5 [&>svg]:size-5">
-                  <span className="flex min-w-0 items-center gap-3">
-                    <PhaseNumber value={phase.orderNumber} />
-                    <span className="min-w-0 font-semibold text-foreground">
-                      {phase.name}
-                    </span>
-                  </span>
-                </AccordionTrigger>
-                <AccordionContent className="px-4 pb-5 sm:px-5 sm:pl-[4.25rem]">
-                  {phase.html ? (
-                    <div
-                      className="rich-text text-muted-foreground"
-                      dangerouslySetInnerHTML={{ __html: phase.html }}
-                    />
-                  ) : (
-                    <p className="text-muted-foreground italic">
-                      No details yet.
-                    </p>
-                  )}
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+            {name}
+          </h1>
+          {html ? (
+            <div
+              className="rich-text mt-6 text-muted-foreground sm:text-[1.05rem]"
+              dangerouslySetInnerHTML={{ __html: html }}
+            />
+          ) : null}
         </section>
-      ) : null}
-    </article>
-  );
-}
 
-export function PhaseNumber({ value }: { value: number }) {
-  return (
-    <span
-      aria-hidden
-      className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-[#4FA8C0]/15 px-2 text-xs font-semibold text-[#2f7d92] tabular-nums dark:bg-[#4FA8C0]/20 dark:text-[#84c6d8]"
-    >
-      {String(value).padStart(2, "0")}
-    </span>
+        {phases.length > 0 ? (
+          <section aria-labelledby="phases-heading" className="mt-10 sm:mt-12">
+            <div className="mb-4 flex items-baseline justify-between gap-3">
+              <h2
+                id="phases-heading"
+                className="font-heading text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
+              >
+                Phases
+              </h2>
+              <span className="text-sm text-muted-foreground">
+                {phases.length} {phases.length === 1 ? "phase" : "phases"}
+              </span>
+            </div>
+            <PhasesAccordion phases={phases} scrollMarginClass={scrollMargin} />
+          </section>
+        ) : null}
+      </article>
+    </div>
   );
 }

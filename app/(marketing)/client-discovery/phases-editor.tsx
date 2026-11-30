@@ -42,7 +42,7 @@ import {
   type PhaseFormValues,
 } from "@/validations/client-discovery-phase";
 
-import { PhaseNumber } from "./client-discovery-view";
+import { PhaseNumber } from "./phase-number";
 
 type Draft = { key: string; orderNumber: number };
 

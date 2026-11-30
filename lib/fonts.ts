@@ -1,7 +1,8 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Roboto } from "next/font/google";
 
-export const geistSans = Geist({
-  variable: "--font-geist-sans",
+/** App font (sans-serif) — variable weight 100–900. */
+export const roboto = Roboto({
+  variable: "--font-roboto",
   subsets: ["latin"],
 });
 
