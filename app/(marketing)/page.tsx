@@ -1,5 +1,6 @@
 import { HomeHero } from "@/components/marketing/home-hero";
 import { HomeMindset } from "@/components/marketing/home-mindset";
+import { HomeNiches } from "@/components/marketing/home-niches";
 import { ProjectLifecycle } from "@/components/marketing/project-lifecycle";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 
@@ -16,6 +17,7 @@ export default function HomePage() {
       <HomeHero />
       <ProjectLifecycle />
       <HomeMindset />
+      <HomeNiches />
     </main>
   );
 }
