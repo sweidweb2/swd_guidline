@@ -76,11 +76,6 @@ export function HomeNiches() {
           >
             The right resources for every industry you build for.
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-muted-foreground text-pretty">
-            A clinic, a construction company and a finance startup need very
-            different apps. This guide groups its resources by niche, so you
-            start every project with what that industry actually needs.
-          </p>
 
           <ul
             aria-label="Example niches"
