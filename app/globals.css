@@ -509,3 +509,13 @@
   );
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
+
+/* Home "Why it works" art panels: the neon brand color is far brighter than
+   the lifecycle pastels, so keep the dark-mode tint subtle. */
+.dark .principle-art {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--primary) 9%, #242424) 0%,
+    color-mix(in srgb, var(--primary) 4%, #1c1c1c) 100%
+  );
+}
