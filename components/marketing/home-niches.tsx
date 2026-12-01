@@ -62,7 +62,7 @@ export function HomeNiches() {
             src={marbleProfessionals}
             alt="Three marble statues in discussion: a doctor with a stethoscope, an engineer with blueprints and a businessman"
             sizes="(min-width: 1024px) 560px, (min-width: 768px) 45vw, 90vw"
-            className="relative h-auto w-full [mask-image:linear-gradient(to_bottom,black_80%,transparent)] drop-shadow-[0_24px_30px_rgba(18,18,18,0.12)] dark:drop-shadow-[0_24px_30px_rgba(0,0,0,0.5)]"
+            className="relative h-auto w-full mask-x-from-92% mask-b-from-78%"
           />
         </div>
 
