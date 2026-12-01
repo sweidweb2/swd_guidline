@@ -1,136 +1,129 @@
-import type { ComponentType } from "react";
+import { PlusIcon } from "lucide-react";
 import {
-  CalendarCheckIcon,
-  ChartLineIcon,
-  CloudIcon,
-  CodeXmlIcon,
-  ContainerIcon,
-  CreditCardIcon,
-  DatabaseIcon,
-  GitBranchIcon,
-  KanbanIcon,
-  MailIcon,
-  MessagesSquareIcon,
-  NotebookPenIcon,
-  PenToolIcon,
-  PlusIcon,
-  RocketIcon,
-  SendIcon,
-  SparklesIcon,
-  TestTubeDiagonalIcon,
-  BugIcon,
-  WorkflowIcon,
-} from "lucide-react";
+  siCalendly,
+  siClaude,
+  siCloudflare,
+  siCursor,
+  siCypress,
+  siDiscord,
+  siDocker,
+  siFigma,
+  siGithub,
+  siLinear,
+  siN8n,
+  siNotion,
+  siPosthog,
+  siPostman,
+  siResend,
+  siSentry,
+  siStripe,
+  siSupabase,
+  siVercel,
+  type SimpleIcon,
+} from "simple-icons";
 
 type Tool = {
-  name: string;
+  icon: SimpleIcon;
   text: string;
-  icon: ComponentType<{ className?: string }>;
 };
 
 /** Tools freelance developers use most, in project order. */
 const TOOLS: Tool[] = [
   {
-    name: "GitHub",
-    icon: GitBranchIcon,
+    icon: siGithub,
     text: "Host the code, review pull requests and run CI on every push.",
   },
   {
-    name: "Cursor & VS Code",
-    icon: CodeXmlIcon,
-    text: "Write code faster with AI help and shared editor settings.",
+    icon: siCursor,
+    text: "Write code faster with an AI-first editor that knows your codebase.",
   },
   {
-    name: "Claude & ChatGPT",
-    icon: SparklesIcon,
+    icon: siClaude,
     text: "Draft specs, review code and answer client questions faster.",
   },
   {
-    name: "Figma",
-    icon: PenToolIcon,
+    icon: siFigma,
     text: "Design screens, collect feedback and hand off exact specs.",
   },
   {
-    name: "Supabase",
-    icon: DatabaseIcon,
+    icon: siSupabase,
     text: "Database, auth and storage with row-level security built in.",
   },
   {
-    name: "Vercel",
-    icon: RocketIcon,
+    icon: siVercel,
     text: "Deploy every branch with its own preview link for the client.",
   },
   {
-    name: "Stripe",
-    icon: CreditCardIcon,
+    icon: siStripe,
     text: "Take deposits, milestone payments and subscriptions.",
   },
   {
-    name: "Resend",
-    icon: MailIcon,
+    icon: siResend,
     text: "Send transactional emails from your app with React templates.",
   },
   {
-    name: "Sentry",
-    icon: BugIcon,
+    icon: siSentry,
     text: "Catch production errors before the client notices them.",
   },
   {
-    name: "Playwright",
-    icon: TestTubeDiagonalIcon,
+    icon: siCypress,
     text: "Test real user flows end to end before every release.",
   },
   {
-    name: "Postman",
-    icon: SendIcon,
+    icon: siPostman,
     text: "Test and document APIs, and share collections with the team.",
   },
   {
-    name: "Docker",
-    icon: ContainerIcon,
+    icon: siDocker,
     text: "Run the same environment locally, in CI and in production.",
   },
   {
-    name: "Cloudflare",
-    icon: CloudIcon,
+    icon: siCloudflare,
     text: "DNS, CDN and protection for every client domain.",
   },
   {
-    name: "PostHog",
-    icon: ChartLineIcon,
+    icon: siPosthog,
     text: "Product analytics, session replays and feature flags.",
   },
   {
-    name: "Linear",
-    icon: KanbanIcon,
+    icon: siLinear,
     text: "Plan sprints and track issues from requirements to release.",
   },
   {
-    name: "Notion",
-    icon: NotebookPenIcon,
+    icon: siNotion,
     text: "Keep proposals, docs and meeting notes in one place.",
   },
   {
-    name: "Slack",
-    icon: MessagesSquareIcon,
+    icon: siDiscord,
     text: "Talk with clients and get alerts from deploys and errors.",
   },
   {
-    name: "Calendly",
-    icon: CalendarCheckIcon,
+    icon: siCalendly,
     text: "Let clients book discovery calls without the back-and-forth.",
   },
-  {
-    name: "n8n & Zapier",
-    icon: WorkflowIcon,
-    text: "Automate the busywork between all of your tools.",
-  },
-  {
-    name: "And many more.",
-    icon: PlusIcon,
-    text: "Each one with when to use it, how to set it up and what it costs.",
-  },
+  { icon: siN8n, text: "Automate the busywork between all of your tools." },
 ];
+
+/** Near-black brand colors would vanish in dark mode: use the text color. */
+function logoColor(hex: string) {
+  const n = parseInt(hex, 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return luminance < 0.22 ? "currentColor" : `#${hex}`;
+}
+
+function BrandLogo({ icon }: { icon: SimpleIcon }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="size-6 text-foreground"
+      fill={logoColor(icon.hex)}
+    >
+      <path d={icon.path} />
+    </svg>
+  );
+}
 
 /** Home section: developer tools grid with a hand-drawn header doodle. */
 export function HomeTools() {
@@ -163,22 +156,31 @@ export function HomeTools() {
         </div>
 
         <ul className="grid grid-cols-1 gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
-          {TOOLS.map(({ name, text, icon: Icon }) => (
-            <li key={name} className="flex flex-col gap-2.5">
-              <span
-                aria-hidden
-                className="flex size-9 items-center justify-center rounded-lg bg-primary/15 text-foreground"
-              >
-                <Icon className="size-4.5" />
-              </span>
+          {TOOLS.map(({ icon, text }) => (
+            <li key={icon.slug} className="flex flex-col gap-3">
+              <BrandLogo icon={icon} />
               <p className="text-sm leading-relaxed text-muted-foreground">
                 <span className="font-semibold text-foreground">
-                  {name.endsWith(".") ? name : `${name}.`}
+                  {icon.title}.
                 </span>{" "}
                 {text}
               </p>
             </li>
           ))}
+          <li className="flex flex-col gap-3">
+            <PlusIcon
+              aria-hidden
+              className="size-6 text-primary"
+              strokeWidth={2.5}
+            />
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              <span className="font-semibold text-foreground">
+                And many more.
+              </span>{" "}
+              Zapier, Make, Tailwind and others, each with when to use it, how
+              to set it up and what it costs.
+            </p>
+          </li>
         </ul>
       </div>
     </section>
