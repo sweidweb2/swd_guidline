@@ -1,11 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon, CheckIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { publicPath, ROUTES } from "@/constants/routes";
-
 import marbleCoder from "@/public/images/home/marble-coder.png";
+
+import { FadeInImage } from "./fade-in-image";
 
 const PRINCIPLES = [
   "Ask the right questions before you write any code.",
@@ -27,11 +27,10 @@ export function HomeMindset() {
             aria-hidden
             className="pointer-events-none absolute inset-x-[8%] top-[10%] bottom-0 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--primary)_22%,transparent),transparent)] blur-2xl dark:bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--primary)_14%,transparent),transparent)]"
           />
-          <Image
+          <FadeInImage
             src={marbleCoder}
             alt="Marble statue of a philosopher thinking while coding on a laptop, with headphones around his neck"
             sizes="(min-width: 1024px) 560px, (min-width: 768px) 45vw, 90vw"
-            placeholder="blur"
             className="relative h-auto w-full [mask-image:linear-gradient(to_bottom,black_78%,transparent)] drop-shadow-[0_24px_30px_rgba(18,18,18,0.12)] dark:drop-shadow-[0_24px_30px_rgba(0,0,0,0.5)]"
           />
         </div>
