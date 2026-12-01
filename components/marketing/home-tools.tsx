@@ -9,12 +9,12 @@ import {
   siDocker,
   siFigma,
   siGithub,
+  siHostinger,
   siLinear,
+  siMailtrap,
   siN8n,
   siNotion,
-  siPosthog,
   siPostman,
-  siResend,
   siSentry,
   siStripe,
   siSupabase,
@@ -58,8 +58,8 @@ const TOOLS: Tool[] = [
     text: "Take deposits, milestone payments and subscriptions.",
   },
   {
-    icon: siResend,
-    text: "Send transactional emails from your app with React templates.",
+    icon: siHostinger,
+    text: "Affordable hosting, domains and business email for client sites.",
   },
   {
     icon: siSentry,
@@ -82,8 +82,8 @@ const TOOLS: Tool[] = [
     text: "DNS, CDN and protection for every client domain.",
   },
   {
-    icon: siPosthog,
-    text: "Product analytics, session replays and feature flags.",
+    icon: siMailtrap,
+    text: "Catch and inspect test emails safely, then send real ones reliably.",
   },
   {
     icon: siLinear,
@@ -155,7 +155,7 @@ export function HomeTools() {
           <ToolsDoodle className="hidden h-auto w-56 shrink-0 sm:block lg:w-72" />
         </div>
 
-        <ul className="grid grid-cols-1 gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-x-8 gap-y-9 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-4">
           {TOOLS.map(({ icon, text }) => (
             <li key={icon.slug} className="flex flex-col gap-3">
               <BrandLogo icon={icon} />
