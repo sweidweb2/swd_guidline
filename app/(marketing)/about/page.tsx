@@ -89,7 +89,7 @@ export default function AboutPage() {
           />
           <Image
             src={aboutHero}
-            alt="Illustrated journey: a marble statue beside Philosophy and Engineering books, a stone path with plan, code, team and launch steps leading to an arch with a flag, and the SWD Guideline app showing Plan, Build and Deliver"
+            alt="Illustrated journey: a marble statue beside Philosophy and Engineering books, a stone path with glowing green plan, code, team and launch steps leading to an arch with a green flag, and the SWD Guideline app showing Plan, Build and Deliver"
             priority
             sizes="(min-width: 1152px) 1152px, 100vw"
             className="relative h-auto w-full mask-b-from-85% dark:brightness-[0.92]"

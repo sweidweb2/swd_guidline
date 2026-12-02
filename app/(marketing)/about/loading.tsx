@@ -10,7 +10,7 @@ export default function AboutLoading() {
         <Skeleton className="h-10 w-40" />
         <Skeleton className="h-10 w-36" />
       </div>
-      <Skeleton className="mt-12 aspect-[1752/897] w-full max-w-6xl rounded-3xl" />
+      <Skeleton className="mt-12 aspect-[1754/897] w-full max-w-6xl rounded-3xl" />
     </main>
   );
 }
