@@ -34,9 +34,10 @@ export function siteFooterLabels(): SiteFooterLabels {
     connectHeading: "Connect",
     explore: [
       { href: publicPath(), label: "Home" },
+      { href: publicPath("about"), label: "About" },
       { href: publicPath("inspirations"), label: "Inspirations" },
       { href: publicPath("sections"), label: "Sections" },
-      { href: publicPath("about"), label: "About" },
+      { href: publicPath("portfolio"), label: "My portfolio" },
     ],
     programme: [],
     connect: [],
