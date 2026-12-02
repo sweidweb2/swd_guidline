@@ -36,6 +36,7 @@ export function siteFooterLabels(): SiteFooterLabels {
       { href: publicPath(), label: "Home" },
       { href: publicPath("inspirations"), label: "Inspirations" },
       { href: publicPath("sections"), label: "Sections" },
+      { href: publicPath("about"), label: "About" },
     ],
     programme: [],
     connect: [],

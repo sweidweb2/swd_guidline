@@ -18,6 +18,7 @@ const NAV: { slug: PublicPageSlug; label: string }[] = [
   { slug: "", label: "Home" },
   { slug: "inspirations", label: "Inspirations" },
   { slug: "sections", label: "Sections" },
+  { slug: "about", label: "About" },
 ];
 
 export function siteNavLabels(): SiteNavLabels {
