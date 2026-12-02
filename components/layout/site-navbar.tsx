@@ -61,17 +61,17 @@ export function SiteNavbar({ labels, authenticated = false }: SiteNavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <Link
           href={labels.items[0]?.href ?? ROUTES.home}
-          className="font-heading flex shrink-0 items-center gap-2 text-sm font-semibold tracking-tight"
+          className="font-heading flex shrink-0 items-center gap-2 justify-self-start text-sm font-semibold tracking-tight"
         >
           <BrandLogo priority className="size-8" />
           <span>{labels.brand}</span>
         </Link>
 
         <nav
-          className="hidden min-w-0 flex-1 items-center justify-end gap-1 lg:flex"
+          className="hidden items-center justify-center gap-1 lg:flex"
           aria-label="Primary"
         >
           {labels.items.map((item) => (
@@ -89,11 +89,12 @@ export function SiteNavbar({ labels, authenticated = false }: SiteNavbarProps) {
               <Link href={item.href}>{item.label}</Link>
             </Button>
           ))}
-          <div className="ml-1 flex shrink-0 items-center gap-1 border-l pl-2">
-            <ThemeToggle />
-            {authLinks}
-          </div>
         </nav>
+
+        <div className="hidden items-center gap-1 justify-self-end lg:flex">
+          <ThemeToggle />
+          {authLinks}
+        </div>
 
         <div className="flex items-center gap-1 lg:hidden">
           <ThemeToggle />
