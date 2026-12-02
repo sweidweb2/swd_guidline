@@ -9,6 +9,7 @@ describe("publicPath", () => {
     expect(publicPath("")).toBe("/");
     expect(publicPath("inspirations")).toBe("/inspirations");
     expect(publicPath("sections")).toBe("/sections");
+    expect(publicPath("about")).toBe("/about");
     expect(publicPath("client-discovery")).toBe(ROUTES.clientDiscovery);
     expect(publicPath("scope-definition")).toBe(ROUTES.scopeDefinition);
   });
