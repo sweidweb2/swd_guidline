@@ -1,15 +1,18 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, EyeIcon, PencilLineIcon } from "lucide-react";
+import { ArrowLeftIcon, PencilLineIcon } from "lucide-react";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BackLink } from "@/components/content/back-link";
+import { useViewMode } from "@/components/content/view-mode";
+import { cn } from "@/lib/utils";
 
 /**
- * Admin-only Edit / Preview switch in a sticky bar under the navbar. Both
- * panels stay mounted so unsaved edits survive a trip to Preview (which
- * shows saved content). `editActions` render in the bar in Edit mode only.
+ * Shows a page's editor or its visitor view, following the global admin
+ * view mode (navbar toggle). Both stay mounted, so unsaved edits survive a
+ * switch to Preview (which shows saved content).
+ * Edit mode gets a sticky bar with the back link and `editActions`.
  */
 export function ModeSwitch({
   edit,
@@ -20,78 +23,56 @@ export function ModeSwitch({
   edit: ReactNode;
   preview: ReactNode;
   editActions?: ReactNode;
-  /** Back link shown at the left of the sticky bar (icon-only on mobile). */
   back?: { href: string; label: string };
 }) {
-  const [mode, setMode] = useState("edit");
+  const { mode } = useViewMode();
+  const editing = mode === "edit";
 
   return (
-    <Tabs
-      value={mode}
-      onValueChange={setMode}
-      className={back ? "gap-0" : "mt-4 gap-0"}
-    >
-      <div className="sticky top-[57px] z-20 -mx-4 flex items-center justify-between gap-2 border-b border-border/60 bg-background/85 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          {back ? (
-            <Link
-              href={back.href}
-              aria-label={`Back to ${back.label}`}
-              title={`Back to ${back.label}`}
-              className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-lg text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:h-9 sm:w-auto sm:px-2"
-            >
-              <ArrowLeftIcon className="size-4" />
-              <span className="hidden max-w-[14rem] truncate sm:inline">
-                {back.label}
+    <>
+      <div className={cn(!editing && "hidden")}>
+        <div className="sticky top-[57px] z-20 -mx-4 flex items-center justify-between gap-2 border-b border-border/60 bg-background/85 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            {back ? (
+              <Link
+                href={back.href}
+                aria-label={`Back to ${back.label}`}
+                title={`Back to ${back.label}`}
+                className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-lg text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:h-9 sm:w-auto sm:px-2"
+              >
+                <ArrowLeftIcon className="size-4" />
+                <span className="hidden max-w-[14rem] truncate sm:inline">
+                  {back.label}
+                </span>
+              </Link>
+            ) : null}
+            {back ? (
+              <span
+                aria-hidden
+                className="hidden h-5 w-px bg-border sm:block"
+              />
+            ) : null}
+            <p className="inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-medium text-foreground">
+              <PencilLineIcon aria-hidden className="size-3.5 text-primary" />
+              Editing
+              <span className="hidden font-normal text-muted-foreground lg:inline">
+                · switch to Preview in the navbar to see the saved page
               </span>
-            </Link>
+            </p>
+          </div>
+          {editActions ? (
+            <div className="flex shrink-0 items-center gap-2">
+              {editActions}
+            </div>
           ) : null}
-          {back ? (
-            <span aria-hidden className="hidden h-5 w-px bg-border lg:block" />
-          ) : null}
-          <p
-            className={
-              back
-                ? "hidden min-w-0 truncate text-xs text-muted-foreground lg:block"
-                : "min-w-0 text-xs text-muted-foreground"
-            }
-          >
-            Admin
-            <span className="hidden sm:inline">
-              {" "}
-              · Preview shows saved content
-            </span>
-          </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {mode === "edit" ? editActions : null}
-          <TabsList aria-label="Page mode" className="h-11 sm:h-9">
-            <TabsTrigger value="edit" className="min-h-9 px-3 sm:min-h-7">
-              <PencilLineIcon />
-              Edit
-            </TabsTrigger>
-            <TabsTrigger value="preview" className="min-h-9 px-3 sm:min-h-7">
-              <EyeIcon />
-              Preview
-            </TabsTrigger>
-          </TabsList>
-        </div>
+        {edit}
       </div>
 
-      <TabsContent
-        value="edit"
-        forceMount
-        className="data-[state=inactive]:hidden"
-      >
-        {edit}
-      </TabsContent>
-      <TabsContent
-        value="preview"
-        forceMount
-        className="data-[state=inactive]:hidden"
-      >
+      <div className={cn(editing && "hidden")}>
+        {back ? <BackLink href={back.href}>{back.label}</BackLink> : null}
         {preview}
-      </TabsContent>
-    </Tabs>
+      </div>
+    </>
   );
 }

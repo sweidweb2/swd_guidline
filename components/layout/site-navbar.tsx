@@ -7,6 +7,7 @@ import { MenuIcon } from "lucide-react";
 
 import { BrandLogo } from "@/components/brand/logo";
 import type { SiteNavLabels } from "@/components/layout/site-nav-labels";
+import { ViewModeToggle } from "@/components/layout/view-mode-toggle";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -92,11 +93,13 @@ export function SiteNavbar({ labels, authenticated = false }: SiteNavbarProps) {
         </nav>
 
         <div className="hidden items-center gap-1 justify-self-end lg:flex">
+          <ViewModeToggle className="mr-1" />
           <ThemeToggle />
           {authLinks}
         </div>
 
         <div className="flex items-center gap-1 lg:hidden">
+          <ViewModeToggle />
           <ThemeToggle />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
