@@ -6,8 +6,6 @@ export default function AboutLoading() {
       <Skeleton className="h-6 w-44 rounded-full" />
       <Skeleton className="mt-6 h-12 w-full max-w-2xl" />
       <Skeleton className="mt-3 h-12 w-full max-w-xl" />
-      <Skeleton className="mt-6 h-5 w-full max-w-2xl" />
-      <Skeleton className="mt-2 h-5 w-full max-w-lg" />
       <div className="mt-8 flex gap-3">
         <Skeleton className="h-10 w-40" />
         <Skeleton className="h-10 w-36" />

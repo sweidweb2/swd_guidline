@@ -55,19 +55,12 @@ export default function AboutPage() {
                 />
               </svg>
             </span>
-            <span className="block text-muted-foreground/70">
+            <span className="block text-foreground">
               from first call to final delivery.
             </span>
           </h1>
 
-          <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground text-pretty sm:text-lg">
-            A practical, A to Z guide for software freelancers. It blends the
-            thinking of a philosopher with the discipline of an engineer: ask
-            the right questions, agree on a clear scope, pick the right tools,
-            and ship work your clients love.
-          </p>
-
-          <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <div className="mt-10 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Button
               asChild
               className="min-h-11 w-full sm:min-h-10 sm:w-auto sm:px-5"
