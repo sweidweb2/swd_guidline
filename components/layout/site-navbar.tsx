@@ -3,13 +3,23 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MenuIcon } from "lucide-react";
+import { ChevronDownIcon, MenuIcon } from "lucide-react";
 
 import { BrandLogo } from "@/components/brand/logo";
-import type { SiteNavLabels } from "@/components/layout/site-nav-labels";
+import {
+  isNavGroup,
+  type NavItem,
+  type SiteNavLabels,
+} from "@/components/layout/site-nav-labels";
 import { ViewModeToggle } from "@/components/layout/view-mode-toggle";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
@@ -27,6 +37,15 @@ type SiteNavbarProps = {
 
 function isNavActive(pathname: string, href: string) {
   return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+}
+
+const ACTIVE_DESKTOP =
+  "font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-8";
+
+function firstHref(labels: SiteNavLabels) {
+  const first = labels.items[0];
+  if (!first) return ROUTES.home;
+  return isNavGroup(first) ? (first.items[0]?.href ?? ROUTES.home) : first.href;
 }
 
 export function SiteNavbar({ labels, authenticated = false }: SiteNavbarProps) {
@@ -64,7 +83,7 @@ export function SiteNavbar({ labels, authenticated = false }: SiteNavbarProps) {
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <Link
-          href={labels.items[0]?.href ?? ROUTES.home}
+          href={firstHref(labels)}
           className="font-heading flex shrink-0 items-center gap-2 justify-self-start text-sm font-semibold tracking-tight"
         >
           <BrandLogo priority className="size-8" />
@@ -75,21 +94,29 @@ export function SiteNavbar({ labels, authenticated = false }: SiteNavbarProps) {
           className="hidden items-center justify-center gap-1 lg:flex"
           aria-label="Primary"
         >
-          {labels.items.map((item) => (
-            <Button
-              key={item.href}
-              variant="ghost"
-              size="sm"
-              asChild
-              className={cn(
-                "text-muted-foreground",
-                isNavActive(pathname, item.href) &&
-                  "font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-8",
-              )}
-            >
-              <Link href={item.href}>{item.label}</Link>
-            </Button>
-          ))}
+          {labels.items.map((entry) =>
+            isNavGroup(entry) ? (
+              <NavDropdown
+                key={entry.label}
+                label={entry.label}
+                items={entry.items}
+                pathname={pathname}
+              />
+            ) : (
+              <Button
+                key={entry.href}
+                variant="ghost"
+                size="sm"
+                asChild
+                className={cn(
+                  "text-muted-foreground",
+                  isNavActive(pathname, entry.href) && ACTIVE_DESKTOP,
+                )}
+              >
+                <Link href={entry.href}>{entry.label}</Link>
+              </Button>
+            ),
+          )}
         </nav>
 
         <div className="hidden items-center gap-1 justify-self-end lg:flex">
@@ -120,22 +147,36 @@ export function SiteNavbar({ labels, authenticated = false }: SiteNavbarProps) {
                 className="flex flex-1 flex-col gap-1 overflow-y-auto p-4"
                 aria-label="Primary"
               >
-                {labels.items.map((item) => (
-                  <Button
-                    key={item.href}
-                    variant="ghost"
-                    asChild
-                    className={cn(
-                      "h-11 justify-start text-muted-foreground",
-                      isNavActive(pathname, item.href) &&
-                        "font-semibold text-foreground",
-                    )}
-                  >
-                    <Link href={item.href} onClick={() => setOpen(false)}>
-                      {item.label}
-                    </Link>
-                  </Button>
-                ))}
+                {labels.items.map((entry) =>
+                  isNavGroup(entry) ? (
+                    <div
+                      key={entry.label}
+                      role="group"
+                      aria-label={entry.label}
+                      className="flex flex-col gap-1"
+                    >
+                      <p className="px-3 pt-2 pb-1 text-xs font-medium tracking-wide text-muted-foreground/80 uppercase">
+                        {entry.label}
+                      </p>
+                      {entry.items.map((item) => (
+                        <MobileLink
+                          key={item.href}
+                          item={item}
+                          pathname={pathname}
+                          onNavigate={() => setOpen(false)}
+                          nested
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <MobileLink
+                      key={entry.href}
+                      item={entry}
+                      pathname={pathname}
+                      onNavigate={() => setOpen(false)}
+                    />
+                  ),
+                )}
                 <div className="my-2 border-t" />
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                   {authLinks}
@@ -146,5 +187,91 @@ export function SiteNavbar({ labels, authenticated = false }: SiteNavbarProps) {
         </div>
       </div>
     </header>
+  );
+}
+
+function NavDropdown({
+  label,
+  items,
+  pathname,
+}: {
+  label: string;
+  items: NavItem[];
+  pathname: string;
+}) {
+  const active = items.some((item) => isNavActive(pathname, item.href));
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cn(
+            "group gap-1 text-muted-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
+            active && ACTIVE_DESKTOP,
+          )}
+        >
+          {label}
+          <ChevronDownIcon className="size-3.5 transition-transform duration-200 group-aria-expanded:rotate-180" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="center"
+        className="min-w-44"
+        // After navigating, don't leave a focus ring on the trigger.
+        onCloseAutoFocus={(event) => event.preventDefault()}
+      >
+        {items.map((item) => {
+          const current = isNavActive(pathname, item.href);
+          return (
+            <DropdownMenuItem key={item.href} asChild>
+              <Link
+                href={item.href}
+                aria-current={current ? "page" : undefined}
+                className={cn(
+                  "cursor-pointer",
+                  current && "font-semibold text-foreground",
+                )}
+              >
+                {item.label}
+              </Link>
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function MobileLink({
+  item,
+  pathname,
+  onNavigate,
+  nested,
+}: {
+  item: NavItem;
+  pathname: string;
+  onNavigate: () => void;
+  nested?: boolean;
+}) {
+  const current = isNavActive(pathname, item.href);
+  return (
+    <Button
+      variant="ghost"
+      asChild
+      className={cn(
+        "h-11 justify-start text-muted-foreground",
+        nested && "pl-6",
+        current && "font-semibold text-foreground",
+      )}
+    >
+      <Link
+        href={item.href}
+        aria-current={current ? "page" : undefined}
+        onClick={onNavigate}
+      >
+        {item.label}
+      </Link>
+    </Button>
   );
 }
