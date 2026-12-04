@@ -519,3 +519,56 @@
     color-mix(in srgb, var(--primary) 4%, #1c1c1c) 100%
   );
 }
+
+/* Rich-text tables (max 4 columns): fixed layout so they fit any width. */
+.rich-text table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  font-size: 0.925em;
+}
+.rich-text th,
+.rich-text td {
+  vertical-align: top;
+  padding: 0.6em 0.75em;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: break-word;
+  hyphens: auto;
+  text-align: left;
+}
+@media (max-width: 639px) {
+  .rich-text table {
+    font-size: 0.85em;
+  }
+  .rich-text th,
+  .rich-text td {
+    padding: 0.5em 0.45em;
+  }
+}
+.rich-text tr > :last-child {
+  border-right: 0;
+}
+.rich-text tr:last-child > * {
+  border-bottom: 0;
+}
+.rich-text th {
+  font-weight: 600;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.rich-text td > p,
+.rich-text th > p {
+  margin: 0;
+}
+.rich-text td > * + *,
+.rich-text th > * + * {
+  margin-top: 0.4em;
+}
+.rich-text .ProseMirror .selectedCell {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+}

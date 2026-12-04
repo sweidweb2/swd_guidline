@@ -13,6 +13,7 @@ describe("publicPath", () => {
     expect(publicPath("portfolio")).toBe("/portfolio");
     expect(publicPath("client-discovery")).toBe(ROUTES.clientDiscovery);
     expect(publicPath("scope-definition")).toBe(ROUTES.scopeDefinition);
+    expect(publicPath("pricing")).toBe(ROUTES.pricing);
   });
 });
 

@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, type ComponentType } from "react";
+import { useMemo, useState, type ComponentType } from "react";
+import {
+  Table,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from "@tiptap/extension-table";
 import { Color, FontSize, TextStyle } from "@tiptap/extension-text-style";
 import {
   EditorContent,
@@ -17,6 +23,7 @@ import {
   ListIcon,
   ListOrderedIcon,
   Redo2Icon,
+  TableIcon,
   UnderlineIcon,
   Undo2Icon,
 } from "lucide-react";
@@ -34,9 +41,18 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { TEXT_COLOR_ROWS, toPaletteHex } from "@/lib/rich-text/colors";
 import { RICH_TEXT_FONT_SIZES } from "@/lib/rich-text/font-sizes";
+import { MAX_TABLE_COLUMNS } from "@/lib/rich-text/tables";
 import { cn } from "@/lib/utils";
 
 const NORMAL_SIZE = "normal";
@@ -52,6 +68,8 @@ type RichTextEditorProps = {
   "aria-describedby"?: string;
   /** Extra classes for the writing area, e.g. a taller min height. */
   contentClassName?: string;
+  /** Adds a table tool (max MAX_TABLE_COLUMNS columns). */
+  allowTables?: boolean;
 };
 
 /** Basic rich-text editor: font size, bold, italic, underline, text color, lists. */
@@ -65,7 +83,20 @@ export function RichTextEditor({
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
   contentClassName,
+  allowTables = false,
 }: RichTextEditorProps) {
+  const tableExtensions = useMemo(
+    () =>
+      allowTables
+        ? [
+            Table.configure({ resizable: false }),
+            TableRow,
+            TableHeader,
+            TableCell,
+          ]
+        : [],
+    [allowTables],
+  );
   const editor = useEditor({
     immediatelyRender: false,
     editable: !disabled,
@@ -82,6 +113,7 @@ export function RichTextEditor({
       TextStyle,
       FontSize,
       Color,
+      ...tableExtensions,
     ],
     content: value,
     editorProps: {
@@ -109,7 +141,7 @@ export function RichTextEditor({
         disabled && "opacity-60",
       )}
     >
-      <Toolbar editor={editor} disabled={disabled} />
+      <Toolbar editor={editor} disabled={disabled} allowTables={allowTables} />
       <div
         className={cn(
           "rich-text px-3 py-3 text-foreground sm:px-4",
@@ -125,9 +157,11 @@ export function RichTextEditor({
 function Toolbar({
   editor,
   disabled,
+  allowTables,
 }: {
   editor: Editor | null;
   disabled: boolean;
+  allowTables: boolean;
 }) {
   const state = useEditorState({
     editor,
@@ -146,6 +180,8 @@ function Toolbar({
         ),
         canUndo: e.can().undo(),
         canRedo: e.can().redo(),
+        inTable: allowTables && e.isActive("table"),
+        tableColumns: allowTables ? currentTableColumns(e) : 0,
       };
     },
   });
@@ -236,6 +272,15 @@ function Toolbar({
         disabled={off}
         onClick={() => editor?.chain().focus().toggleOrderedList().run()}
       />
+
+      {allowTables ? (
+        <TableMenu
+          editor={editor}
+          disabled={off}
+          inTable={Boolean(state?.inTable)}
+          columns={state?.tableColumns ?? 0}
+        />
+      ) : null}
 
       <Separator orientation="vertical" className="mx-1 hidden h-6 sm:block" />
 
@@ -384,4 +429,143 @@ function isLight(hex: string) {
   const n = parseInt(hex.slice(1), 16);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   return 0.299 * r + 0.587 * g + 0.114 * b > 160;
+}
+
+/** Columns in the table around the cursor (0 when not in a table). */
+function currentTableColumns(editor: Editor): number {
+  const { $from } = editor.state.selection;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const node = $from.node(depth);
+    if (node.type.name !== "table") continue;
+    let widest = 0;
+    node.forEach((row) => {
+      let columns = 0;
+      row.forEach((cell) => {
+        columns += Number(cell.attrs.colspan) || 1;
+      });
+      widest = Math.max(widest, columns);
+    });
+    return widest;
+  }
+  return 0;
+}
+
+/** Insert a table, or edit the one under the cursor (max 4 columns). */
+function TableMenu({
+  editor,
+  disabled,
+  inTable,
+  columns,
+}: {
+  editor: Editor | null;
+  disabled: boolean;
+  inTable: boolean;
+  columns: number;
+}) {
+  const run = (fn: (chain: ReturnType<Editor["chain"]>) => void) => {
+    if (!editor) return;
+    const chain = editor.chain().focus();
+    fn(chain);
+  };
+  const full = columns >= MAX_TABLE_COLUMNS;
+
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          title="Table"
+          aria-label="Table"
+          disabled={disabled}
+          onMouseDown={(event) => event.preventDefault()}
+          className={cn(
+            "size-11 sm:size-8",
+            inTable && "bg-primary/15 text-foreground",
+          )}
+        >
+          <TableIcon />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="w-56"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          editor?.commands.focus();
+        }}
+      >
+        {inTable ? (
+          <>
+            <DropdownMenuLabel className="text-xs text-muted-foreground">
+              Table · {columns} / {MAX_TABLE_COLUMNS} columns
+            </DropdownMenuLabel>
+            <DropdownMenuItem
+              disabled={full}
+              onSelect={() => run((c) => c.addColumnAfter().run())}
+            >
+              Add column right
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={full}
+              onSelect={() => run((c) => c.addColumnBefore().run())}
+            >
+              Add column left
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => run((c) => c.addRowAfter().run())}
+            >
+              Add row below
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => run((c) => c.addRowBefore().run())}
+            >
+              Add row above
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => run((c) => c.toggleHeaderRow().run())}
+            >
+              Toggle header row
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              disabled={columns <= 1}
+              onSelect={() => run((c) => c.deleteColumn().run())}
+            >
+              Delete column
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => run((c) => c.deleteRow().run())}>
+              Delete row
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() => run((c) => c.deleteTable().run())}
+            >
+              Delete table
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <>
+            <DropdownMenuLabel className="text-xs text-muted-foreground">
+              Insert table (max {MAX_TABLE_COLUMNS} columns)
+            </DropdownMenuLabel>
+            {[2, 3, 4].map((cols) => (
+              <DropdownMenuItem
+                key={cols}
+                onSelect={() =>
+                  run((c) =>
+                    c.insertTable({ rows: 3, cols, withHeaderRow: true }).run(),
+                  )
+                }
+              >
+                {cols} columns × 3 rows
+              </DropdownMenuItem>
+            ))}
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }

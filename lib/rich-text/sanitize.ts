@@ -31,12 +31,56 @@ function cleanSpanStyle(style: string | undefined): string {
   return kept.join(";");
 }
 
+const TABLE_TAGS = [
+  "table",
+  "colgroup",
+  "col",
+  "thead",
+  "tbody",
+  "tr",
+  "th",
+  "td",
+];
+
+/** Keep colspan / rowspan only when they are small whole numbers. */
+function cleanSpan(value: string | undefined): string | undefined {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 1 && n <= 4 ? String(n) : undefined;
+}
+
+function cleanCell(tagName: string, attribs: sanitizeHtml.Attributes) {
+  const cleaned: sanitizeHtml.Attributes = {};
+  const colspan = cleanSpan(attribs.colspan);
+  const rowspan = cleanSpan(attribs.rowspan);
+  if (colspan) cleaned.colspan = colspan;
+  if (rowspan) cleaned.rowspan = rowspan;
+  return { tagName, attribs: cleaned };
+}
+
 const OPTIONS: sanitizeHtml.IOptions = {
-  allowedTags: ["p", "br", "strong", "em", "u", "s", "ul", "ol", "li", "span"],
-  allowedAttributes: { span: ["style"] },
+  allowedTags: [
+    "p",
+    "br",
+    "strong",
+    "em",
+    "u",
+    "s",
+    "ul",
+    "ol",
+    "li",
+    "span",
+    ...TABLE_TAGS,
+  ],
+  allowedAttributes: {
+    span: ["style"],
+    th: ["colspan", "rowspan"],
+    td: ["colspan", "rowspan"],
+  },
   // Styles are already filtered by cleanSpanStyle; don't re-parse them.
   parseStyleAttributes: false,
   transformTags: {
+    th: cleanCell,
+    td: cleanCell,
     span: (tagName, attribs) => {
       const style = cleanSpanStyle(attribs.style);
       const cleaned: sanitizeHtml.Attributes = {};

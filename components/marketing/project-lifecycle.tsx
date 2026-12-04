@@ -54,6 +54,7 @@ const STEPS: Step[] = [
     pastel: "#E5F6EC",
     accent: "#3FA876", // mint
     Illustration: IllustPricing,
+    href: ROUTES.pricing,
   },
   {
     step: 4,

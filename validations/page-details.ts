@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { MAX_TABLE_COLUMNS, tablesFit } from "@/lib/rich-text/tables";
+
 /** Name + rich-text description of a lifecycle step page. */
 export const PAGE_DETAILS_LIMITS = {
   nameMin: 2,
@@ -21,7 +23,8 @@ export const pageDetailsSchema = z.object({
     ),
   description: z
     .string()
-    .max(PAGE_DETAILS_LIMITS.descriptionMax, "Description is too long"),
+    .max(PAGE_DETAILS_LIMITS.descriptionMax, "Text is too long")
+    .refine(tablesFit, `Tables can have at most ${MAX_TABLE_COLUMNS} columns`),
 });
 
 export type PageDetailsInput = z.input<typeof pageDetailsSchema>;
