@@ -5,6 +5,7 @@ export const PUBLIC_PAGE_SLUGS = [
   "sections",
   "about",
   "portfolio",
+  "cv",
   "client-discovery",
   "scope-definition",
   "pricing",
