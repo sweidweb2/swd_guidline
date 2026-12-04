@@ -35,6 +35,10 @@ type PageDetailsFormProps = {
   idPrefix: string;
   /** Window event whose detail === PAGE_DETAILS_SECTION_ID re-opens it. */
   openEvent?: string;
+  /** Label for the rich-text field (default "Description"). */
+  textLabel?: string;
+  /** Allow tables in the rich-text field (max 4 columns). */
+  allowTables?: boolean;
 };
 
 /** Collapsible "Page details" form: name + rich-text description. */
@@ -43,6 +47,8 @@ export function PageDetailsForm({
   action,
   idPrefix,
   openEvent,
+  textLabel = "Description",
+  allowTables = false,
 }: PageDetailsFormProps) {
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(true);
@@ -138,7 +144,7 @@ export function PageDetailsForm({
             </div>
 
             <div className="grid gap-2">
-              <Label id={`${idPrefix}-description-label`}>Description</Label>
+              <Label id={`${idPrefix}-description-label`}>{textLabel}</Label>
               <Controller
                 control={control}
                 name="description"
@@ -150,6 +156,10 @@ export function PageDetailsForm({
                     disabled={pending}
                     invalid={Boolean(errors.description)}
                     aria-labelledby={`${idPrefix}-description-label`}
+                    allowTables={allowTables}
+                    contentClassName={
+                      allowTables ? "[&_.ProseMirror]:min-h-[18rem]" : undefined
+                    }
                   />
                 )}
               />

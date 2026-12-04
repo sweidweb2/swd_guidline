@@ -126,6 +126,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      pricing: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: number;
+          name: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          body?: string;
+          created_at?: string;
+          id?: number;
+          name: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: number;
+          name?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;

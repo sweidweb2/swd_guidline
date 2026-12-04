@@ -7,6 +7,7 @@ export const PUBLIC_PAGE_SLUGS = [
   "portfolio",
   "client-discovery",
   "scope-definition",
+  "pricing",
 ] as const;
 
 export type PublicPageSlug = (typeof PUBLIC_PAGE_SLUGS)[number];

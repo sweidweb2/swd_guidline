@@ -6,6 +6,7 @@ export const ROUTES = {
   register: "/register",
   clientDiscovery: "/client-discovery",
   scopeDefinition: "/scope-definition",
+  pricing: "/pricing",
   dashboard: "/dashboard",
   users: "/dashboard/users",
   registrations: "/dashboard/registrations",
