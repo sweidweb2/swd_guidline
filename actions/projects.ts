@@ -1,0 +1,191 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { match, P } from "ts-pattern";
+
+import { publicPath } from "@/constants/routes";
+import { PROJECT_IMAGES_BUCKET, PROJECT_LIMITS } from "@/constants/projects";
+import { getAuthUser } from "@/data/auth";
+import { createClient } from "@/lib/supabase/server";
+import {
+  projectIdSchema,
+  projectSchema,
+  type ProjectInput,
+} from "@/validations/project";
+
+export type ProjectActionResult =
+  | { status: "success" }
+  | { status: "error"; message: string }
+  | { status: "validation_error"; message: string };
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+function firstIssue(error: { issues: { message: string }[] }) {
+  return error.issues[0]?.message ?? "Invalid project data";
+}
+
+/** The image must already be uploaded to the bucket by this session. */
+async function imageExists(supabase: Supabase, path: string | null) {
+  if (!path) return true;
+  const { data } = await supabase.storage
+    .from(PROJECT_IMAGES_BUCKET)
+    .exists(path);
+  return data === true;
+}
+
+async function removeImage(supabase: Supabase, path: string | null) {
+  if (!path) return;
+  await supabase.storage.from(PROJECT_IMAGES_BUCKET).remove([path]);
+}
+
+function revalidatePortfolio() {
+  revalidatePath(publicPath("portfolio"));
+}
+
+export async function createProject(
+  input: ProjectInput,
+): Promise<ProjectActionResult> {
+  const user = await getAuthUser();
+  if (!user) return { status: "error", message: "You must be signed in" };
+
+  const parsed = projectSchema.safeParse(input);
+  if (!parsed.success) {
+    return { status: "validation_error", message: firstIssue(parsed.error) };
+  }
+  const { name, description, githubUrl, websiteUrl, imagePath } = parsed.data;
+
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("projects")
+    .select("id", { count: "exact", head: true });
+  if ((count ?? 0) >= PROJECT_LIMITS.maxProjects) {
+    await removeImage(supabase, imagePath);
+    return {
+      status: "error",
+      message: `The portfolio is limited to ${PROJECT_LIMITS.maxProjects} projects`,
+    };
+  }
+
+  if (!(await imageExists(supabase, imagePath))) {
+    return { status: "error", message: "The image upload was not found" };
+  }
+
+  const { error } = await supabase.from("projects").insert({
+    name,
+    description,
+    image_path: imagePath,
+    github_url: githubUrl,
+    website_url: websiteUrl,
+    created_by: user.id,
+  });
+
+  return match({ error })
+    .with({ error: P.not(P.nullish) }, async ({ error: err }) => {
+      await removeImage(supabase, imagePath);
+      return { status: "error" as const, message: err.message };
+    })
+    .otherwise(() => {
+      revalidatePortfolio();
+      return { status: "success" as const };
+    });
+}
+
+export async function updateProject(
+  id: string,
+  input: ProjectInput,
+): Promise<ProjectActionResult> {
+  const user = await getAuthUser();
+  if (!user) return { status: "error", message: "You must be signed in" };
+
+  const parsedId = projectIdSchema.safeParse(id);
+  const parsed = projectSchema.safeParse(input);
+  if (!parsedId.success) return { status: "error", message: "Invalid project" };
+  if (!parsed.success) {
+    return { status: "validation_error", message: firstIssue(parsed.error) };
+  }
+  const { name, description, githubUrl, websiteUrl, imagePath } = parsed.data;
+
+  const supabase = await createClient();
+  const { data: current, error: readError } = await supabase
+    .from("projects")
+    .select("image_path")
+    .eq("id", parsedId.data)
+    .maybeSingle();
+  if (readError) return { status: "error", message: readError.message };
+  if (!current) return { status: "error", message: "Project not found" };
+
+  const imageChanged = current.image_path !== imagePath;
+  if (imageChanged && !(await imageExists(supabase, imagePath))) {
+    return { status: "error", message: "The image upload was not found" };
+  }
+
+  const { error } = await supabase
+    .from("projects")
+    .update({
+      name,
+      description,
+      image_path: imagePath,
+      github_url: githubUrl,
+      website_url: websiteUrl,
+    })
+    .eq("id", parsedId.data);
+
+  return match({ error })
+    .with({ error: P.not(P.nullish) }, async ({ error: err }) => {
+      if (imageChanged) await removeImage(supabase, imagePath);
+      return { status: "error" as const, message: err.message };
+    })
+    .otherwise(async () => {
+      // The old image is no longer used by any project.
+      if (imageChanged) await removeImage(supabase, current.image_path);
+      revalidatePortfolio();
+      return { status: "success" as const };
+    });
+}
+
+export async function deleteProject(id: string): Promise<ProjectActionResult> {
+  const user = await getAuthUser();
+  if (!user) return { status: "error", message: "You must be signed in" };
+
+  const parsedId = projectIdSchema.safeParse(id);
+  if (!parsedId.success) return { status: "error", message: "Invalid project" };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .delete()
+    .eq("id", parsedId.data)
+    .select("image_path")
+    .maybeSingle();
+
+  if (error) return { status: "error", message: error.message };
+  if (!data) return { status: "error", message: "Project not found" };
+
+  await removeImage(supabase, data.image_path);
+  revalidatePortfolio();
+  return { status: "success" };
+}
+
+/** Removes an image the form uploaded but never saved (e.g. on failure). */
+export async function discardProjectImage(
+  path: string,
+): Promise<ProjectActionResult> {
+  const user = await getAuthUser();
+  if (!user) return { status: "error", message: "You must be signed in" };
+
+  const parsed = projectSchema.shape.imagePath.safeParse(path);
+  if (!parsed.success || !parsed.data) {
+    return { status: "error", message: "Invalid image" };
+  }
+
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("projects")
+    .select("id", { count: "exact", head: true })
+    .eq("image_path", parsed.data);
+  // Never delete an image a saved project still uses.
+  if ((count ?? 0) > 0) return { status: "success" };
+
+  await removeImage(supabase, parsed.data);
+  return { status: "success" };
+}
