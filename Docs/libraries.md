@@ -26,6 +26,10 @@ Approved stack for this Next.js App Router + Supabase app. Prefer these over alt
 - **Tiptap** (`@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit`, `@tiptap/extension-text-style`, `@tiptap/extension-table`) — the rich-text editor. Use the shared `components/rich-text/rich-text-editor.tsx` (font size, bold, italic, underline, text color, bullet/numbered lists, undo/redo; tables with max 4 columns when `allowTables` is set). Do not add another editor.
 - **sanitize-html** — sanitizes editor HTML in `lib/rich-text/sanitize.ts` before saving (actions) and before rendering (Server Components). Server-only: never import it in a Client Component. Always render stored HTML through `sanitizeRichText()`.
 
+## Files & exports
+
+- **exceljs** — builds the admin backup's Excel file (one sheet per table) in `lib/backup/excel.ts`. Client-side only, always loaded with a dynamic `import("exceljs")` so it never lands in the main bundle.
+
 ## Dates & IDs
 
 - **date-fns** — tree-shakeable date utils. Import only the functions you need. Never use moment.js.

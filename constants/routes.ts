@@ -9,12 +9,7 @@ export const ROUTES = {
   pricing: "/pricing",
   dashboard: "/dashboard",
   users: "/dashboard/users",
-  registrations: "/dashboard/registrations",
-  portfolio: "/dashboard/portfolio",
-  contactUs: "/dashboard/contact-us",
-  analytics: "/dashboard/analytics",
   backup: "/dashboard/backup",
-  settings: "/dashboard/settings",
 } as const;
 
 /** Public marketing path. Home slug `""` → `/`. */
