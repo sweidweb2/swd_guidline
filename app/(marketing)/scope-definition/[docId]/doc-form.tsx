@@ -11,6 +11,7 @@ import {
   deleteScopeDefinitionDoc,
   updateScopeDefinitionDoc,
 } from "@/actions/scope-definition";
+import { BarSaveButton } from "@/components/content/bar-slot";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import {
   AlertDialog,
@@ -90,10 +91,21 @@ export function DocForm({ doc }: { doc: ScopeDefinitionDoc }) {
 
   return (
     <form
+      id="doc-form"
       className="mt-6 grid gap-8"
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(onSubmit, () =>
+        document
+          .querySelector<HTMLElement>('#doc-form [aria-invalid="true"]')
+          ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      )}
       noValidate
     >
+      <BarSaveButton
+        formId="doc-form"
+        pending={pending}
+        dirty={isDirty}
+        label="Save document"
+      />
       <FormSection
         title="Cover"
         description="The card shown on the Scope definition page."
@@ -188,26 +200,12 @@ export function DocForm({ doc }: { doc: ScopeDefinitionDoc }) {
         </Field>
       </FormSection>
 
-      <div className="flex flex-col-reverse gap-3 border-t border-border/70 pt-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex border-t border-border/70 pt-5">
         <DeleteDocButton
           name={doc.name}
           disabled={pending}
           onConfirm={onDelete}
         />
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
-          {isDirty && !pending ? (
-            <p className="text-sm text-muted-foreground">
-              You have unsaved changes
-            </p>
-          ) : null}
-          <Button
-            type="submit"
-            disabled={pending || !isDirty}
-            className="min-h-11 w-full sm:min-h-9 sm:w-auto sm:px-5"
-          >
-            {pending ? "Saving…" : "Save document"}
-          </Button>
-        </div>
       </div>
     </form>
   );
