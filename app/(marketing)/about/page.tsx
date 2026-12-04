@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon } from "lucide-react";
 
+import { AboutVision } from "@/components/marketing/about-vision";
 import { Button } from "@/components/ui/button";
 import { publicPath, ROUTES } from "@/constants/routes";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
@@ -96,6 +97,8 @@ export default function AboutPage() {
           />
         </div>
       </section>
+
+      <AboutVision />
     </main>
   );
 }
