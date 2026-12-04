@@ -6,6 +6,7 @@ import { ChevronDownIcon } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { BarSaveButton } from "@/components/content/bar-slot";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import {
   pageDetailsSchema,
   type PageDetailsInput,
@@ -39,6 +41,8 @@ type PageDetailsFormProps = {
   textLabel?: string;
   /** Allow tables in the rich-text field (max 4 columns). */
   allowTables?: boolean;
+  /** Put Save in the sticky edit bar (pages with one Save for everything). */
+  saveInBar?: boolean;
 };
 
 /** Collapsible "Page details" form: name + rich-text description. */
@@ -49,6 +53,7 @@ export function PageDetailsForm({
   openEvent,
   textLabel = "Description",
   allowTables = false,
+  saveInBar = false,
 }: PageDetailsFormProps) {
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(true);
@@ -96,9 +101,22 @@ export function PageDetailsForm({
       <form
         id={PAGE_DETAILS_SECTION_ID}
         className="mt-3 scroll-mt-36"
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit(onSubmit, () => {
+          // Saving from the bar while collapsed: reveal the errors.
+          setOpen(true);
+          document
+            .getElementById(PAGE_DETAILS_SECTION_ID)
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        })}
         noValidate
       >
+        {saveInBar ? (
+          <BarSaveButton
+            formId={PAGE_DETAILS_SECTION_ID}
+            pending={pending}
+            dirty={isDirty}
+          />
+        ) : null}
         <div className="flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 font-heading text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
             Page details
@@ -170,7 +188,12 @@ export function PageDetailsForm({
               ) : null}
             </div>
 
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
+            <div
+              className={cn(
+                "flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end",
+                saveInBar && "hidden",
+              )}
+            >
               {isDirty && !pending ? (
                 <p className="text-sm text-muted-foreground sm:mr-auto">
                   You have unsaved changes

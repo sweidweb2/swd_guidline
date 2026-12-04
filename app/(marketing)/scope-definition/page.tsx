@@ -77,6 +77,7 @@ export default async function ScopeDefinitionPage() {
             <div className="mt-6">
               <StepLabel step={2} accent={SCOPE_DEFINITION_ACCENT} />
               <PageDetailsForm
+                saveInBar
                 initial={content}
                 action={updateScopeDefinition}
                 idPrefix="scope-definition"

@@ -1,10 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeftIcon, PencilLineIcon } from "lucide-react";
 
 import { BackLink } from "@/components/content/back-link";
+import { BarSlotContext } from "@/components/content/bar-slot";
 import { useViewMode } from "@/components/content/view-mode";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,8 @@ export function ModeSwitch({
 }) {
   const { mode } = useViewMode();
   const editing = mode === "edit";
+  // Where edit-mode page actions (like a page's Save) render, via BarPortal.
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
 
   return (
     <>
@@ -60,13 +63,11 @@ export function ModeSwitch({
               </span>
             </p>
           </div>
-          {editActions ? (
-            <div className="flex shrink-0 items-center gap-2">
-              {editActions}
-            </div>
-          ) : null}
+          <div ref={setSlot} className="flex shrink-0 items-center gap-2">
+            {editActions}
+          </div>
         </div>
-        {edit}
+        <BarSlotContext.Provider value={slot}>{edit}</BarSlotContext.Provider>
       </div>
 
       <div className={cn(editing && "hidden")}>

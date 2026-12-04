@@ -54,6 +54,7 @@ export default async function PricingPage() {
             <div className="mt-6">
               <StepLabel step={3} accent={PRICING_ACCENT} />
               <PageDetailsForm
+                saveInBar
                 initial={{ name: content.name, description: content.body }}
                 action={updatePricing}
                 idPrefix="pricing"
