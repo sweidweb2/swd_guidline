@@ -177,6 +177,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      projects: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          github_url: string | null;
+          id: string;
+          image_path: string | null;
+          name: string;
+          updated_at: string;
+          website_url: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          github_url?: string | null;
+          id?: string;
+          image_path?: string | null;
+          name: string;
+          updated_at?: string;
+          website_url?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          github_url?: string | null;
+          id?: string;
+          image_path?: string | null;
+          name?: string;
+          updated_at?: string;
+          website_url?: string | null;
+        };
+        Relationships: [];
+      };
       scope_definition: {
         Row: {
           created_at: string;

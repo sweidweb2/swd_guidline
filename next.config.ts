@@ -1,5 +1,29 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {/* config options here */};
+/** Public images in the project-images bucket of this Supabase project. */
+function supabaseImagePatterns() {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!raw) return [];
+  try {
+    const url = new URL(raw);
+    return [
+      {
+        protocol: url.protocol.replace(":", "") as "https" | "http",
+        hostname: url.hostname,
+        port: url.port,
+        pathname: "/storage/v1/object/public/project-images/**",
+        search: "",
+      },
+    ];
+  } catch {
+    return [];
+  }
+}
+
+const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: supabaseImagePatterns(),
+  },
+};
 
 export default nextConfig;
