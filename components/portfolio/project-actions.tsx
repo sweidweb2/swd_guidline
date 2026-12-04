@@ -27,7 +27,13 @@ import {
 import type { Project } from "@/types/project";
 
 /** Edit / delete menu shown on a project card in edit mode. */
-export function ProjectActions({ project }: { project: Project }) {
+export function ProjectActions({
+  project,
+  projectCount,
+}: {
+  project: Project;
+  projectCount: number;
+}) {
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -80,6 +86,7 @@ export function ProjectActions({ project }: { project: Project }) {
         open={editOpen}
         onOpenChange={setEditOpen}
         project={project}
+        projectCount={projectCount}
       />
 
       <AlertDialog

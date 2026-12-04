@@ -27,12 +27,23 @@ export function PortfolioEditGrid({ projects }: { projects: Project[] }) {
           <li key={project.id} className="flex">
             <ProjectCard
               project={project}
-              actions={<ProjectActions project={project} />}
+              order={project.order}
+              actions={
+                <ProjectActions
+                  project={project}
+                  projectCount={projects.length}
+                />
+              }
             />
           </li>
         ))}
       </ul>
-      <ProjectFormDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <ProjectFormDialog
+        key={createOpen ? `open-${projects.length}` : "closed"}
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        projectCount={projects.length}
+      />
     </>
   );
 }

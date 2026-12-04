@@ -48,13 +48,14 @@ type ImageState =
 
 const ACCEPT = Object.keys(PROJECT_IMAGE_TYPES).join(",");
 
-function defaultsOf(project?: Project): ProjectFormInput {
+function defaultsOf(project: Project | undefined, last: number) {
   return {
+    order: project?.order ?? last,
     name: project?.name ?? "",
     description: project?.description ?? "",
     githubUrl: project?.githubUrl ?? "",
     websiteUrl: project?.websiteUrl ?? "",
-  };
+  } satisfies ProjectFormInput;
 }
 
 function imageOf(project?: Project): ImageState {
@@ -72,13 +73,18 @@ export function ProjectFormDialog({
   open,
   onOpenChange,
   project,
+  projectCount,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** How many projects exist now (sets the default / last position). */
+  projectCount: number;
   /** Set to edit this project; leave out to create one. */
   project?: Project;
 }) {
   const editing = Boolean(project);
+  // A new project can go anywhere up to one past the end.
+  const lastPosition = Math.max(1, editing ? projectCount : projectCount + 1);
   const ids = useId();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -97,7 +103,7 @@ export function ProjectFormDialog({
     resolver: zodResolver(projectFormSchema),
     mode: "onBlur",
     reValidateMode: "onChange",
-    defaultValues: defaultsOf(project),
+    defaultValues: defaultsOf(project, lastPosition),
   });
   const description = useWatch({ control, name: "description" });
 
@@ -111,7 +117,7 @@ export function ProjectFormDialog({
   );
 
   function resetAll() {
-    reset(defaultsOf(project));
+    reset(defaultsOf(project, lastPosition));
     setImage(imageOf(project));
     setImageError(null);
   }
@@ -295,6 +301,34 @@ export function ProjectFormDialog({
               disabled={pending}
               {...register("name")}
             />
+          </Field>
+
+          <Field
+            id={`${ids}-order`}
+            label="Display order"
+            required
+            hint={`1 = first · ${lastPosition} = last`}
+            error={errors.order?.message}
+          >
+            <Input
+              id={`${ids}-order`}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={lastPosition}
+              step={1}
+              className="sm:max-w-40"
+              aria-invalid={Boolean(errors.order)}
+              aria-describedby={`${ids}-order-help`}
+              disabled={pending}
+              {...register("order")}
+            />
+            <p
+              id={`${ids}-order-help`}
+              className="text-xs text-muted-foreground"
+            >
+              Other projects shift to make room.
+            </p>
           </Field>
 
           <Field
