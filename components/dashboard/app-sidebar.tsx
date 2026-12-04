@@ -2,17 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BarChart3Icon,
-  BriefcaseIcon,
-  DatabaseBackupIcon,
-  LayoutDashboardIcon,
-  MailIcon,
-  SettingsIcon,
-  UserPlusIcon,
-  UsersIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { DatabaseBackupIcon, UsersIcon, type LucideIcon } from "lucide-react";
 
 import { BrandLogo } from "@/components/brand/logo";
 import {
@@ -34,14 +24,8 @@ const NAV_ICONS: Record<
   (typeof DASHBOARD_NAV_ITEMS)[number]["href"],
   LucideIcon
 > = {
-  [ROUTES.dashboard]: LayoutDashboardIcon,
-  [ROUTES.users]: UsersIcon,
-  [ROUTES.registrations]: UserPlusIcon,
-  [ROUTES.portfolio]: BriefcaseIcon,
-  [ROUTES.contactUs]: MailIcon,
-  [ROUTES.analytics]: BarChart3Icon,
   [ROUTES.backup]: DatabaseBackupIcon,
-  [ROUTES.settings]: SettingsIcon,
+  [ROUTES.users]: UsersIcon,
 };
 
 export function AppSidebar() {
@@ -69,10 +53,8 @@ export function AppSidebar() {
               {DASHBOARD_NAV_ITEMS.map((item) => {
                 const Icon = NAV_ICONS[item.href];
                 const isActive =
-                  item.href === ROUTES.dashboard
-                    ? pathname === item.href
-                    : pathname === item.href ||
-                      pathname.startsWith(`${item.href}/`);
+                  pathname === item.href ||
+                  pathname.startsWith(`${item.href}/`);
 
                 return (
                   <SidebarMenuItem key={item.href}>
