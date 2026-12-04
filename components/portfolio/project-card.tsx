@@ -31,9 +31,12 @@ export function GithubMark({ className }: { className?: string }) {
 export function ProjectCard({
   project,
   actions,
+  order,
 }: {
   project: Project;
   actions?: ReactNode;
+  /** Shown as a "#n" badge (edit mode). */
+  order?: number;
 }) {
   return (
     <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 p-2.5 pb-4 transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_16px_32px_-20px_rgba(18,18,18,0.3)] dark:border-white/[0.08] dark:bg-[#1a1a1a]">
@@ -56,6 +59,14 @@ export function ProjectCard({
             </span>
           </div>
         )}
+        {order !== undefined ? (
+          <span
+            title="Display order"
+            className="absolute top-2 left-2 z-10 inline-flex h-7 min-w-7 items-center justify-center rounded-md bg-background/90 px-2 text-xs font-semibold text-foreground tabular-nums shadow-sm backdrop-blur"
+          >
+            <span className="sr-only">Display order </span>#{order}
+          </span>
+        ) : null}
         {actions ? (
           <div className="absolute top-2 right-2 z-10">{actions}</div>
         ) : null}

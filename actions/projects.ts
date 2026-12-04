@@ -38,6 +38,15 @@ async function removeImage(supabase: Supabase, path: string | null) {
   await supabase.storage.from(PROJECT_IMAGES_BUCKET).remove([path]);
 }
 
+/** Moves a project to `position`; others shift. Returns an error message. */
+async function moveProject(supabase: Supabase, id: string, position: number) {
+  const { error } = await supabase.rpc("move_project", {
+    p_id: id,
+    p_position: position,
+  });
+  return error ? `Saved, but the display order failed: ${error.message}` : null;
+}
+
 function revalidatePortfolio() {
   revalidatePath(publicPath("portfolio"));
 }
@@ -52,7 +61,8 @@ export async function createProject(
   if (!parsed.success) {
     return { status: "validation_error", message: firstIssue(parsed.error) };
   }
-  const { name, description, githubUrl, websiteUrl, imagePath } = parsed.data;
+  const { name, description, githubUrl, websiteUrl, imagePath, order } =
+    parsed.data;
 
   const supabase = await createClient();
   const { count } = await supabase
@@ -70,24 +80,39 @@ export async function createProject(
     return { status: "error", message: "The image upload was not found" };
   }
 
-  const { error } = await supabase.from("projects").insert({
-    name,
-    description,
-    image_path: imagePath,
-    github_url: githubUrl,
-    website_url: websiteUrl,
-    created_by: user.id,
-  });
+  // New projects are appended; then moved if another position was asked.
+  const { data: created, error } = await supabase
+    .from("projects")
+    .insert({
+      name,
+      description,
+      image_path: imagePath,
+      github_url: githubUrl,
+      website_url: websiteUrl,
+      created_by: user.id,
+    })
+    .select("id, sort_order")
+    .single();
 
-  return match({ error })
+  return match({ error, created })
     .with({ error: P.not(P.nullish) }, async ({ error: err }) => {
       await removeImage(supabase, imagePath);
       return { status: "error" as const, message: err.message };
     })
-    .otherwise(() => {
+    .with({ created: P.not(P.nullish) }, async ({ created: row }) => {
+      const moveError =
+        order !== row.sort_order
+          ? await moveProject(supabase, row.id, order)
+          : null;
       revalidatePortfolio();
-      return { status: "success" as const };
-    });
+      return moveError
+        ? { status: "error" as const, message: moveError }
+        : { status: "success" as const };
+    })
+    .otherwise(() => ({
+      status: "error" as const,
+      message: "Project was not created",
+    }));
 }
 
 export async function updateProject(
@@ -103,12 +128,13 @@ export async function updateProject(
   if (!parsed.success) {
     return { status: "validation_error", message: firstIssue(parsed.error) };
   }
-  const { name, description, githubUrl, websiteUrl, imagePath } = parsed.data;
+  const { name, description, githubUrl, websiteUrl, imagePath, order } =
+    parsed.data;
 
   const supabase = await createClient();
   const { data: current, error: readError } = await supabase
     .from("projects")
-    .select("image_path")
+    .select("image_path, sort_order")
     .eq("id", parsedId.data)
     .maybeSingle();
   if (readError) return { status: "error", message: readError.message };
@@ -138,8 +164,14 @@ export async function updateProject(
     .otherwise(async () => {
       // The old image is no longer used by any project.
       if (imageChanged) await removeImage(supabase, current.image_path);
+      const moveError =
+        order !== current.sort_order
+          ? await moveProject(supabase, parsedId.data, order)
+          : null;
       revalidatePortfolio();
-      return { status: "success" as const };
+      return moveError
+        ? { status: "error" as const, message: moveError }
+        : { status: "success" as const };
     });
 }
 

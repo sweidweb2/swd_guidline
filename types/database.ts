@@ -186,6 +186,7 @@ export type Database = {
           id: string;
           image_path: string | null;
           name: string;
+          sort_order: number;
           updated_at: string;
           website_url: string | null;
         };
@@ -197,6 +198,7 @@ export type Database = {
           id?: string;
           image_path?: string | null;
           name: string;
+          sort_order?: number;
           updated_at?: string;
           website_url?: string | null;
         };
@@ -208,6 +210,7 @@ export type Database = {
           id?: string;
           image_path?: string | null;
           name?: string;
+          sort_order?: number;
           updated_at?: string;
           website_url?: string | null;
         };
@@ -284,7 +287,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      move_project: {
+        Args: { p_id: string; p_position: number };
+        Returns: number;
+      };
     };
     Enums: {
       [_ in never]: never;

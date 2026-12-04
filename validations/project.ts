@@ -122,6 +122,14 @@ export const projectFormSchema = z.object({
   ),
   githubUrl: nullable(githubUrlSchema),
   websiteUrl: nullable(websiteUrlSchema),
+  order: z.coerce
+    .number<string | number>({ error: "Enter a display order" })
+    .int("Display order must be a whole number")
+    .min(1, "Display order starts at 1")
+    .max(
+      PROJECT_LIMITS.maxProjects,
+      `Display order must be at most ${PROJECT_LIMITS.maxProjects}`,
+    ),
 });
 
 /** Server action payload: form fields plus the uploaded image's path. */

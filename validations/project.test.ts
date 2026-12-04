@@ -8,6 +8,7 @@ const base = {
   description: "",
   githubUrl: "",
   websiteUrl: "",
+  order: 1,
 };
 
 describe("projectFormSchema", () => {
@@ -17,6 +18,7 @@ describe("projectFormSchema", () => {
       description: null,
       githubUrl: null,
       websiteUrl: null,
+      order: 1,
     });
   });
 
@@ -102,5 +104,16 @@ describe("re-parsing", () => {
       ...once,
       imagePath: null,
     });
+  });
+});
+
+describe("display order", () => {
+  it("accepts form strings and rejects bad numbers", () => {
+    expect(projectFormSchema.parse({ ...base, order: "3" }).order).toBe(3);
+    for (const order of ["0", "-1", "1.5", "61", "abc"]) {
+      expect(projectFormSchema.safeParse({ ...base, order }).success).toBe(
+        false,
+      );
+    }
   });
 });
