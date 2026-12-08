@@ -1,0 +1,272 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { useRouter } from "nextjs-toploader/app";
+import { toast } from "sonner";
+
+import { deleteCv, deleteCvSection } from "@/actions/cv";
+import { BarPortal } from "@/components/content/bar-slot";
+import { CvExportMenu } from "@/components/cv/cv-export-menu";
+import { CvFormDialog } from "@/components/cv/cv-form-dialog";
+import { CvSectionForm } from "@/components/cv/cv-section-form";
+import { CvHeader, CvSectionHeading } from "@/components/cv/cv-view";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { CV_SECTION_LIMITS } from "@/constants/cv";
+import { publicPath } from "@/constants/routes";
+import type { Cv, CvSection } from "@/types/cv";
+
+type Editing = { kind: "new" } | { kind: "section"; id: string } | null;
+
+/** Edit mode of a CV: details, delete, and add / edit / delete sections. */
+export function CvEditor({ cv }: { cv: Cv }) {
+  const router = useRouter();
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [editing, setEditing] = useState<Editing>(null);
+  const [pending, startTransition] = useTransition();
+  const full = cv.sections.length >= CV_SECTION_LIMITS.maxSections;
+
+  function onDeleteCv() {
+    startTransition(async () => {
+      const result = await deleteCv(cv.id);
+      if (result.status !== "success") {
+        toast.error(result.message);
+        return;
+      }
+      toast.success("CV deleted");
+      setDeleteOpen(false);
+      router.push(publicPath("cv"));
+    });
+  }
+
+  function addSection() {
+    setEditing({ kind: "new" });
+    requestAnimationFrame(() =>
+      document
+        .getElementById("cv-new-section")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    );
+  }
+
+  return (
+    <div className="mt-6">
+      <BarPortal>
+        <CvExportMenu cv={cv} />
+        <Button
+          size="sm"
+          onClick={addSection}
+          disabled={full || editing?.kind === "new"}
+          className="min-h-11 sm:min-h-8"
+        >
+          <PlusIcon />
+          <span className="hidden sm:inline">Add section</span>
+          <span className="sr-only sm:hidden">Add section</span>
+        </Button>
+      </BarPortal>
+
+      <CvHeader
+        cv={cv}
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDetailsOpen(true)}
+              className="min-h-11 sm:min-h-8"
+            >
+              <PencilIcon />
+              Edit details
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDeleteOpen(true)}
+              className="min-h-11 text-destructive hover:text-destructive sm:min-h-8"
+            >
+              <Trash2Icon />
+              Delete CV
+            </Button>
+          </>
+        }
+      />
+
+      <div className="mt-8 grid gap-4">
+        {cv.sections.map((section) =>
+          editing?.kind === "section" && editing.id === section.id ? (
+            <CvSectionForm
+              key={section.id}
+              cvId={cv.id}
+              section={section}
+              onDone={() => setEditing(null)}
+            />
+          ) : (
+            <SectionItem
+              key={section.id}
+              section={section}
+              onEdit={() => setEditing({ kind: "section", id: section.id })}
+            />
+          ),
+        )}
+
+        {editing?.kind === "new" ? (
+          <div id="cv-new-section">
+            <CvSectionForm cvId={cv.id} onDone={() => setEditing(null)} />
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={addSection}
+            disabled={full}
+            className="flex min-h-20 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border text-sm font-medium text-muted-foreground transition-colors hover:border-primary/70 hover:bg-primary/[0.04] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+          >
+            <PlusIcon className="size-4 text-primary" />
+            {full
+              ? `Section limit reached (${CV_SECTION_LIMITS.maxSections})`
+              : cv.sections.length === 0
+                ? "Add your first section"
+                : "Add section"}
+          </button>
+        )}
+      </div>
+
+      <CvFormDialog
+        key={detailsOpen ? "open" : "closed"}
+        open={detailsOpen}
+        onOpenChange={setDetailsOpen}
+        cv={cv}
+      />
+
+      <AlertDialog
+        open={deleteOpen}
+        onOpenChange={(next) => !pending && setDeleteOpen(next)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete “{cv.name}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The CV and all {cv.sections.length}{" "}
+              {cv.sections.length === 1 ? "section" : "sections"} in it are
+              removed for good.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={pending}
+              onClick={(event) => {
+                event.preventDefault();
+                onDeleteCv();
+              }}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              {pending ? "Deleting…" : "Delete CV"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function SectionItem({
+  section,
+  onEdit,
+}: {
+  section: CvSection;
+  onEdit: () => void;
+}) {
+  const router = useRouter();
+  const [confirm, setConfirm] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  function onDelete() {
+    startTransition(async () => {
+      const result = await deleteCvSection(section.id);
+      if (result.status !== "success") {
+        toast.error(result.message);
+        return;
+      }
+      toast.success("Section deleted");
+      setConfirm(false);
+      router.refresh();
+    });
+  }
+
+  return (
+    <section className="group rounded-xl border border-border/80 bg-card/60 p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <CvSectionHeading>{section.name}</CvSectionHeading>
+        <div className="-mt-1.5 -mr-1.5 flex shrink-0 gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onEdit}
+            aria-label={`Edit ${section.name}`}
+            title="Edit section"
+            className="size-11 sm:size-8"
+          >
+            <PencilIcon />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setConfirm(true)}
+            aria-label={`Delete ${section.name}`}
+            title="Delete section"
+            className="size-11 text-destructive hover:text-destructive sm:size-8"
+          >
+            <Trash2Icon />
+          </Button>
+        </div>
+      </div>
+      {section.body ? (
+        <div
+          className="rich-text mt-3 text-foreground"
+          dangerouslySetInnerHTML={{ __html: section.body }}
+        />
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground italic">
+          No content yet — click edit to write this section.
+        </p>
+      )}
+
+      <AlertDialog
+        open={confirm}
+        onOpenChange={(next) => !pending && setConfirm(next)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete “{section.name}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This section and its content are removed for good.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={pending}
+              onClick={(event) => {
+                event.preventDefault();
+                onDelete();
+              }}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              {pending ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
+  );
+}

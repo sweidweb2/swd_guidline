@@ -30,6 +30,10 @@ Approved stack for this Next.js App Router + Supabase app. Prefer these over alt
 
 - **exceljs** — builds the admin backup's Excel file (one sheet per table) in `lib/backup/excel.ts`. Client-side only, always loaded with a dynamic `import("exceljs")` so it never lands in the main bundle.
 
+- **pdfmake** — builds the CV PDF export in the browser (`components/cv/cv-export-menu.tsx`), with its bundled Roboto fonts. Always loaded with a dynamic `import()` on export.
+- **html-to-pdfmake** — converts a CV section's sanitized rich-text HTML into pdfmake content for the PDF export. Loaded with pdfmake.
+- **@types/pdfmake** (dev) — types for pdfmake.
+
 ## Dates & IDs
 
 - **date-fns** — tree-shakeable date utils. Import only the functions you need. Never use moment.js.

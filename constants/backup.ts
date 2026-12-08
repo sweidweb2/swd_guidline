@@ -15,6 +15,8 @@ const PUBLIC_TABLE_ORDER = {
   scope_definition_docs: 6,
   pricing: 7,
   projects: 8,
+  cvs: 9,
+  cv_sections: 10,
 } as const satisfies Record<PublicTable, number>;
 
 export const BACKUP_PUBLIC_TABLES = (

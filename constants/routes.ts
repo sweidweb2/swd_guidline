@@ -21,3 +21,8 @@ export function publicPath(slug: PublicPageSlug = ""): string {
 export function scopeDefinitionDocPath(id: string): string {
   return `${ROUTES.scopeDefinition}/${id}`;
 }
+
+/** Details page of a CV. */
+export function cvPath(id: string): string {
+  return `/cv/${id}`;
+}

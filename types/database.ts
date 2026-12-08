@@ -99,6 +99,83 @@ export type Database = {
         };
         Relationships: [];
       };
+      cv_sections: {
+        Row: {
+          body: string;
+          created_at: string;
+          cv_id: string;
+          id: string;
+          name: string;
+          sort_order: number;
+          updated_at: string;
+        };
+        Insert: {
+          body?: string;
+          created_at?: string;
+          cv_id: string;
+          id?: string;
+          name: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          cv_id?: string;
+          id?: string;
+          name?: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cv_sections_cv_id_fkey";
+            columns: ["cv_id"];
+            isOneToOne: false;
+            referencedRelation: "cvs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cvs: {
+        Row: {
+          address: string | null;
+          created_at: string;
+          email: string | null;
+          id: string;
+          job_title: string | null;
+          linkedin_url: string | null;
+          name: string;
+          phone: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          address?: string | null;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          job_title?: string | null;
+          linkedin_url?: string | null;
+          name: string;
+          phone?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          address?: string | null;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          job_title?: string | null;
+          linkedin_url?: string | null;
+          name?: string;
+          phone?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       inspirations: {
         Row: {
           category: string;
