@@ -104,6 +104,13 @@ export const cvSectionFormSchema = z.object({
     ),
 });
 
+/** New 1-based position of a section inside its CV. */
+export const cvSectionPositionSchema = z
+  .number()
+  .int("Invalid position")
+  .min(1, "Invalid position")
+  .max(CV_SECTION_LIMITS.maxSections, "Invalid position");
+
 export const cvIdSchema = z.uuid("Invalid CV");
 export const cvSectionIdSchema = z.uuid("Invalid section");
 

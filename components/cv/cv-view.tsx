@@ -82,14 +82,18 @@ export function CvSectionHeading({
 }) {
   return (
     <div>
-      <div className="flex min-h-8 items-center justify-between gap-3">
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h2
           id={id}
-          className="min-w-0 text-sm font-semibold tracking-[0.12em] break-words text-foreground uppercase"
+          className="min-w-[8rem] flex-1 text-sm font-semibold tracking-[0.12em] break-words text-foreground uppercase"
         >
           {children}
         </h2>
-        {actions ? <div className="flex shrink-0 gap-1">{actions}</div> : null}
+        {actions ? (
+          <div className="-mr-1.5 ml-auto flex shrink-0 items-center gap-0.5">
+            {actions}
+          </div>
+        ) : null}
       </div>
       <hr className="mt-2 border-t border-border" />
     </div>
