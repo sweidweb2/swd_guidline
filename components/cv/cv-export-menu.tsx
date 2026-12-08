@@ -69,9 +69,12 @@ function exportHtml(cv: Cv) {
 export function CvExportMenu({
   cv,
   className,
+  compact = false,
 }: {
   cv: Cv;
   className?: string;
+  /** Icon-only below md (for the crowded edit bar). */
+  compact?: boolean;
 }) {
   const [busy, setBusy] = useState<"pdf" | "html" | null>(null);
 
@@ -97,15 +100,23 @@ export function CvExportMenu({
           variant="outline"
           size="sm"
           disabled={busy !== null}
-          className={cn("min-h-11 sm:min-h-8", className)}
+          aria-label={compact ? "Export CV" : undefined}
+          title={compact ? "Export CV" : undefined}
+          className={cn(
+            "min-h-11 sm:min-h-8",
+            compact && "min-w-11 sm:min-w-0",
+            className,
+          )}
         >
           {busy ? (
             <LoaderCircleIcon className="animate-spin" />
           ) : (
             <DownloadIcon />
           )}
-          {busy ? "Exporting…" : "Export"}
-          <ChevronDownIcon />
+          <span className={cn(compact && "hidden md:inline")}>
+            {busy ? "Exporting…" : "Export"}
+          </span>
+          <ChevronDownIcon className={cn(compact && "hidden md:block")} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

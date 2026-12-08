@@ -41,7 +41,7 @@ export default async function CvDetailsPage(props: PageProps<"/cv/[cvId]">) {
   const view = <CvView cv={cv} actions={<CvExportMenu cv={cv} />} />;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
       {isOwner ? (
         <ModeSwitch
           back={{ href: publicPath("cv"), label: "My CV" }}

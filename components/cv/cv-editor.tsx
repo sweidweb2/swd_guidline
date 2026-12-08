@@ -61,45 +61,45 @@ export function CvEditor({ cv }: { cv: Cv }) {
 
   return (
     <div className="mt-6">
+      {/* Phones show icon-only buttons so all four fit on one line. */}
       <BarPortal>
-        <CvExportMenu cv={cv} />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setDetailsOpen(true)}
+          aria-label="Edit details"
+          title="Edit details"
+          className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-0"
+        >
+          <PencilIcon />
+          <span className="hidden md:inline">Edit details</span>
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setDeleteOpen(true)}
+          aria-label="Delete CV"
+          title="Delete CV"
+          className="min-h-11 min-w-11 text-destructive hover:text-destructive sm:min-h-8 sm:min-w-0"
+        >
+          <Trash2Icon />
+          <span className="hidden md:inline">Delete CV</span>
+        </Button>
+        <CvExportMenu cv={cv} compact />
         <Button
           size="sm"
           onClick={addSection}
           disabled={full || editing?.kind === "new"}
-          className="min-h-11 sm:min-h-8"
+          aria-label="Add section"
+          title="Add section"
+          className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-0"
         >
           <PlusIcon />
-          <span className="hidden sm:inline">Add section</span>
-          <span className="sr-only sm:hidden">Add section</span>
+          <span className="hidden md:inline">Add section</span>
         </Button>
       </BarPortal>
 
-      <CvHeader
-        cv={cv}
-        actions={
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDetailsOpen(true)}
-              className="min-h-11 sm:min-h-8"
-            >
-              <PencilIcon />
-              Edit details
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDeleteOpen(true)}
-              className="min-h-11 text-destructive hover:text-destructive sm:min-h-8"
-            >
-              <Trash2Icon />
-              Delete CV
-            </Button>
-          </>
-        }
-      />
+      <CvHeader cv={cv} />
 
       <div className="mt-8 grid gap-4">
         {cv.sections.map((section) =>
