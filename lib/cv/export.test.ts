@@ -47,7 +47,7 @@ describe("cv export", () => {
     expect(html.startsWith("<!DOCTYPE html>")).toBe(true);
     expect(html).toContain("<h1>Ali &lt;Sweid&gt;</h1>");
     expect(html).not.toContain("<Sweid>");
-    expect(html).toContain("<h2>Experience</h2>");
+    expect(html).toContain("<h2>Experience</h2>\n      <hr>");
     expect(html).toContain("<strong>things</strong>");
   });
 

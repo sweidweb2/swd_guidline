@@ -205,31 +205,34 @@ function SectionItem({
 
   return (
     <section className="group rounded-xl border border-border/80 bg-card/60 p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <CvSectionHeading>{section.name}</CvSectionHeading>
-        <div className="-mt-1.5 -mr-1.5 flex shrink-0 gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onEdit}
-            aria-label={`Edit ${section.name}`}
-            title="Edit section"
-            className="size-11 sm:size-8"
-          >
-            <PencilIcon />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setConfirm(true)}
-            aria-label={`Delete ${section.name}`}
-            title="Delete section"
-            className="size-11 text-destructive hover:text-destructive sm:size-8"
-          >
-            <Trash2Icon />
-          </Button>
-        </div>
-      </div>
+      <CvSectionHeading
+        actions={
+          <>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onEdit}
+              aria-label={`Edit ${section.name}`}
+              title="Edit section"
+              className="size-11 sm:size-8"
+            >
+              <PencilIcon />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setConfirm(true)}
+              aria-label={`Delete ${section.name}`}
+              title="Delete section"
+              className="size-11 text-destructive hover:text-destructive sm:size-8"
+            >
+              <Trash2Icon />
+            </Button>
+          </>
+        }
+      >
+        {section.name}
+      </CvSectionHeading>
       {section.body ? (
         <div
           className="rich-text mt-3 text-foreground"

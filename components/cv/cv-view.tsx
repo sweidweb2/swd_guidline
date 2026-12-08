@@ -16,69 +16,83 @@ const ICONS: Record<
   linkedin: LinkedInIcon,
 };
 
-/** Personal details block (name, job title, contact links). */
+/** Personal details: name, job title and contacts, each row centered. */
 export function CvHeader({ cv, actions }: { cv: Cv; actions?: ReactNode }) {
   const contacts = cvContactItems(cv);
   return (
-    <header className="border-b-2 border-primary pb-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
-            {cv.name}
-          </h1>
-          {cv.jobTitle ? (
-            <p className="mt-2 text-lg text-muted-foreground">{cv.jobTitle}</p>
-          ) : null}
-        </div>
-        {actions ? (
-          <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>
+    <header>
+      {actions ? (
+        <div className="mb-6 flex flex-wrap justify-end gap-2">{actions}</div>
+      ) : null}
+      <div className="flex flex-col items-center gap-2 border-b-2 border-primary pb-6 text-center">
+        <h1 className="w-full font-heading text-3xl font-semibold tracking-tight text-balance break-words text-foreground sm:text-4xl">
+          {cv.name}
+        </h1>
+        {cv.jobTitle ? (
+          <p className="w-full text-lg text-balance break-words text-muted-foreground">
+            {cv.jobTitle}
+          </p>
+        ) : null}
+        {contacts.length > 0 ? (
+          <ul className="mt-2 flex w-full flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-foreground/80">
+            {contacts.map((c) => {
+              const Icon = ICONS[c.kind];
+              const inner = (
+                <>
+                  <Icon className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="break-all">{c.label}</span>
+                </>
+              );
+              return (
+                <li key={c.kind} className="max-w-full">
+                  {c.href ? (
+                    <a
+                      href={c.href}
+                      {...(c.kind === "linkedin"
+                        ? { target: "_blank", rel: "noopener noreferrer" }
+                        : {})}
+                      className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-8"
+                    >
+                      {inner}
+                    </a>
+                  ) : (
+                    <span className="inline-flex min-h-11 max-w-full items-center gap-2 sm:min-h-8">
+                      {inner}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         ) : null}
       </div>
-      {contacts.length > 0 ? (
-        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground/80">
-          {contacts.map((c) => {
-            const Icon = ICONS[c.kind];
-            const inner = (
-              <>
-                <Icon className="size-4 shrink-0 text-muted-foreground" />
-                <span className="break-all">{c.label}</span>
-              </>
-            );
-            return (
-              <li key={c.kind}>
-                {c.href ? (
-                  <a
-                    href={c.href}
-                    {...(c.kind === "linkedin"
-                      ? { target: "_blank", rel: "noopener noreferrer" }
-                      : {})}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-0"
-                  >
-                    {inner}
-                  </a>
-                ) : (
-                  <span className="inline-flex min-h-11 items-center gap-2 sm:min-h-0">
-                    {inner}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
     </header>
   );
 }
 
-export function CvSectionHeading({ children }: { children: ReactNode }) {
+/** Section title with a full-width rule under it (actions on the right). */
+export function CvSectionHeading({
+  id,
+  children,
+  actions,
+}: {
+  id?: string;
+  children: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
-    <h2 className="text-sm font-semibold tracking-[0.12em] text-foreground uppercase">
-      <span
-        aria-hidden
-        className="mr-2 inline-block h-px w-5 bg-primary align-middle"
-      />
-      {children}
-    </h2>
+    <div>
+      <div className="flex min-h-8 items-center justify-between gap-3">
+        <h2
+          id={id}
+          className="min-w-0 text-sm font-semibold tracking-[0.12em] break-words text-foreground uppercase"
+        >
+          {children}
+        </h2>
+        {actions ? <div className="flex shrink-0 gap-1">{actions}</div> : null}
+      </div>
+      <hr className="mt-2 border-t border-border" />
+    </div>
   );
 }
 
@@ -94,9 +108,9 @@ export function CvView({ cv, actions }: { cv: Cv; actions?: ReactNode }) {
               key={section.id}
               aria-labelledby={`cv-section-${section.id}`}
             >
-              <div id={`cv-section-${section.id}`}>
-                <CvSectionHeading>{section.name}</CvSectionHeading>
-              </div>
+              <CvSectionHeading id={`cv-section-${section.id}`}>
+                {section.name}
+              </CvSectionHeading>
               {section.body ? (
                 <div
                   className="rich-text mt-3 text-foreground"

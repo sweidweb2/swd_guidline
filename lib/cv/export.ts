@@ -73,6 +73,7 @@ export function buildCvHtml(cv: Cv): string {
     .map(
       (s) => `    <section>
       <h2>${escapeHtml(s.name)}</h2>
+      <hr>
       <div class="body">${s.body}</div>
     </section>`,
     )
@@ -89,14 +90,15 @@ export function buildCvHtml(cv: Cv): string {
   * { box-sizing: border-box; }
   body { margin: 0; background: #f4f5f7; color: #1a1a1a; font: 15px/1.6 Roboto, "Segoe UI", Helvetica, Arial, sans-serif; }
   main { max-width: 800px; margin: 32px auto; background: #fff; padding: 48px 56px; border-radius: 12px; box-shadow: 0 10px 30px -18px rgba(0,0,0,.35); }
-  header { border-bottom: 2px solid ${ACCENT}; padding-bottom: 18px; margin-bottom: 8px; }
-  h1 { margin: 0; font-size: 32px; line-height: 1.15; letter-spacing: -0.01em; }
-  .job { margin: 6px 0 0; font-size: 17px; color: #4b5563; }
-  .contact { margin-top: 12px; font-size: 13.5px; color: #374151; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  header { border-bottom: 2px solid ${ACCENT}; padding-bottom: 18px; margin-bottom: 8px; text-align: center; }
+  h1 { margin: 0; font-size: 32px; line-height: 1.15; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .job { margin: 6px 0 0; font-size: 17px; color: #4b5563; overflow-wrap: anywhere; }
+  .contact { margin-top: 12px; font-size: 13.5px; color: #374151; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; overflow-wrap: anywhere; }
   .contact a { color: inherit; text-decoration: none; border-bottom: 1px solid #d1d5db; }
   .dot { color: #9ca3af; }
   section { margin-top: 24px; break-inside: avoid-page; }
-  h2 { margin: 0 0 8px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: ${ACCENT}; }
+  h2 { margin: 0; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: ${ACCENT}; overflow-wrap: anywhere; }
+  section hr { border: 0; border-top: 1px solid #e5e7eb; margin: 6px 0 10px; }
   .body > * { margin: 0 0 8px; }
   .body ul, .body ol { padding-left: 22px; }
   .body li + li { margin-top: 3px; }
@@ -133,9 +135,13 @@ export function buildCvPdfDefinition(cv: Cv, htmlToPdf: HtmlToPdf) {
   ]);
 
   const content: PdfNode[] = [
-    { text: cv.name, style: "name" },
-    ...(cv.jobTitle ? [{ text: cv.jobTitle, style: "job" }] : []),
-    ...(contactLine.length ? [{ text: contactLine, style: "contact" }] : []),
+    { text: cv.name, style: "name", alignment: "center" },
+    ...(cv.jobTitle
+      ? [{ text: cv.jobTitle, style: "job", alignment: "center" }]
+      : []),
+    ...(contactLine.length
+      ? [{ text: contactLine, style: "contact", alignment: "center" }]
+      : []),
     {
       canvas: [
         {
@@ -156,6 +162,20 @@ export function buildCvPdfDefinition(cv: Cv, htmlToPdf: HtmlToPdf) {
     content.push({
       stack: [
         { text: section.name.toUpperCase(), style: "sectionTitle" },
+        {
+          canvas: [
+            {
+              type: "line",
+              x1: 0,
+              y1: 0,
+              x2: 515,
+              y2: 0,
+              lineWidth: 0.75,
+              lineColor: "#e5e7eb",
+            },
+          ],
+          margin: [0, 0, 0, 7],
+        },
         ...(section.body ? [htmlToPdf(section.body)].flat() : []),
       ],
       unbreakable: false,
