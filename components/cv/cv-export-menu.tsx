@@ -1,0 +1,139 @@
+"use client";
+
+import { useState } from "react";
+import {
+  ChevronDownIcon,
+  CodeIcon,
+  DownloadIcon,
+  FileTextIcon,
+  LoaderCircleIcon,
+} from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { buildCvHtml, buildCvPdfDefinition, cvFileBase } from "@/lib/cv/export";
+import { cn } from "@/lib/utils";
+import type { Cv } from "@/types/cv";
+
+function downloadBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** pdfmake and its fonts load only when a PDF is exported. */
+async function exportPdf(cv: Cv) {
+  const [{ default: pdfMake }, { default: vfs }, { default: htmlToPdfmake }] =
+    await Promise.all([
+      import("pdfmake/build/pdfmake"),
+      import("pdfmake/build/vfs_fonts"),
+      import("html-to-pdfmake"),
+    ]);
+  pdfMake.addVirtualFileSystem(vfs);
+  const definition = buildCvPdfDefinition(cv, (html) =>
+    htmlToPdfmake(html, {
+      window,
+      removeExtraBlanks: true,
+      defaultStyles: {
+        p: { margin: [0, 0, 0, 5] },
+        ul: { margin: [0, 0, 0, 5] },
+        ol: { margin: [0, 0, 0, 5] },
+        li: { margin: [0, 0, 0, 2] },
+      },
+    }),
+  );
+  const blob = await pdfMake
+    // pdfmake's types don't model every node the HTML converter returns.
+    .createPdf(definition as unknown as Parameters<typeof pdfMake.createPdf>[0])
+    .getBlob();
+  downloadBlob(blob, `${cvFileBase(cv.name)}.pdf`);
+}
+
+function exportHtml(cv: Cv) {
+  const blob = new Blob([buildCvHtml(cv)], { type: "text/html;charset=utf-8" });
+  downloadBlob(blob, `${cvFileBase(cv.name)}.html`);
+}
+
+/** Export button: a menu with PDF and HTML downloads. */
+export function CvExportMenu({
+  cv,
+  className,
+}: {
+  cv: Cv;
+  className?: string;
+}) {
+  const [busy, setBusy] = useState<"pdf" | "html" | null>(null);
+
+  async function run(format: "pdf" | "html") {
+    setBusy(format);
+    try {
+      if (format === "pdf") await exportPdf(cv);
+      else exportHtml(cv);
+      toast.success(`${format.toUpperCase()} downloaded`);
+    } catch (error) {
+      toast.error(
+        `Export failed: ${error instanceof Error ? error.message : "unknown error"}`,
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy !== null}
+          className={cn("min-h-11 sm:min-h-8", className)}
+        >
+          {busy ? (
+            <LoaderCircleIcon className="animate-spin" />
+          ) : (
+            <DownloadIcon />
+          )}
+          {busy ? "Exporting…" : "Export"}
+          <ChevronDownIcon />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuItem
+          onSelect={() => void run("pdf")}
+          className="flex-col items-start gap-0.5 py-2"
+        >
+          <span className="flex items-center gap-2 font-medium">
+            <FileTextIcon className="size-4" />
+            PDF
+          </span>
+          <span className="pl-6 text-xs text-muted-foreground">
+            A4 document, ready to send
+          </span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => void run("html")}
+          className="flex-col items-start gap-0.5 py-2"
+        >
+          <span className="flex items-center gap-2 font-medium">
+            <CodeIcon className="size-4" />
+            HTML
+          </span>
+          <span className="pl-6 text-xs text-muted-foreground">
+            Single web page file
+          </span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
