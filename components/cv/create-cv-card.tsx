@@ -15,7 +15,7 @@ export function CreateCvCard({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="group flex h-full min-h-60 w-full flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed border-border bg-card/40 p-6 text-center transition-[border-color,background-color,transform] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/70 hover:bg-primary/[0.04] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+      className="group flex h-full min-h-80 w-full flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed border-border bg-card/40 p-6 text-center transition-[border-color,background-color,transform] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/70 hover:bg-primary/[0.04] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
     >
       <svg
         viewBox="0 0 140 110"

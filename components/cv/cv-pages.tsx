@@ -41,11 +41,11 @@ const ICONS: Record<
 type Block = PageBlock & { key: string; node: ReactNode };
 
 // Spacing in px, mirroring the PDF (pt × 4/3).
-const SECTION_GAP = ptToPx(14);
+export const SECTION_GAP = ptToPx(14);
 const PARAGRAPH_GAP = ptToPx(5);
 
 /** Paper styles: fixed light colours (it's a sheet of paper) at A4 sizes. */
-const SHEET_VARS = {
+export const SHEET_VARS = {
   "--foreground": "#1a1a1a",
   "--muted-foreground": "#4b5563",
   "--border": "#e5e7eb",
@@ -61,7 +61,14 @@ const useIsClient = () =>
     () => false,
   );
 
-function SheetHeader({ cv }: { cv: Cv }) {
+/** Name, job title and contacts. `linked: false` renders contacts as text. */
+export function SheetHeader({
+  cv,
+  linked = true,
+}: {
+  cv: Cv;
+  linked?: boolean;
+}) {
   const contacts = cvContactItems(cv);
   return (
     <header className="text-center">
@@ -97,7 +104,7 @@ function SheetHeader({ cv }: { cv: Cv }) {
             );
             return (
               <li key={c.kind} className="max-w-full">
-                {c.href ? (
+                {c.href && linked ? (
                   <a
                     href={c.href}
                     {...(c.kind === "linkedin"
@@ -129,7 +136,7 @@ function SheetHeader({ cv }: { cv: Cv }) {
   );
 }
 
-function SheetSectionTitle({ name }: { name: string }) {
+export function SheetSectionTitle({ name }: { name: string }) {
   return (
     <div>
       <h2
