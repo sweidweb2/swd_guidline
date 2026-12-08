@@ -1,3 +1,5 @@
+import { blockKey } from "@/lib/cv/blocks";
+import { A4, CV_TYPE, softBreakLongWords } from "@/lib/cv/page";
 import type { Cv } from "@/types/cv";
 
 /** Accent for headings and rules in exported files. */
@@ -89,7 +91,7 @@ export function buildCvHtml(cv: Cv): string {
   @page { size: A4; margin: 18mm 16mm; }
   * { box-sizing: border-box; }
   body { margin: 0; background: #f4f5f7; color: #1a1a1a; font: 15px/1.6 Roboto, "Segoe UI", Helvetica, Arial, sans-serif; }
-  main { max-width: 800px; margin: 32px auto; background: #fff; padding: 48px 56px; border-radius: 12px; box-shadow: 0 10px 30px -18px rgba(0,0,0,.35); }
+  main { width: 210mm; max-width: 100%; min-height: 297mm; margin: 32px auto; background: #fff; padding: 44pt 40pt; border-radius: 3px; box-shadow: 0 10px 30px -18px rgba(0,0,0,.35); }
   header { border-bottom: 2px solid ${ACCENT}; padding-bottom: 18px; margin-bottom: 8px; text-align: center; }
   h1 { margin: 0; font-size: 32px; line-height: 1.15; letter-spacing: -0.01em; overflow-wrap: anywhere; }
   .job { margin: 6px 0 0; font-size: 17px; color: #4b5563; overflow-wrap: anywhere; }
@@ -99,14 +101,16 @@ export function buildCvHtml(cv: Cv): string {
   section { margin-top: 24px; break-inside: avoid-page; }
   h2 { margin: 0; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: ${ACCENT}; overflow-wrap: anywhere; }
   section hr { border: 0; border-top: 1px solid #e5e7eb; margin: 6px 0 10px; }
-  .body > * { margin: 0 0 8px; }
+  .body > * { margin: 0 0 5pt; }
+  .body p, .body li, .body tr { break-inside: avoid; }
+  h2, section hr { break-after: avoid; }
   .body ul, .body ol { padding-left: 22px; }
   .body li + li { margin-top: 3px; }
   .body table { border-collapse: collapse; width: 100%; font-size: 14px; }
   .body th, .body td { border: 1px solid #e5e7eb; padding: 6px 8px; text-align: left; vertical-align: top; }
   .body th { background: #f9fafb; }
   @media (max-width: 640px) { main { margin: 0; padding: 28px 20px; border-radius: 0; } }
-  @media print { body { background: #fff; } main { margin: 0; padding: 0; box-shadow: none; max-width: none; } }
+  @media print { body { background: #fff; } main { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; } }
 </style>
 </head>
 <body>
@@ -125,86 +129,156 @@ type PdfNode = Record<string, unknown> | string;
 type HtmlToPdf = (html: string) => PdfNode | PdfNode[];
 
 /** pdfmake document for the CV; `htmlToPdf` converts section bodies. */
-export function buildCvPdfDefinition(cv: Cv, htmlToPdf: HtmlToPdf) {
+/** Applies soft breaks to every string in converted pdfmake content. */
+function softBreakNodes(node: unknown): unknown {
+  if (typeof node === "string") return softBreakLongWords(node);
+  if (Array.isArray(node)) return node.map(softBreakNodes);
+  if (node && typeof node === "object") {
+    const copy: Record<string, unknown> = { ...(node as object) };
+    for (const key of ["text", "stack", "ul", "ol", "columns"]) {
+      if (key in copy) copy[key] = softBreakNodes(copy[key]);
+    }
+    return copy;
+  }
+  return node;
+}
+
+const CONTENT_WIDTH_PT = A4.widthPt - 2 * A4.marginXPt;
+
+const rule = (width: number, color: string, margin: number[]) => ({
+  canvas: [
+    {
+      type: "line",
+      x1: 0,
+      y1: 0,
+      x2: CONTENT_WIDTH_PT,
+      y2: 0,
+      lineWidth: width,
+      lineColor: color,
+    },
+  ],
+  margin,
+});
+
+/**
+ * pdfmake document for the CV — same A4 size, margins and type sizes as
+ * the on-screen sheets (lib/cv/page.ts). `htmlToPdf` converts section bodies.
+ */
+export function buildCvPdfDefinition(
+  cv: Cv,
+  htmlToPdf: HtmlToPdf,
+  layout: {
+    /** Splits a section body into blocks (see lib/cv/blocks.ts). */
+    split?: (html: string) => string[];
+    /** Keys of blocks that start a new page, from the on-screen sheets. */
+    pageStarts?: string[];
+  } = {},
+) {
+  const split = layout.split ?? ((html: string) => [html]);
+  const starts = new Set(layout.pageStarts ?? []);
+  /** Adds an explicit page break before the block's first node. */
+  const at = (key: string, nodes: PdfNode[]): PdfNode[] => {
+    if (!starts.has(key) || nodes.length === 0) return nodes;
+    const [first, ...rest] = nodes;
+    const node = typeof first === "string" ? { text: first } : first!;
+    return [{ ...node, pageBreak: "before" }, ...rest];
+  };
   const contacts = cvContactItems(cv);
   const contactLine: PdfNode[] = contacts.flatMap((c, i) => [
     ...(i > 0 ? [{ text: "   ·   ", color: "#9ca3af" }] : []),
     c.href
-      ? { text: c.label, link: c.href, color: "#374151" }
-      : { text: c.label, color: "#374151" },
+      ? { text: softBreakLongWords(c.label), link: c.href, color: "#374151" }
+      : { text: softBreakLongWords(c.label), color: "#374151" },
   ]);
 
   const content: PdfNode[] = [
-    { text: cv.name, style: "name", alignment: "center" },
+    { text: softBreakLongWords(cv.name), style: "name", alignment: "center" },
     ...(cv.jobTitle
-      ? [{ text: cv.jobTitle, style: "job", alignment: "center" }]
+      ? [
+          {
+            text: softBreakLongWords(cv.jobTitle),
+            style: "job",
+            alignment: "center",
+          },
+        ]
       : []),
     ...(contactLine.length
       ? [{ text: contactLine, style: "contact", alignment: "center" }]
       : []),
-    {
-      canvas: [
-        {
-          type: "line",
-          x1: 0,
-          y1: 0,
-          x2: 515,
-          y2: 0,
-          lineWidth: 1.5,
-          lineColor: ACCENT,
-        },
-      ],
-      margin: [0, 10, 0, 4],
-    },
+    rule(1.5, ACCENT, [0, 10, 0, 0]),
   ];
 
   for (const section of cv.sections) {
-    content.push({
-      stack: [
-        { text: section.name.toUpperCase(), style: "sectionTitle" },
+    content.push(
+      ...at(blockKey.title(section.id), [
         {
-          canvas: [
-            {
-              type: "line",
-              x1: 0,
-              y1: 0,
-              x2: 515,
-              y2: 0,
-              lineWidth: 0.75,
-              lineColor: "#e5e7eb",
-            },
-          ],
-          margin: [0, 0, 0, 7],
+          text: softBreakLongWords(section.name.toUpperCase()),
+          style: "sectionTitle",
+          // Marks the title so it never ends a page alone (pageBreakBefore).
+          headlineLevel: 1,
         },
-        ...(section.body ? [htmlToPdf(section.body)].flat() : []),
-      ],
-      unbreakable: false,
-      margin: [0, 14, 0, 0],
+        rule(0.75, "#e5e7eb", [0, 4, 0, 7]),
+      ]),
+    );
+    const parts = section.body ? split(section.body) : [];
+    parts.forEach((html, n) => {
+      const nodes = [softBreakNodes(htmlToPdf(html)) as PdfNode | PdfNode[]]
+        .flat()
+        .map((node, k, all) =>
+          // 5pt between blocks, like the sheets (on each block's last node).
+          k === all.length - 1 && typeof node === "object"
+            ? { ...node, margin: [0, 0, 0, n === parts.length - 1 ? 0 : 5] }
+            : node,
+        );
+      content.push(...at(blockKey.part(section.id, n), nodes));
     });
   }
 
   return {
     pageSize: "A4" as const,
-    pageMargins: [40, 44, 40, 44] as [number, number, number, number],
+    pageMargins: [A4.marginXPt, A4.marginYPt, A4.marginXPt, A4.marginYPt] as [
+      number,
+      number,
+      number,
+      number,
+    ],
     info: { title: `${cv.name} — CV`, author: cv.name },
     defaultStyle: {
       font: "Roboto",
-      fontSize: 10.5,
-      lineHeight: 1.3,
+      fontSize: CV_TYPE.bodyPt,
+      // A touch tighter than the sheets, so each page never overflows the
+      // breaks taken from them.
+      lineHeight: 1.24,
       color: "#1a1a1a",
     },
     styles: {
-      name: { fontSize: 24, bold: true },
-      job: { fontSize: 13, color: "#4b5563", margin: [0, 3, 0, 0] },
-      contact: { fontSize: 9.5, margin: [0, 8, 0, 0] },
+      name: { fontSize: CV_TYPE.namePt, bold: true },
+      job: { fontSize: CV_TYPE.jobPt, color: "#4b5563", margin: [0, 3, 0, 0] },
+      contact: { fontSize: CV_TYPE.contactPt, margin: [0, 8, 0, 0] },
       sectionTitle: {
-        fontSize: 10,
+        fontSize: CV_TYPE.sectionTitlePt,
         bold: true,
         color: ACCENT,
         characterSpacing: 1,
-        margin: [0, 0, 0, 5],
+        margin: [0, 14, 0, 0],
       },
     },
     content,
+    // Move a section title (and its rule) to the next page if nothing of
+    // the section would follow it on this page.
+    pageBreakBefore: (
+      node: { headlineLevel?: number },
+      following: { nodes?: unknown[] }[] | unknown[],
+    ) => node.headlineLevel === 1 && following.length <= 1,
+    footer: (page: number, pages: number) =>
+      pages > 1
+        ? {
+            text: `${page} / ${pages}`,
+            alignment: "center",
+            fontSize: 8,
+            color: "#9ca3af",
+            margin: [0, 16, 0, 0],
+          }
+        : null,
   };
 }

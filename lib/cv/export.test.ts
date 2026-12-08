@@ -61,3 +61,17 @@ describe("cv export", () => {
     expect(flat).toContain("mailto:ali@example.com");
   });
 });
+
+describe("pdf page breaks", () => {
+  it("breaks before the blocks the sheets start pages with", () => {
+    const def = buildCvPdfDefinition(cv, (html) => ({ text: html }), {
+      split: (html) => [html, "<p>second</p>"],
+      pageStarts: ["s1-1"],
+    });
+    const broken = (def.content as Record<string, unknown>[]).filter(
+      (n) => n.pageBreak === "before",
+    );
+    expect(broken).toHaveLength(1);
+    expect(broken[0]!.text).toBe("<p>second</p>");
+  });
+});
