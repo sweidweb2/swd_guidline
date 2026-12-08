@@ -95,36 +95,3 @@ export function CvSectionHeading({
     </div>
   );
 }
-
-/** Read-only CV (preview mode and visitors). */
-export function CvView({ cv, actions }: { cv: Cv; actions?: ReactNode }) {
-  return (
-    <article>
-      <CvHeader cv={cv} actions={actions} />
-      {cv.sections.length > 0 ? (
-        <div className="mt-8 grid gap-9">
-          {cv.sections.map((section) => (
-            <section
-              key={section.id}
-              aria-labelledby={`cv-section-${section.id}`}
-            >
-              <CvSectionHeading id={`cv-section-${section.id}`}>
-                {section.name}
-              </CvSectionHeading>
-              {section.body ? (
-                <div
-                  className="rich-text mt-3 text-foreground"
-                  dangerouslySetInnerHTML={{ __html: section.body }}
-                />
-              ) : null}
-            </section>
-          ))}
-        </div>
-      ) : (
-        <p className="mt-8 text-muted-foreground italic">
-          This CV has no sections yet.
-        </p>
-      )}
-    </article>
-  );
-}

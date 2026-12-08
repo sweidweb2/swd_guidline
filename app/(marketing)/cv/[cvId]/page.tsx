@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ModeSwitch } from "@/components/content/mode-switch";
 import { CvEditor } from "@/components/cv/cv-editor";
 import { CvExportMenu } from "@/components/cv/cv-export-menu";
-import { CvView } from "@/components/cv/cv-view";
+import { CvPages } from "@/components/cv/cv-pages";
 import { BackLink } from "@/components/content/back-link";
 import { cvPath, publicPath } from "@/constants/routes";
 import { getAuthUser } from "@/data/auth";
@@ -38,7 +38,7 @@ export default async function CvDetailsPage(props: PageProps<"/cv/[cvId]">) {
 
   // Only the CV's owner gets edit mode.
   const isOwner = Boolean(user) && user?.id === cv.userId;
-  const view = <CvView cv={cv} actions={<CvExportMenu cv={cv} />} />;
+  const view = <CvPages cv={cv} actions={<CvExportMenu cv={cv} />} />;
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">

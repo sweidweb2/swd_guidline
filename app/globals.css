@@ -572,3 +572,28 @@
 .rich-text .ProseMirror .selectedCell {
   background: color-mix(in srgb, var(--primary) 18%, transparent);
 }
+
+/* CV A4 sheets: compact rich text matching the PDF export. */
+.cv-sheet-body {
+  font-size: inherit;
+  line-height: inherit;
+}
+.cv-sheet-body > * + *,
+.cv-sheet-body li + li {
+  margin-top: 0;
+}
+.cv-sheet-body ul,
+.cv-sheet-body ol {
+  margin: 0;
+}
+.cv-sheet-body table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.cv-sheet-body th,
+.cv-sheet-body td {
+  border: 1px solid #e5e7eb;
+  padding: 4px 6px;
+  vertical-align: top;
+}

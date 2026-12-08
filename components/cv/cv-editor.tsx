@@ -9,6 +9,7 @@ import { deleteCv, deleteCvSection } from "@/actions/cv";
 import { BarPortal } from "@/components/content/bar-slot";
 import { CvExportMenu } from "@/components/cv/cv-export-menu";
 import { CvFormDialog } from "@/components/cv/cv-form-dialog";
+import { CvPageCount } from "@/components/cv/cv-pages";
 import { CvSectionForm } from "@/components/cv/cv-section-form";
 import { CvHeader, CvSectionHeading } from "@/components/cv/cv-view";
 import {
@@ -63,6 +64,7 @@ export function CvEditor({ cv }: { cv: Cv }) {
     <div className="mt-6">
       {/* Phones show icon-only buttons so all four fit on one line. */}
       <BarPortal>
+        <CvPageCount cv={cv} className="mr-1 hidden lg:inline" />
         <Button
           variant="outline"
           size="sm"
