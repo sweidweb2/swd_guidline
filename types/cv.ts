@@ -6,6 +6,8 @@ export type CvSummary = {
   jobTitle: string | null;
   sectionCount: number;
   updatedAt: string;
+  /** The CV with its first few sections, for the card's mini preview. */
+  preview: Cv;
 };
 
 export type CvSection = {
