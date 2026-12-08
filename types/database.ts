@@ -364,6 +364,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      move_cv_section: {
+        Args: { p_id: string; p_position: number };
+        Returns: number;
+      };
       move_project: {
         Args: { p_id: string; p_position: number };
         Returns: number;

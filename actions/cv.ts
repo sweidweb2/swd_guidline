@@ -12,6 +12,7 @@ import {
   cvIdSchema,
   cvSectionFormSchema,
   cvSectionIdSchema,
+  cvSectionPositionSchema,
   type CvFormInput,
   type CvSectionFormInput,
 } from "@/validations/cv";
@@ -241,4 +242,42 @@ export async function deleteCvSection(id: string): Promise<CvActionResult> {
 
   revalidateCv(data.cv_id);
   return { status: "success", id: data.id };
+}
+
+/** Moves a section to `position` in its CV; the others shift (owner only). */
+export async function moveCvSection(
+  id: string,
+  position: number,
+): Promise<CvActionResult> {
+  const user = await getAuthUser();
+  if (!user) return SIGNED_OUT;
+
+  const parsedId = cvSectionIdSchema.safeParse(id);
+  if (!parsedId.success) return { status: "error", message: "Invalid section" };
+  const parsedPosition = cvSectionPositionSchema.safeParse(position);
+  if (!parsedPosition.success) return issue(parsedPosition.error);
+
+  const supabase = await createClient();
+  const { data: section, error: readError } = await supabase
+    .from("cv_sections")
+    .select("id, cv_id")
+    .eq("id", parsedId.data)
+    .maybeSingle();
+  if (readError) return { status: "error", message: readError.message };
+  if (!section) return { status: "error", message: "Section not found" };
+
+  const { error } = await supabase.rpc("move_cv_section", {
+    p_id: section.id,
+    p_position: parsedPosition.data,
+  });
+  if (error) {
+    return {
+      status: "error",
+      message:
+        error.code === "42501" ? "You can't reorder this CV" : error.message,
+    };
+  }
+
+  revalidateCv(section.cv_id);
+  return { status: "success", id: section.id };
 }

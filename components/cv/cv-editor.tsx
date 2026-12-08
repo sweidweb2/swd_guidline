@@ -1,13 +1,19 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
 import { toast } from "sonner";
 
-import { deleteCv, deleteCvSection } from "@/actions/cv";
+import { deleteCv, deleteCvSection, moveCvSection } from "@/actions/cv";
 import { BarPortal } from "@/components/content/bar-slot";
-import { CvExportMenu } from "@/components/cv/cv-export-menu";
+import { CvActionsMenu } from "@/components/cv/cv-actions-menu";
 import { CvFormDialog } from "@/components/cv/cv-form-dialog";
 import { CvPageCount } from "@/components/cv/cv-pages";
 import { CvSectionForm } from "@/components/cv/cv-section-form";
@@ -65,29 +71,11 @@ export function CvEditor({ cv }: { cv: Cv }) {
       {/* Phones show icon-only buttons so all four fit on one line. */}
       <BarPortal>
         <CvPageCount cv={cv} className="mr-1 hidden lg:inline" />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setDetailsOpen(true)}
-          aria-label="Edit details"
-          title="Edit details"
-          className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-0"
-        >
-          <PencilIcon />
-          <span className="hidden md:inline">Edit details</span>
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setDeleteOpen(true)}
-          aria-label="Delete CV"
-          title="Delete CV"
-          className="min-h-11 min-w-11 text-destructive hover:text-destructive sm:min-h-8 sm:min-w-0"
-        >
-          <Trash2Icon />
-          <span className="hidden md:inline">Delete CV</span>
-        </Button>
-        <CvExportMenu cv={cv} compact />
+        <CvActionsMenu
+          cv={cv}
+          onEditDetails={() => setDetailsOpen(true)}
+          onDelete={() => setDeleteOpen(true)}
+        />
         <Button
           size="sm"
           onClick={addSection}
@@ -97,7 +85,7 @@ export function CvEditor({ cv }: { cv: Cv }) {
           className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-0"
         >
           <PlusIcon />
-          <span className="hidden md:inline">Add section</span>
+          <span className="hidden sm:inline">Add section</span>
         </Button>
       </BarPortal>
 
@@ -116,6 +104,7 @@ export function CvEditor({ cv }: { cv: Cv }) {
             <SectionItem
               key={section.id}
               section={section}
+              total={cv.sections.length}
               onEdit={() => setEditing({ kind: "section", id: section.id })}
             />
           ),
@@ -183,14 +172,29 @@ export function CvEditor({ cv }: { cv: Cv }) {
 
 function SectionItem({
   section,
+  total,
   onEdit,
 }: {
   section: CvSection;
+  /** Number of sections in the CV (for the down arrow). */
+  total: number;
   onEdit: () => void;
 }) {
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [moving, startMove] = useTransition();
+
+  function move(position: number) {
+    startMove(async () => {
+      const result = await moveCvSection(section.id, position);
+      if (result.status !== "success") {
+        toast.error(result.message);
+        return;
+      }
+      router.refresh();
+    });
+  }
 
   function onDelete() {
     startTransition(async () => {
@@ -210,6 +214,35 @@ function SectionItem({
       <CvSectionHeading
         actions={
           <>
+            <span
+              title="Display order"
+              className="mr-1 inline-flex h-7 min-w-7 items-center justify-center rounded-md bg-muted px-2 text-xs font-semibold text-foreground tabular-nums"
+            >
+              <span className="sr-only">Order </span>#{section.order}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => move(section.order - 1)}
+              disabled={moving || section.order <= 1}
+              aria-label={`Move ${section.name} up`}
+              title="Move up"
+              className="size-11 sm:size-8"
+            >
+              <ArrowUpIcon />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => move(section.order + 1)}
+              disabled={moving || section.order >= total}
+              aria-label={`Move ${section.name} down`}
+              title="Move down"
+              className="size-11 sm:size-8"
+            >
+              <ArrowDownIcon />
+            </Button>
+            <span aria-hidden className="mx-1 h-5 w-px bg-border" />
             <Button
               variant="ghost"
               size="icon"

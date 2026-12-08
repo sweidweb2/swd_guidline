@@ -76,17 +76,11 @@ function exportHtml(cv: Cv) {
   downloadBlob(blob, `${cvFileBase(cv.name)}.html`);
 }
 
-/** Export button: a menu with PDF and HTML downloads. */
-export function CvExportMenu({
-  cv,
-  className,
-  compact = false,
-}: {
-  cv: Cv;
-  className?: string;
-  /** Icon-only below md (for the crowded edit bar). */
-  compact?: boolean;
-}) {
+/**
+ * PDF / HTML export for a CV. Render `measurer` (off-screen) so the PDF
+ * can break pages where the on-screen A4 sheets do.
+ */
+export function useCvExport(cv: Cv) {
   const [busy, setBusy] = useState<"pdf" | "html" | null>(null);
   const { pageStarts, measurer } = useCvPages(cv);
 
@@ -104,6 +98,22 @@ export function CvExportMenu({
       setBusy(null);
     }
   }
+
+  return { busy, run, measurer };
+}
+
+/** Export button: a menu with PDF and HTML downloads. */
+export function CvExportMenu({
+  cv,
+  className,
+  compact = false,
+}: {
+  cv: Cv;
+  className?: string;
+  /** Icon-only below md (for the crowded edit bar). */
+  compact?: boolean;
+}) {
+  const { busy, run, measurer } = useCvExport(cv);
 
   return (
     <>

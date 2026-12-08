@@ -75,3 +75,14 @@ describe("cvSectionFormSchema", () => {
     ).toBe(false);
   });
 });
+
+describe("cvSectionPositionSchema", () => {
+  it("accepts 1..30 whole numbers only", async () => {
+    const { cvSectionPositionSchema } = await import("@/validations/cv");
+    expect(cvSectionPositionSchema.safeParse(1).success).toBe(true);
+    expect(cvSectionPositionSchema.safeParse(30).success).toBe(true);
+    for (const bad of [0, -1, 1.5, 31]) {
+      expect(cvSectionPositionSchema.safeParse(bad).success).toBe(false);
+    }
+  });
+});
