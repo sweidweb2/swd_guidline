@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { deleteCv, deleteCvSection } from "@/actions/cv";
 import { BarPortal } from "@/components/content/bar-slot";
-import { CvExportMenu } from "@/components/cv/cv-export-menu";
+import { CvActionsMenu } from "@/components/cv/cv-actions-menu";
 import { CvFormDialog } from "@/components/cv/cv-form-dialog";
 import { CvPageCount } from "@/components/cv/cv-pages";
 import { CvSectionForm } from "@/components/cv/cv-section-form";
@@ -65,29 +65,11 @@ export function CvEditor({ cv }: { cv: Cv }) {
       {/* Phones show icon-only buttons so all four fit on one line. */}
       <BarPortal>
         <CvPageCount cv={cv} className="mr-1 hidden lg:inline" />
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setDetailsOpen(true)}
-          aria-label="Edit details"
-          title="Edit details"
-          className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-0"
-        >
-          <PencilIcon />
-          <span className="hidden md:inline">Edit details</span>
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setDeleteOpen(true)}
-          aria-label="Delete CV"
-          title="Delete CV"
-          className="min-h-11 min-w-11 text-destructive hover:text-destructive sm:min-h-8 sm:min-w-0"
-        >
-          <Trash2Icon />
-          <span className="hidden md:inline">Delete CV</span>
-        </Button>
-        <CvExportMenu cv={cv} compact />
+        <CvActionsMenu
+          cv={cv}
+          onEditDetails={() => setDetailsOpen(true)}
+          onDelete={() => setDeleteOpen(true)}
+        />
         <Button
           size="sm"
           onClick={addSection}
@@ -97,7 +79,7 @@ export function CvEditor({ cv }: { cv: Cv }) {
           className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-0"
         >
           <PlusIcon />
-          <span className="hidden md:inline">Add section</span>
+          <span className="hidden sm:inline">Add section</span>
         </Button>
       </BarPortal>
 
