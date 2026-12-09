@@ -26,12 +26,17 @@ if (!url || !serviceKey) {
   process.exit(1);
 }
 
-const email = process.env.SEED_EMAIL ?? "Asweid657@gmail.com";
+const email = process.env.SEED_EMAIL?.trim().toLowerCase();
 const password = process.env.SEED_PASSWORD;
-const fullName = process.env.SEED_NAME ?? "Asweid";
+const fullName = process.env.SEED_NAME ?? email?.split("@")[0];
 
-if (!password) {
-  console.error("Set SEED_PASSWORD (and optionally SEED_EMAIL / SEED_NAME)");
+if (!email || !password) {
+  console.error("Set SEED_EMAIL and SEED_PASSWORD (and optionally SEED_NAME)");
+  process.exit(1);
+}
+
+if (password.length < 8) {
+  console.error("SEED_PASSWORD must be at least 8 characters");
   process.exit(1);
 }
 
@@ -39,68 +44,44 @@ const admin = createClient(url, serviceKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-const { data: listed, error: listError } = await admin.auth.admin.listUsers({
-  page: 1,
-  perPage: 200,
-});
-
-if (listError) {
-  console.error("Failed to list users:", listError.message);
+function fail(step, error) {
+  console.error(`${step}:`, error?.message ?? "unknown error");
   process.exit(1);
 }
 
-const existing = listed.users.find(
-  (user) => user.email?.toLowerCase() === email.toLowerCase(),
-);
+// Look the account up through profiles (mirrors auth.users, unique email)
+// instead of paging through every auth user.
+const { data: existing, error: lookupError } = await admin
+  .from("profiles")
+  .select("id")
+  .eq("email", email)
+  .maybeSingle();
+if (lookupError) fail("Failed to look up user", lookupError);
 
-if (existing) {
-  const { error: updateError } = await admin.auth.admin.updateUserById(
-    existing.id,
-    {
-      password,
-      email_confirm: true,
-      user_metadata: { full_name: fullName },
-    },
-  );
-  if (updateError) {
-    console.error("Failed to update existing user:", updateError.message);
-    process.exit(1);
-  }
+let userId = existing?.id;
 
-  const { error: profileError } = await admin.from("profiles").upsert({
-    id: existing.id,
-    email,
-    full_name: fullName,
+if (userId) {
+  const { error } = await admin.auth.admin.updateUserById(userId, {
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: fullName },
   });
-  if (profileError) {
-    console.error("Failed to upsert profile:", profileError.message);
-    process.exit(1);
-  }
-
-  console.log(`Updated existing admin: ${email}`);
-  process.exit(0);
+  if (error) fail("Failed to update existing user", error);
+} else {
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: fullName },
+  });
+  if (error || !data.user) fail("Failed to create user", error);
+  userId = data.user.id;
 }
 
-const { data, error } = await admin.auth.admin.createUser({
-  email,
-  password,
-  email_confirm: true,
-  user_metadata: { full_name: fullName },
-});
-
-if (error || !data.user) {
-  console.error("Failed to create user:", error?.message ?? "unknown error");
-  process.exit(1);
-}
-
+// `role` is writable by service_role only — this is how admins are made.
 const { error: profileError } = await admin
   .from("profiles")
-  .update({ full_name: fullName, email })
-  .eq("id", data.user.id);
+  .upsert({ id: userId, email, full_name: fullName, role: "admin" });
+if (profileError) fail("Failed to upsert admin profile", profileError);
 
-if (profileError) {
-  console.error("Failed to update profile:", profileError.message);
-  process.exit(1);
-}
-
-console.log(`Seeded admin: ${email}`);
+console.log(`${existing ? "Updated" : "Seeded"} admin: ${email}`);

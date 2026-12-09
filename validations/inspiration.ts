@@ -25,8 +25,7 @@ export function stripInspirationLinkPrefix(value: string) {
   return value
     .trim()
     .replace(/\s+/g, "")
-    .replace(/^https:\/\//i, "")
-    .replace(/^http:\/\//i, "");
+    .replace(/^https?:\/\//i, "");
 }
 
 export function normalizeInspirationPath(value: string) {

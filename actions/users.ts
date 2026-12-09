@@ -1,10 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { match, P } from "ts-pattern";
 
 import { ROUTES } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
+import {
+  actionError,
+  internalError,
+  parseInput,
+  requireAdminUser,
+  type ActionResult,
+} from "@/lib/actions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -16,61 +21,65 @@ import {
   type UpdateUserInput,
 } from "@/validations/user";
 
-export type UserActionResult =
-  | { status: "success" }
-  | { status: "error"; message: string }
-  | { status: "validation_error"; message: string };
+/** Auth error codes whose meaning is safe and useful to show the admin. */
+const FRIENDLY_AUTH_ERRORS: Record<string, string> = {
+  email_exists: "A user with that email already exists",
+  user_already_exists: "A user with that email already exists",
+  weak_password: "That password is too weak",
+  user_not_found: "That user no longer exists",
+};
 
-async function requireAuthUser() {
-  const user = await getAuthUser();
-  if (!user) {
-    return { status: "error" as const, message: "You must be signed in" };
-  }
-  return { status: "ok" as const, user };
+function authError(context: string, error: { code?: string }): ActionResult {
+  const friendly = error.code ? FRIENDLY_AUTH_ERRORS[error.code] : undefined;
+  return friendly ? actionError(friendly) : internalError(context, error);
+}
+
+async function syncProfile(
+  id: string,
+  { fullName, email }: { fullName: string; email: string },
+): Promise<ActionResult> {
+  // Session client on purpose: RLS re-checks that the caller is an admin.
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ full_name: fullName, email })
+    .eq("id", id);
+
+  if (error) return internalError("users.syncProfile", error);
+
+  revalidatePath(ROUTES.users);
+  return { status: "success" };
 }
 
 export async function createUser(
   input: CreateUserInput,
-): Promise<UserActionResult> {
-  const auth = await requireAuthUser();
-  if (auth.status !== "ok") return auth;
+): Promise<ActionResult> {
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
-  const parsed = createUserSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      status: "validation_error",
-      message: parsed.error.issues[0]?.message ?? "Invalid user data",
-    };
-  }
+  const parsed = parseInput(createUserSchema, input, "Invalid user data");
+  if (!parsed.ok) return parsed.result;
 
+  const { fullName, email, password } = parsed.data;
   const admin = createAdminClient();
   const { data, error } = await admin.auth.admin.createUser({
-    email: parsed.data.email,
-    password: parsed.data.password,
+    email,
+    password,
     email_confirm: true,
-    user_metadata: { full_name: parsed.data.fullName },
+    user_metadata: { full_name: fullName },
   });
 
-  if (error) {
-    return { status: "error", message: error.message };
-  }
+  if (error) return authError("users.create", error);
+  if (!data.user) return actionError("User was not created");
 
-  if (!data.user) {
-    return { status: "error", message: "User was not created" };
-  }
-
-  const supabase = await createClient();
-  const { error: profileError } = await supabase
+  // The handle_new_user trigger already inserted full_name/email from
+  // user_metadata; only promote the role. Portal-invited accounts are admins,
+  // and `role` is writable by service_role only.
+  const { error: roleError } = await admin
     .from("profiles")
-    .update({
-      full_name: parsed.data.fullName,
-      email: parsed.data.email,
-    })
+    .update({ role: "admin" })
     .eq("id", data.user.id);
-
-  if (profileError) {
-    return { status: "error", message: profileError.message };
-  }
+  if (roleError) return internalError("users.create.role", roleError);
 
   revalidatePath(ROUTES.users);
   return { status: "success" };
@@ -78,88 +87,43 @@ export async function createUser(
 
 export async function updateUser(
   input: UpdateUserInput,
-): Promise<UserActionResult> {
-  const auth = await requireAuthUser();
-  if (auth.status !== "ok") return auth;
+): Promise<ActionResult> {
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
-  const parsed = updateUserSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      status: "validation_error",
-      message: parsed.error.issues[0]?.message ?? "Invalid user data",
-    };
-  }
+  const parsed = parseInput(updateUserSchema, input, "Invalid user data");
+  if (!parsed.ok) return parsed.result;
 
-  const admin = createAdminClient();
-  const password =
-    parsed.data.password && parsed.data.password.length > 0
-      ? parsed.data.password
-      : undefined;
+  const { id, fullName, email, password } = parsed.data;
+  const { error } = await createAdminClient().auth.admin.updateUserById(id, {
+    email,
+    ...(password ? { password } : {}),
+    user_metadata: { full_name: fullName },
+  });
 
-  const { error: authError } = await admin.auth.admin.updateUserById(
-    parsed.data.id,
-    {
-      email: parsed.data.email,
-      ...(password ? { password } : {}),
-      user_metadata: { full_name: parsed.data.fullName },
-    },
-  );
+  if (error) return authError("users.update", error);
 
-  if (authError) {
-    return { status: "error", message: authError.message };
-  }
-
-  const supabase = await createClient();
-  const { error: profileError } = await supabase
-    .from("profiles")
-    .update({
-      full_name: parsed.data.fullName,
-      email: parsed.data.email,
-    })
-    .eq("id", parsed.data.id);
-
-  return match({ profileError })
-    .with({ profileError: P.not(P.nullish) }, ({ profileError: err }) => ({
-      status: "error" as const,
-      message: err.message,
-    }))
-    .otherwise(() => {
-      revalidatePath(ROUTES.users);
-      return { status: "success" as const };
-    });
+  return syncProfile(id, { fullName, email });
 }
 
 export async function deleteUser(
   input: DeleteUserInput,
-): Promise<UserActionResult> {
-  const auth = await requireAuthUser();
-  if (auth.status !== "ok") return auth;
+): Promise<ActionResult> {
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
-  const parsed = deleteUserSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      status: "validation_error",
-      message: parsed.error.issues[0]?.message ?? "Invalid user id",
-    };
-  }
+  const parsed = parseInput(deleteUserSchema, input, "Invalid user id");
+  if (!parsed.ok) return parsed.result;
 
   if (parsed.data.id === auth.user.id) {
-    return {
-      status: "error",
-      message: "You cannot delete your own account",
-    };
+    return actionError("You cannot delete your own account");
   }
 
-  const admin = createAdminClient();
-  const { error } = await admin.auth.admin.deleteUser(parsed.data.id);
+  const { error } = await createAdminClient().auth.admin.deleteUser(
+    parsed.data.id,
+  );
+  if (error) return authError("users.delete", error);
 
-  return match({ error })
-    .with({ error: P.not(P.nullish) }, ({ error: err }) => ({
-      status: "error" as const,
-      message: err.message,
-    }))
-    .otherwise(() => {
-      revalidatePath(ROUTES.users);
-      return { status: "success" as const };
-    });
+  revalidatePath(ROUTES.users);
+  return { status: "success" };
 }

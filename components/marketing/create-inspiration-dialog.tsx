@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon } from "lucide-react";
-import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { Controller, useForm, useWatch } from "react-hook-form";
 
 import { createInspiration } from "@/actions/inspirations";
 import { CategoryCombobox } from "@/components/marketing/category-combobox";
+import { FieldError } from "@/components/forms/field-error";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useActionToast } from "@/hooks/use-action-toast";
+import { cn } from "@/lib/utils";
 import {
   createInspirationFormSchema,
   INSPIRATION_LINK_PREFIX,
@@ -38,12 +40,11 @@ export function CreateInspirationDialog({
   categories,
 }: CreateInspirationDialogProps) {
   const [open, setOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
   const {
     register,
     handleSubmit,
     control,
-    watch,
     reset,
     setValue,
     formState: { errors },
@@ -60,7 +61,7 @@ export function CreateInspirationDialog({
     },
   );
 
-  const categoryKey = watch("categoryKey");
+  const categoryKey = useWatch({ control, name: "categoryKey" });
   const showCustomCategory = categoryKey === OTHER_CATEGORY_VALUE;
   const {
     onChange: onPathChange,
@@ -68,36 +69,25 @@ export function CreateInspirationDialog({
     ...pathField
   } = register("path");
 
+  function closeAndReset(next = false) {
+    setOpen(next);
+    if (!next) reset();
+  }
+
   function onSubmit(values: CreateInspirationFormValues) {
     const category = resolveInspirationCategory(
       values.categoryKey,
       values.customCategory,
     );
-
-    startTransition(async () => {
-      const result = await createInspiration({
-        path: values.path,
-        category,
-      });
-
-      if (result.status === "success") {
-        toast.success("Inspiration added");
-        reset();
-        setOpen(false);
-        return;
-      }
-      toast.error(result.message);
-    });
+    run(
+      () => createInspiration({ path: values.path, category }),
+      "Inspiration added",
+      () => closeAndReset(),
+    );
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) reset();
-      }}
-    >
+    <Dialog open={open} onOpenChange={closeAndReset}>
       <DialogTrigger asChild>
         <Button className="min-h-11 w-full sm:min-h-8 sm:w-auto">
           <PlusIcon />
@@ -120,11 +110,10 @@ export function CreateInspirationDialog({
           <div className="grid gap-2">
             <Label htmlFor="inspiration-path">Link</Label>
             <div
-              className={
-                errors.path
-                  ? "flex min-h-11 items-stretch overflow-hidden rounded-lg border border-destructive bg-transparent ring-3 ring-destructive/20 dark:bg-input/30 sm:min-h-8"
-                  : "flex min-h-11 items-stretch overflow-hidden rounded-lg border border-input bg-transparent dark:bg-input/30 sm:min-h-8"
-              }
+              className={cn(
+                "flex min-h-11 items-stretch overflow-hidden rounded-lg border border-input bg-transparent dark:bg-input/30 sm:min-h-8",
+                errors.path && "border-destructive ring-3 ring-destructive/20",
+              )}
             >
               <span
                 aria-hidden
@@ -188,11 +177,7 @@ export function CreateInspirationDialog({
                 />
               )}
             />
-            {errors.categoryKey ? (
-              <p className="text-sm text-destructive">
-                {errors.categoryKey.message}
-              </p>
-            ) : null}
+            <FieldError error={errors.categoryKey} />
           </div>
 
           {showCustomCategory ? (
@@ -205,11 +190,7 @@ export function CreateInspirationDialog({
                 aria-invalid={Boolean(errors.customCategory)}
                 {...register("customCategory")}
               />
-              {errors.customCategory ? (
-                <p className="text-sm text-destructive">
-                  {errors.customCategory.message}
-                </p>
-              ) : null}
+              <FieldError error={errors.customCategory} />
             </div>
           ) : null}
 
@@ -217,7 +198,7 @@ export function CreateInspirationDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => setOpen(false)}
+              onClick={() => closeAndReset()}
               disabled={pending}
             >
               Cancel

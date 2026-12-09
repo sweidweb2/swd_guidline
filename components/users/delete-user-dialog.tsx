@@ -1,8 +1,5 @@
 "use client";
 
-import { useTransition } from "react";
-import { toast } from "sonner";
-
 import { deleteUser } from "@/actions/users";
 import {
   AlertDialog,
@@ -14,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useActionToast } from "@/hooks/use-action-toast";
 import type { Profile } from "@/types/user";
 
 type DeleteUserDialogProps = {
@@ -27,19 +25,15 @@ export function DeleteUserDialog({
   open,
   onOpenChange,
 }: DeleteUserDialogProps) {
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
 
   function handleDelete() {
     if (!user) return;
-    startTransition(async () => {
-      const result = await deleteUser({ id: user.id });
-      if (result.status === "success") {
-        toast.success("User deleted");
-        onOpenChange(false);
-        return;
-      }
-      toast.error(result.message);
-    });
+    run(
+      () => deleteUser({ id: user.id }),
+      "User deleted",
+      () => onOpenChange(false),
+    );
   }
 
   return (

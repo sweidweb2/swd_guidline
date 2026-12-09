@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useTransition } from "react";
+import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 
 import { updateUser } from "@/actions/users";
+import { UserFormFields } from "@/components/users/user-form-fields";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,9 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { PasswordInput } from "@/components/ui/password-input";
+import { useActionToast } from "@/hooks/use-action-toast";
 import type { Profile } from "@/types/user";
 import { updateUserSchema, type UpdateUserInput } from "@/validations/user";
 
@@ -32,7 +30,7 @@ export function EditUserDialog({
   open,
   onOpenChange,
 }: EditUserDialogProps) {
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
   const {
     register,
     handleSubmit,
@@ -40,12 +38,7 @@ export function EditUserDialog({
     formState: { errors },
   } = useForm<UpdateUserInput>({
     resolver: zodResolver(updateUserSchema),
-    defaultValues: {
-      id: "",
-      fullName: "",
-      email: "",
-      password: "",
-    },
+    defaultValues: { id: "", fullName: "", email: "", password: "" },
   });
 
   useEffect(() => {
@@ -59,18 +52,6 @@ export function EditUserDialog({
     }
   }, [user, reset]);
 
-  function onSubmit(values: UpdateUserInput) {
-    startTransition(async () => {
-      const result = await updateUser(values);
-      if (result.status === "success") {
-        toast.success("User updated");
-        onOpenChange(false);
-        return;
-      }
-      toast.error(result.message);
-    });
-  }
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -82,52 +63,23 @@ export function EditUserDialog({
         </DialogHeader>
         <form
           className="grid gap-4"
-          onSubmit={handleSubmit(onSubmit)}
+          onSubmit={handleSubmit((values) =>
+            run(
+              () => updateUser(values),
+              "User updated",
+              () => onOpenChange(false),
+            ),
+          )}
           noValidate
         >
           <input type="hidden" {...register("id")} />
-          <div className="grid gap-2">
-            <Label htmlFor="edit-fullName">Full name</Label>
-            <Input
-              id="edit-fullName"
-              autoComplete="name"
-              aria-invalid={Boolean(errors.fullName)}
-              {...register("fullName")}
-            />
-            {errors.fullName ? (
-              <p className="text-sm text-destructive">
-                {errors.fullName.message}
-              </p>
-            ) : null}
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="edit-email">Email</Label>
-            <Input
-              id="edit-email"
-              type="email"
-              autoComplete="email"
-              aria-invalid={Boolean(errors.email)}
-              {...register("email")}
-            />
-            {errors.email ? (
-              <p className="text-sm text-destructive">{errors.email.message}</p>
-            ) : null}
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="edit-password">New password (optional)</Label>
-            <PasswordInput
-              id="edit-password"
-              autoComplete="new-password"
-              placeholder="Leave blank to keep current"
-              aria-invalid={Boolean(errors.password)}
-              {...register("password")}
-            />
-            {errors.password ? (
-              <p className="text-sm text-destructive">
-                {errors.password.message}
-              </p>
-            ) : null}
-          </div>
+          <UserFormFields
+            register={register}
+            errors={errors}
+            idPrefix="edit"
+            passwordLabel="New password (optional)"
+            passwordPlaceholder="Leave blank to keep current"
+          />
           <DialogFooter>
             <Button
               type="button"

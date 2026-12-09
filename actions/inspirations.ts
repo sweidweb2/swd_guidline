@@ -1,62 +1,49 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { match, P } from "ts-pattern";
+import { updateTag } from "next/cache";
 
-import { publicPath } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
+import { INSPIRATIONS_TAG } from "@/data/inspirations";
+import {
+  actionError,
+  internalError,
+  parseInput,
+  requireAdminUser,
+  type ActionResult,
+} from "@/lib/actions";
 import { createClient } from "@/lib/supabase/server";
 import {
   createInspirationSchema,
   type CreateInspirationInput,
 } from "@/validations/inspiration";
 
-export type InspirationActionResult =
-  | { status: "success" }
-  | { status: "error"; message: string }
-  | { status: "validation_error"; message: string };
-
-async function requireAuthUser() {
-  const user = await getAuthUser();
-  if (!user) {
-    return { status: "error" as const, message: "You must be signed in" };
-  }
-  return { status: "ok" as const, user };
-}
+const UNIQUE_VIOLATION = "23505";
 
 export async function createInspiration(
   input: CreateInspirationInput,
-): Promise<InspirationActionResult> {
-  const auth = await requireAuthUser();
-  if (auth.status !== "ok") return auth;
+): Promise<ActionResult> {
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
-  const parsed = createInspirationSchema.safeParse(input);
-  if (!parsed.success) {
-    return {
-      status: "validation_error",
-      message: parsed.error.issues[0]?.message ?? "Invalid inspiration data",
-    };
-  }
+  const parsed = parseInput(
+    createInspirationSchema,
+    input,
+    "Invalid inspiration data",
+  );
+  if (!parsed.ok) return parsed.result;
 
   const supabase = await createClient();
   const { error } = await supabase.from("inspirations").insert({
-    path: parsed.data.path,
-    category: parsed.data.category,
+    ...parsed.data,
     created_by: auth.user.id,
   });
 
-  return match({ error })
-    .with({ error: P.not(P.nullish) }, ({ error: err }) => {
-      if (err.code === "23505") {
-        return {
-          status: "error" as const,
-          message: "That path is already saved",
-        };
-      }
-      return { status: "error" as const, message: err.message };
-    })
-    .otherwise(() => {
-      revalidatePath(publicPath("inspirations"));
-      return { status: "success" as const };
-    });
+  if (error) {
+    return error.code === UNIQUE_VIOLATION
+      ? actionError("That path is already saved")
+      : internalError("inspirations.create", error);
+  }
+
+  // The public list is tag-cached (see data/inspirations.ts).
+  updateTag(INSPIRATIONS_TAG);
+  return { status: "success" };
 }

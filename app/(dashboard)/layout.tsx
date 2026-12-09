@@ -11,9 +11,9 @@ export default async function DashboardLayout({
   children: ReactNode;
 }) {
   const user = await getCurrentPortalUser();
-  if (!user) {
-    redirect(ROUTES.login);
-  }
+  if (!user) redirect(ROUTES.login);
+  // The portal is admin-only; signed-in members have nothing to see here.
+  if (!user.isAdmin) redirect(ROUTES.home);
 
   return <DashboardShell user={user}>{children}</DashboardShell>;
 }

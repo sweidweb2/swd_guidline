@@ -48,9 +48,12 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() refreshes the session like getUser(), but verifies the JWT
+  // locally (cached JWKS) when asymmetric signing keys are enabled, skipping
+  // the Auth server round-trip on every request. With legacy HS256 keys it
+  // falls back to a getUser() call, so behavior is never less safe.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims ? { id: data.claims.sub } : null;
 
   return { user, response, cookiesToSet };
 }

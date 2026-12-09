@@ -17,18 +17,20 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { ROUTES } from "@/constants/routes";
+import { useSession } from "@/hooks/use-session";
 import { cn } from "@/lib/utils";
 
 type SiteNavbarProps = {
   labels: SiteNavLabels;
-  authenticated?: boolean;
 };
 
 function isNavActive(pathname: string, href: string) {
   return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }
 
-export function SiteNavbar({ labels, authenticated = false }: SiteNavbarProps) {
+export function SiteNavbar({ labels }: SiteNavbarProps) {
+  // Resolved client-side so marketing pages can be statically rendered.
+  const authenticated = useSession({ fresh: true })?.authenticated === true;
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const dashboardHref = labels.dashboard?.href ?? ROUTES.dashboard;

@@ -1,6 +1,6 @@
+import { AdminOnly } from "@/components/marketing/admin-only";
 import { CreateInspirationDialog } from "@/components/marketing/create-inspiration-dialog";
 import { InspirationsGrid } from "@/components/marketing/inspirations-grid";
-import { getAuthUser } from "@/data/auth";
 import { getInspirationCategories, getInspirations } from "@/data/inspirations";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 
@@ -11,15 +11,13 @@ export const metadata = buildMarketingMetadata({
     "Browse design and product sites as cards. Filter by category and open any site.",
 });
 
-export default async function InspirationsPage() {
-  const [user, items, categories] = await Promise.all([
-    getAuthUser(),
-    getInspirations(),
-    getInspirationCategories(),
-  ]);
+// Static (ISR): rebuilt when createInspiration calls updateTag(INSPIRATIONS_TAG).
+// Hourly revalidation is only a safety net (e.g. rows edited in Studio).
+export const revalidate = 3600;
 
-  // Portal accounts are invite-only — treat signed-in users as admins.
-  const isAdmin = Boolean(user);
+export default async function InspirationsPage() {
+  const items = await getInspirations();
+  const categories = getInspirationCategories(items);
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
@@ -29,7 +27,10 @@ export default async function InspirationsPage() {
         items={items}
         categories={categories}
         actions={
-          isAdmin ? <CreateInspirationDialog categories={categories} /> : null
+          // Portal accounts are invite-only, so signed-in users are admins.
+          <AdminOnly>
+            <CreateInspirationDialog categories={categories} />
+          </AdminOnly>
         }
       />
     </main>

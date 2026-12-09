@@ -1,26 +1,42 @@
+import "server-only";
+
+import { cache } from "react";
+
 import { createClient } from "@/lib/supabase/server";
 import type { PortalUser } from "@/types/user";
 
-export async function getAuthUser() {
+/**
+ * Verified auth user via `getUser()` (Auth server round-trip, so revoked
+ * sessions are rejected). Use for **writes** / server actions.
+ */
+export const getAuthUser = cache(async () => {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   return user;
-}
+});
 
-export async function getCurrentPortalUser(): Promise<PortalUser | null> {
+/**
+ * Session claims via `getClaims()` — verified locally against the cached
+ * JWKS when asymmetric signing keys are enabled (falls back to `getUser()`
+ * otherwise). Cheap enough for every render. Use for **reads** only.
+ */
+const getSessionClaims = cache(async () => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims ?? null;
+});
 
-  if (!user) return null;
-
+async function loadPortalUser(
+  id: string,
+  fallback: { email?: string; fullName?: string },
+): Promise<PortalUser> {
+  const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, email, full_name")
-    .eq("id", user.id)
+    .select("id, email, full_name, role")
+    .eq("id", id)
     .maybeSingle();
 
   if (profile) {
@@ -28,15 +44,48 @@ export async function getCurrentPortalUser(): Promise<PortalUser | null> {
       id: profile.id,
       email: profile.email,
       fullName: profile.full_name,
+      isAdmin: profile.role === "admin",
     };
   }
 
+  // No profile row → never an admin.
+  const email = fallback.email ?? "";
   return {
-    id: user.id,
-    email: user.email ?? "",
-    fullName:
-      (user.user_metadata?.full_name as string | undefined) ??
-      user.email?.split("@")[0] ??
-      "User",
+    id,
+    email,
+    fullName: fallback.fullName ?? (email.split("@")[0] || "User"),
+    isAdmin: false,
   };
 }
+
+/** Signed-in user + profile for rendering (claims-based, request-cached). */
+export const getCurrentPortalUser = cache(
+  async (): Promise<PortalUser | null> => {
+    const claims = await getSessionClaims();
+    if (!claims?.sub) return null;
+    const metadata = claims.user_metadata as { full_name?: string } | undefined;
+    return loadPortalUser(claims.sub, {
+      email: claims.email,
+      fullName: metadata?.full_name,
+    });
+  },
+);
+
+/** Signed-in admin for rendering, or null (anonymous / non-admin). */
+export const getAdminUser = cache(async (): Promise<PortalUser | null> => {
+  const user = await getCurrentPortalUser();
+  return user?.isAdmin ? user : null;
+});
+
+/**
+ * Admin check for **server actions**: session verified with the Auth server
+ * (`getUser()`), then role read from the profile. Request-cached.
+ */
+export const getVerifiedAdminUser = cache(
+  async (): Promise<PortalUser | null> => {
+    const user = await getAuthUser();
+    if (!user) return null;
+    const portalUser = await loadPortalUser(user.id, { email: user.email });
+    return portalUser.isAdmin ? portalUser : null;
+  },
+);

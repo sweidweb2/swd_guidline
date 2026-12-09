@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { login } from "@/actions/auth";
+import { FieldError } from "@/components/forms/field-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,9 +46,7 @@ export function LoginForm() {
           aria-invalid={Boolean(errors.email)}
           {...register("email")}
         />
-        {errors.email ? (
-          <p className="text-sm text-destructive">{errors.email.message}</p>
-        ) : null}
+        <FieldError error={errors.email} />
       </div>
       <div className="grid gap-2">
         <Label htmlFor="password">Password</Label>
@@ -58,9 +57,7 @@ export function LoginForm() {
           aria-invalid={Boolean(errors.password)}
           {...register("password")}
         />
-        {errors.password ? (
-          <p className="text-sm text-destructive">{errors.password.message}</p>
-        ) : null}
+        <FieldError error={errors.password} />
       </div>
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}

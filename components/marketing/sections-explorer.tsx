@@ -1,26 +1,34 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
-import { InspirationsBrowserSection } from "@/components/marketing/section-bodies";
-import { SectionShowcaseFrame } from "@/components/marketing/section-showcase-frame";
-import { SHOWCASE_SECTIONS } from "@/constants/showcase-sections";
+import { InspirationsBrowser } from "@/components/marketing/inspirations-browser";
+import { DUMMY_INSPIRATIONS } from "@/constants/dummy-inspirations";
 import { cn } from "@/lib/utils";
 
-const SECTION_BODIES: Record<string, () => ReactNode> = {
-  "inspirations-browser": () => <InspirationsBrowserSection />,
+type ShowcaseSection = {
+  id: string;
+  title: string;
+  description: string;
+  body: () => ReactNode;
 };
 
-export function SectionsExplorer() {
-  const [selectedId, setSelectedId] = useState(SHOWCASE_SECTIONS[0]?.id ?? "");
+/** Section demos on /sections; numbering follows array order. */
+const SECTIONS: ShowcaseSection[] = [
+  {
+    id: "inspirations-browser",
+    title: "Inspirations browser",
+    description:
+      "Link list and live first-screen preview, same body as the Inspirations page.",
+    body: () => <InspirationsBrowser items={DUMMY_INSPIRATIONS} />,
+  },
+];
 
-  const selected = useMemo(
-    () =>
-      SHOWCASE_SECTIONS.find((section) => section.id === selectedId) ??
-      SHOWCASE_SECTIONS[0] ??
-      null,
-    [selectedId],
-  );
+const sectionNumber = (index: number) => String(index + 1).padStart(2, "0");
+
+export function SectionsExplorer() {
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const selected = SECTIONS[selectedIndex];
 
   if (!selected) {
     return (
@@ -29,8 +37,6 @@ export function SectionsExplorer() {
       </p>
     );
   }
-
-  const Body = SECTION_BODIES[selected.id];
 
   return (
     <div className="flex flex-1 flex-col gap-4 md:grid md:grid-cols-[4.5rem_minmax(0,1fr)] md:gap-6 lg:grid-cols-[5.5rem_minmax(0,1fr)]">
@@ -42,14 +48,13 @@ export function SectionsExplorer() {
           aria-label="Section numbers"
           className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:items-stretch md:gap-1.5 md:overflow-visible md:pb-0"
         >
-          {SHOWCASE_SECTIONS.map((section) => {
-            const active = section.id === selected.id;
-            const label = String(section.index).padStart(2, "0");
+          {SECTIONS.map((section, index) => {
+            const active = index === selectedIndex;
             return (
               <button
                 key={section.id}
                 type="button"
-                onClick={() => setSelectedId(section.id)}
+                onClick={() => setSelectedIndex(index)}
                 aria-current={active ? "true" : undefined}
                 title={section.title}
                 className={cn(
@@ -59,7 +64,7 @@ export function SectionsExplorer() {
                     : "border-transparent bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
-                {label}
+                {sectionNumber(index)}
               </button>
             );
           })}
@@ -69,7 +74,7 @@ export function SectionsExplorer() {
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <header className="max-w-2xl space-y-1">
           <p className="text-xs font-medium tracking-[0.16em] text-muted-foreground uppercase">
-            Section {String(selected.index).padStart(2, "0")}
+            Section {sectionNumber(selectedIndex)}
           </p>
           <h2 className="font-heading text-xl font-semibold tracking-tight text-balance sm:text-2xl">
             {selected.title}
@@ -79,7 +84,10 @@ export function SectionsExplorer() {
           </p>
         </header>
 
-        <SectionShowcaseFrame>{Body ? Body() : null}</SectionShowcaseFrame>
+        {/* Content-sized stage, capped at the viewport height. */}
+        <div className="w-full max-h-[100vh] overflow-auto rounded-xl border border-border bg-card p-3 sm:p-4">
+          {selected.body()}
+        </div>
       </div>
     </div>
   );

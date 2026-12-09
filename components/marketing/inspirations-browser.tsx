@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ExternalLinkIcon, EyeOffIcon, Loader2Icon } from "lucide-react";
 
+import { InspirationsEmpty } from "@/components/marketing/inspirations-empty";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { hostLabel } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import type { Inspiration } from "@/types/inspiration";
 
@@ -18,17 +20,7 @@ type PreviewStatus = "loading" | "ready" | "unavailable";
 type InspirationsBrowserProps = {
   items: Inspiration[];
   className?: string;
-  /** Height-capped layout for section galleries (not full-page). */
-  compact?: boolean;
 };
-
-function hostLabel(url: string) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-}
 
 function useScaledDesktopPreview() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -101,10 +93,10 @@ function PreviewLoading() {
   );
 }
 
+/** Height-capped site list + live first-screen preview, for section galleries. */
 export function InspirationsBrowser({
   items,
   className,
-  compact = false,
 }: InspirationsBrowserProps) {
   const [selectedId, setSelectedId] = useState(items[0]?.id ?? "");
   const [status, setStatus] = useState<PreviewStatus>(() =>
@@ -129,30 +121,13 @@ export function InspirationsBrowser({
   }, [selected]);
 
   if (!selected) {
-    return (
-      <div
-        className={cn(
-          "flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 px-6 py-12 text-center",
-          compact ? "py-12" : "flex-1 py-16",
-          className,
-        )}
-      >
-        <p className="font-heading text-base font-semibold text-foreground">
-          No inspirations yet
-        </p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground text-pretty">
-          When an admin adds a site path and category, it will show up here for
-          preview.
-        </p>
-      </div>
-    );
+    return <InspirationsEmpty className={className} />;
   }
 
   return (
     <div
       className={cn(
-        "flex min-h-0 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]",
-        compact ? "w-full" : "flex-1 gap-6 lg:gap-8",
+        "flex min-h-0 w-full flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]",
         className,
       )}
     >
@@ -174,8 +149,7 @@ export function InspirationsBrowser({
                     );
                   }}
                   className={cn(
-                    "flex w-full min-w-[10rem] flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors lg:min-w-0",
-                    compact ? "min-h-10" : "min-h-11 py-2.5",
+                    "flex min-h-10 w-full min-w-[10rem] flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors lg:min-w-0",
                     active
                       ? "border-primary/40 bg-accent text-accent-foreground"
                       : "border-transparent bg-muted/70 text-foreground hover:bg-muted",
@@ -197,19 +171,9 @@ export function InspirationsBrowser({
       <section className="flex min-w-0 flex-col gap-2 sm:gap-3">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <div className="min-w-0">
-            <h2
-              className={cn(
-                "font-heading truncate font-semibold tracking-tight",
-                compact ? "text-base sm:text-lg" : "text-lg sm:text-xl",
-              )}
-            >
+            <h2 className="font-heading truncate text-base font-semibold tracking-tight sm:text-lg">
               {selected.title}
             </h2>
-            {!compact ? (
-              <p className="mt-0.5 text-sm text-muted-foreground text-pretty">
-                {selected.description}
-              </p>
-            ) : null}
           </div>
           <Button
             variant="outline"
@@ -246,10 +210,7 @@ export function InspirationsBrowser({
 
           <div
             ref={containerRef}
-            className={cn(
-              "relative w-full overflow-hidden bg-muted aspect-[1440/900]",
-              compact && "max-h-[min(22rem,55vh)]",
-            )}
+            className="relative aspect-[1440/900] max-h-[min(22rem,55vh)] w-full overflow-hidden bg-muted"
           >
             {previewStatus === "loading" ? <PreviewLoading /> : null}
             {previewStatus === "unavailable" ? (
@@ -273,6 +234,7 @@ export function InspirationsBrowser({
                     title={`Design preview of ${selected.title}`}
                     src={selected.url}
                     tabIndex={-1}
+                    loading="lazy"
                     className="size-full border-0 bg-background"
                     sandbox="allow-scripts allow-same-origin"
                     referrerPolicy="no-referrer"
@@ -293,13 +255,6 @@ export function InspirationsBrowser({
             ) : null}
           </div>
         </div>
-
-        {!compact ? (
-          <p className="text-xs text-muted-foreground">
-            First-screen design preview only, not scrollable. Sites that block
-            embeds show a fallback; use Visit website for the full page.
-          </p>
-        ) : null}
       </section>
     </div>
   );

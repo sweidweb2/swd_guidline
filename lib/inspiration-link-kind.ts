@@ -1,3 +1,5 @@
+import { hostLabel } from "@/lib/url";
+
 export const INSPIRATION_LINK_KINDS = ["instagram", "x", "other"] as const;
 
 export type InspirationLinkKind = (typeof INSPIRATION_LINK_KINDS)[number];
@@ -15,21 +17,11 @@ export const INSPIRATION_LINK_KIND_LABELS: Record<InspirationLinkKind, string> =
   };
 
 export function getInspirationLinkKind(url: string): InspirationLinkKind {
-  try {
-    const host = new URL(url).hostname.replace(/^www\./, "").toLowerCase();
-    if (host === "instagram.com" || host.endsWith(".instagram.com")) {
-      return "instagram";
-    }
-    if (
-      host === "x.com" ||
-      host.endsWith(".x.com") ||
-      host === "twitter.com" ||
-      host.endsWith(".twitter.com")
-    ) {
-      return "x";
-    }
-  } catch {
-    // fall through
-  }
+  const host = hostLabel(url).toLowerCase();
+  const isHost = (domain: string) =>
+    host === domain || host.endsWith(`.${domain}`);
+
+  if (isHost("instagram.com")) return "instagram";
+  if (isHost("x.com") || isHost("twitter.com")) return "x";
   return "other";
 }

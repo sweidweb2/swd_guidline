@@ -6,6 +6,7 @@ export type PortalUser = {
   id: string;
   email: string;
   fullName: string;
+  isAdmin: boolean;
 };
 
 export type PaginatedProfiles = {

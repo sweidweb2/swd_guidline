@@ -3,7 +3,6 @@ import type { PublicPageSlug } from "@/constants/public-pages";
 export const ROUTES = {
   home: "/",
   login: "/login",
-  register: "/register",
   dashboard: "/dashboard",
   users: "/dashboard/users",
   registrations: "/dashboard/registrations",

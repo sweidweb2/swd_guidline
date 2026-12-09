@@ -1,7 +1,3 @@
-import type { Tables } from "@/types/database";
-
-export type InspirationRow = Tables<"inspirations">;
-
 /** Shape used by the public inspirations browser UI. */
 export type Inspiration = {
   id: string;

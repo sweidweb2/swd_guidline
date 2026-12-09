@@ -17,30 +17,20 @@ export const createUserSchema = z.object({
   password: passwordSchema,
 });
 
-export const updateUserSchema = z
-  .object({
-    id: z.uuid("Invalid user id"),
-    fullName: fullNameSchema,
-    email: z.email("Enter a valid email address"),
-    password: z
-      .string()
-      .max(72, "Password must be at most 72 characters")
-      .optional()
-      .or(z.literal("")),
-  })
-  .superRefine((value, ctx) => {
-    if (
-      value.password &&
-      value.password.length > 0 &&
-      value.password.length < 8
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["password"],
-        message: "Password must be at least 8 characters",
-      });
-    }
-  });
+export const updateUserSchema = z.object({
+  id: z.uuid("Invalid user id"),
+  fullName: fullNameSchema,
+  email: z.email("Enter a valid email address"),
+  /** Blank keeps the current password. */
+  password: z
+    .string()
+    .max(72, "Password must be at most 72 characters")
+    .refine(
+      (value) => value === "" || value.length >= 8,
+      "Password must be at least 8 characters",
+    )
+    .optional(),
+});
 
 export const deleteUserSchema = z.object({
   id: z.uuid("Invalid user id"),

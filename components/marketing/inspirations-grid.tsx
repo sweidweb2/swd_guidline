@@ -7,13 +7,18 @@ import {
   CategoryFilter,
 } from "@/components/marketing/category-filter";
 import { InspirationCard } from "@/components/marketing/inspiration-card";
+import { InspirationsEmpty } from "@/components/marketing/inspirations-empty";
 import { LinkKindFilter } from "@/components/marketing/link-kind-filter";
+import { Button } from "@/components/ui/button";
 import {
   ALL_LINK_KINDS_VALUE,
   getInspirationLinkKind,
   type InspirationLinkKindFilter,
 } from "@/lib/inspiration-link-kind";
 import type { Inspiration } from "@/types/inspiration";
+
+/** Cards rendered per batch — keeps the DOM small as the list grows. */
+const BATCH_SIZE = 24;
 
 type InspirationsGridProps = {
   items: Inspiration[];
@@ -30,10 +35,12 @@ export function InspirationsGrid({
   const [category, setCategory] = useState(ALL_CATEGORIES_VALUE);
   const [linkKind, setLinkKind] =
     useState<InspirationLinkKindFilter>(ALL_LINK_KINDS_VALUE);
+  const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
 
   const filtered = useMemo(() => {
+    const wanted = category.toLowerCase();
     return items.filter((item) => {
-      if (category && item.category.toLowerCase() !== category.toLowerCase()) {
+      if (category && item.category.toLowerCase() !== wanted) {
         return false;
       }
       if (linkKind && getInspirationLinkKind(item.url) !== linkKind) {
@@ -42,6 +49,9 @@ export function InspirationsGrid({
       return true;
     });
   }, [items, category, linkKind]);
+
+  const visible = filtered.slice(0, visibleCount);
+  const remaining = filtered.length - visible.length;
 
   return (
     <div className="flex flex-1 flex-col gap-6 sm:gap-8">
@@ -52,13 +62,19 @@ export function InspirationsGrid({
             id="inspirations-category-filter"
             categories={categories}
             value={category}
-            onChange={setCategory}
+            onChange={(next) => {
+              setCategory(next);
+              setVisibleCount(BATCH_SIZE);
+            }}
             className="mx-0 w-full max-w-none"
           />
           <LinkKindFilter
             id="inspirations-link-kind-filter"
             value={linkKind}
-            onChange={setLinkKind}
+            onChange={(next) => {
+              setLinkKind(next);
+              setVisibleCount(BATCH_SIZE);
+            }}
           />
         </div>
         <div className="flex justify-stretch sm:justify-end">
@@ -67,15 +83,7 @@ export function InspirationsGrid({
       </div>
 
       {items.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/40 px-6 py-16 text-center">
-          <p className="font-heading text-base font-semibold text-foreground">
-            No inspirations yet
-          </p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground text-pretty">
-            When an admin adds a site path and category, cards will show up
-            here.
-          </p>
-        </div>
+        <InspirationsEmpty className="flex-1 py-16" />
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-muted/40 px-6 py-12 text-center">
           <p className="text-sm text-muted-foreground">
@@ -83,13 +91,26 @@ export function InspirationsGrid({
           </p>
         </div>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filtered.map((item) => (
-            <li key={item.id} className="min-w-0">
-              <InspirationCard item={item} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {visible.map((item) => (
+              <li key={item.id} className="min-w-0">
+                <InspirationCard item={item} />
+              </li>
+            ))}
+          </ul>
+          {remaining > 0 ? (
+            <div className="flex justify-center">
+              <Button
+                variant="outline"
+                className="min-h-11 w-full sm:min-h-9 sm:w-auto"
+                onClick={() => setVisibleCount((count) => count + BATCH_SIZE)}
+              >
+                Show {Math.min(remaining, BATCH_SIZE)} more
+              </Button>
+            </div>
+          ) : null}
+        </>
       )}
     </div>
   );

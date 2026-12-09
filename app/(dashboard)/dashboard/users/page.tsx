@@ -7,13 +7,14 @@ type UsersPageProps = {
 };
 
 export default async function UsersPage({ searchParams }: UsersPageProps) {
-  const [{ page: pageParam }, currentUser] = await Promise.all([
-    searchParams,
-    getCurrentPortalUser(),
-  ]);
-
+  const { page: pageParam } = await searchParams;
   const page = Number(pageParam ?? "1");
-  const result = await listUsers(page);
+
+  // Current user is already loaded (and cached) by the dashboard layout.
+  const [currentUser, result] = await Promise.all([
+    getCurrentPortalUser(),
+    listUsers(page),
+  ]);
 
   if (result.status === "error") {
     return (

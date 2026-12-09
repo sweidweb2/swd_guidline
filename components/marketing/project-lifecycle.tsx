@@ -125,7 +125,7 @@ function LifecycleCard({
         "shadow-[0_1px_0_rgba(255,255,255,0.7)_inset,0_12px_32px_-16px_rgba(18,18,18,0.14)]",
         "dark:border-white/[0.09] dark:bg-[#1a1a1a]",
         "dark:shadow-[0_1px_0_rgba(255,255,255,0.05)_inset,0_18px_40px_-20px_rgba(0,0,0,0.8)]",
-        "backdrop-blur-sm transition-[transform,box-shadow] duration-300 ease-out",
+        "transition-[transform,box-shadow] duration-300 ease-out",
         "hover:-translate-y-1",
         "hover:shadow-[0_1px_0_rgba(255,255,255,0.85)_inset,0_20px_40px_-16px_rgba(18,18,18,0.2)]",
         "dark:hover:border-white/[0.14]",
@@ -141,9 +141,12 @@ function LifecycleCard({
     >
       <div className="lifecycle-art relative flex aspect-[5/3] items-center justify-center overflow-hidden p-3 sm:p-3.5">
         <div className="lifecycle-art-grid pointer-events-none absolute inset-0" />
+        {/* Soft glow via a radial gradient: same look as filter blur, no per-card blur pass. */}
         <div
-          className="pointer-events-none absolute -top-8 -right-8 size-28 rounded-full opacity-25 blur-3xl dark:opacity-35"
-          style={{ background: accent }}
+          className="pointer-events-none absolute -top-16 -right-16 size-44 opacity-25 dark:opacity-35"
+          style={{
+            background: `radial-gradient(closest-side, ${accent}, transparent)`,
+          }}
         />
         <div className="lifecycle-art-stage relative z-[1] flex h-full w-full items-center justify-center rounded-xl">
           <Illustration className="lifecycle-illust h-[88%] w-[88%] transition-transform duration-500 ease-out group-hover:scale-[1.04] group-hover:-translate-y-0.5" />

@@ -8,7 +8,7 @@ alwaysApply: false
 
 If it does not know about app entities (projects, users, teams), it belongs here.
 
-- Supabase clients: `lib/supabase/client.ts`, `server.ts`, `admin.ts`
+- Supabase clients: `lib/supabase/server.ts`, `admin.ts` (server-only), `public.ts` (no cookies, cacheable reads). Auth cookies are httpOnly; there is no browser client.
 - Generic utils: `lib/utils.ts` (`cn()` via clsx + tailwind-merge)
 - Fonts: `lib/fonts.ts` (`next/font`). Used by `app/layout.tsx` and `app/global-error.tsx`
 - Dates: `date-fns` named imports. Client temp IDs: `nanoid`

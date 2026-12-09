@@ -1,20 +1,18 @@
-import { createClient } from "@/lib/supabase/server";
+import { unstable_cache } from "next/cache";
+
+import { createPublicClient } from "@/lib/supabase/public";
+import { hostLabel } from "@/lib/url";
 import type { Inspiration } from "@/types/inspiration";
 
-function hostTitle(path: string) {
-  try {
-    return new URL(path).hostname.replace(/^www\./, "");
-  } catch {
-    return path;
-  }
-}
+/** Cache tag for inspirations data; invalidate with `updateTag` after writes. */
+export const INSPIRATIONS_TAG = "inspirations";
 
 function toInspiration(row: {
   id: string;
   path: string;
   category: string;
 }): Inspiration {
-  const host = hostTitle(row.path);
+  const host = hostLabel(row.path);
   return {
     id: row.id,
     url: row.path,
@@ -24,29 +22,36 @@ function toInspiration(row: {
   };
 }
 
-export async function getInspirations(): Promise<Inspiration[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("inspirations")
-    .select("id, path, category")
-    .order("created_at", { ascending: false });
+/**
+ * Public inspirations list, cached across requests until a write calls
+ * `updateTag(INSPIRATIONS_TAG)`, which also purges the statically rendered
+ * /inspirations page, so page views don't hit the database.
+ */
+export const getInspirations = unstable_cache(
+  async (): Promise<Inspiration[]> => {
+    const supabase = createPublicClient();
+    const { data, error } = await supabase
+      .from("inspirations")
+      .select("id, path, category")
+      .order("created_at", { ascending: false });
 
-  if (error) throw error;
-  return (data ?? []).map(toInspiration);
-}
+    if (error) {
+      // CI builds use placeholder Supabase credentials; prerender an empty
+      // list there instead of failing. At runtime errors still surface.
+      if (process.env.NEXT_PHASE === "phase-production-build") return [];
+      throw error;
+    }
+    return (data ?? []).map(toInspiration);
+  },
+  [INSPIRATIONS_TAG],
+  { tags: [INSPIRATIONS_TAG] },
+);
 
-export async function getInspirationCategories(): Promise<string[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("inspirations")
-    .select("category")
-    .order("category", { ascending: true });
-
-  if (error) throw error;
-
+/** Unique, sorted categories derived from already-loaded items (no extra query). */
+export function getInspirationCategories(items: Inspiration[]): string[] {
   const unique = new Set<string>();
-  for (const row of data ?? []) {
-    const value = row.category.trim();
+  for (const item of items) {
+    const value = item.category.trim();
     if (value) unique.add(value);
   }
   return [...unique].sort((a, b) => a.localeCompare(b));

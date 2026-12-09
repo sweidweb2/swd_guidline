@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -39,6 +39,24 @@ export type Database = {
   };
   public: {
     Tables: {
+      auth_rate_limits: {
+        Row: {
+          hits: number;
+          key: string;
+          window_start: string;
+        };
+        Insert: {
+          hits?: number;
+          key: string;
+          window_start?: string;
+        };
+        Update: {
+          hits?: number;
+          key?: string;
+          window_start?: string;
+        };
+        Relationships: [];
+      };
       inspirations: {
         Row: {
           category: string;
@@ -72,6 +90,7 @@ export type Database = {
           email: string;
           full_name: string;
           id: string;
+          role: string;
           updated_at: string;
         };
         Insert: {
@@ -79,6 +98,7 @@ export type Database = {
           email: string;
           full_name: string;
           id: string;
+          role?: string;
           updated_at?: string;
         };
         Update: {
@@ -86,6 +106,7 @@ export type Database = {
           email?: string;
           full_name?: string;
           id?: string;
+          role?: string;
           updated_at?: string;
         };
         Relationships: [];
@@ -95,7 +116,12 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      hit_rate_limit: {
+        Args: { p_key: string; p_limit: number; p_window_seconds: number };
+        Returns: boolean;
+      };
+      is_admin: { Args: never; Returns: boolean };
+      reset_rate_limit: { Args: { p_key: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

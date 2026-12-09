@@ -19,7 +19,7 @@ Colocate by feature, separate by layer. Route folders own UI. Business logic, da
 - `hooks/` — custom React hooks
 - `stores/` — Zustand only. Do not create this folder or install Zustand until client global state cannot live in Server Components or URL search params. Never Redux.
 - `constants/` — enums, route paths, flags
-- `middleware.ts` — Next.js middleware
+- `proxy.ts` — Next.js proxy (formerly middleware): session refresh + auth gating for /dashboard and /login
 - `supabase/migrations/` — append-only SQL (never edit applied/merged files)
 
 ## Dependency flow (one direction)
