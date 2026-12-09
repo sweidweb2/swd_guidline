@@ -61,7 +61,7 @@ function PricingsHeading({
 function PricingGuideCta() {
   return (
     <Link
-      href={publicPath("pricing")}
+      href={ROUTES.pricingGuide}
       className="group mb-8 flex flex-col gap-4 rounded-xl border border-primary/30 bg-[linear-gradient(120deg,color-mix(in_oklab,var(--primary)_14%,var(--card)),var(--card))] p-5 transition-[border-color,box-shadow] duration-300 hover:border-primary/60 hover:shadow-[0_16px_32px_-24px_rgba(18,18,18,0.35)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:flex-row sm:items-center sm:justify-between sm:p-6"
     >
       <span className="flex items-start gap-4">

@@ -16,7 +16,7 @@ import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 const PRICING_ACCENT = "#3FA876";
 
 export const metadata = buildMarketingMetadata({
-  path: ROUTES.pricing,
+  path: ROUTES.pricingGuide,
   title: "Pricing",
   description:
     "Step 3 of the project lifecycle: price the work with clear packages and assumptions.",
