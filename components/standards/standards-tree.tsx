@@ -35,7 +35,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { platformLabel, STANDARD_LIMITS } from "@/constants/standards";
+import {
+  platformBadgeClass,
+  platformLabel,
+  STANDARD_LIMITS,
+} from "@/constants/standards";
 import { buildTree, descendantIds } from "@/lib/standards/tree";
 import { cn } from "@/lib/utils";
 import type { Standard, StandardNode } from "@/types/standard";
@@ -152,7 +156,12 @@ export function StandardsTree({
             >
               <Cell label="Platform">
                 {node.platform ? (
-                  <span className="inline-flex max-w-full rounded-md bg-muted px-2 py-0.5 text-xs font-medium break-words text-foreground">
+                  <span
+                    className={cn(
+                      "inline-flex max-w-full rounded-full px-2.5 py-0.5 text-xs font-medium break-words ring-1 ring-inset",
+                      platformBadgeClass(node.platform),
+                    )}
+                  >
                     {platformLabel(node.platform)}
                   </span>
                 ) : null}
