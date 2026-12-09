@@ -59,7 +59,7 @@ export function DeleteUserDialog({
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
           <AlertDialogAction
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            disabled={pending}
+            loading={pending}
             onClick={(event) => {
               event.preventDefault();
               handleDelete();

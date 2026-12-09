@@ -340,7 +340,7 @@ export function StandardFormDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" loading={pending}>
               {pending ? "Saving…" : editing ? "Save standard" : "Add standard"}
             </Button>
           </DialogFooter>

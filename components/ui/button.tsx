@@ -2,6 +2,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -47,21 +48,49 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  loading = false,
+  disabled,
+  children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
+    /**
+     * Shows a spinner, disables the button and marks it busy (e.g. while a
+     * form submits). For icon buttons the spinner replaces the icon.
+     */
+    loading?: boolean;
   }) {
   const Comp = asChild ? Slot.Root : "button";
+  const isIcon = typeof size === "string" && size.startsWith("icon");
 
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      data-loading={loading || undefined}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
+      className={cn(
+        buttonVariants({ variant, size }),
+        // Busy, not unavailable: stay near full strength.
+        loading && "disabled:cursor-wait disabled:opacity-85",
+        className,
+      )}
       {...props}
-    />
+    >
+      {asChild ? (
+        children
+      ) : loading && isIcon ? (
+        <Spinner />
+      ) : (
+        <>
+          {loading ? <Spinner /> : null}
+          {children}
+        </>
+      )}
+    </Comp>
   );
 }
 

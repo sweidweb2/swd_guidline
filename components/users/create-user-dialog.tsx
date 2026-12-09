@@ -125,7 +125,7 @@ export function CreateUserDialog() {
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" loading={pending}>
               {pending ? "Creating…" : "Create user"}
             </Button>
           </DialogFooter>

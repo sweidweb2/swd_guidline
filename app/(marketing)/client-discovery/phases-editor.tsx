@@ -198,6 +198,8 @@ type PhaseItemProps = {
 function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
   const isDraft = !phase;
   const [pending, startTransition] = useTransition();
+  // Separate flag so the spinner shows on Delete, not on Save.
+  const [deleting, setDeleting] = useState(false);
   const {
     register,
     control,
@@ -245,10 +247,12 @@ function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
       onDone();
       return;
     }
+    setDeleting(true);
     startTransition(async () => {
       const result = await deletePhase({ id: phase.id });
       if (result.status === "success") toast.success("Phase deleted");
       else toast.error(result.message);
+      setDeleting(false);
     });
   }
 
@@ -381,12 +385,14 @@ function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
               <DeletePhaseButton
                 name={phase.name}
                 disabled={pending}
+                loading={deleting}
                 onConfirm={onDelete}
               />
             )}
             <Button
               type="submit"
-              disabled={pending || (!isDraft && !isDirty)}
+              loading={pending && !deleting}
+              disabled={deleting || (!isDraft && !isDirty)}
               className="min-h-11 w-full sm:min-h-9 sm:w-auto sm:px-5"
             >
               {pending ? "Saving…" : isDraft ? "Add phase" : "Save phase"}
@@ -401,10 +407,12 @@ function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
 function DeletePhaseButton({
   name,
   disabled,
+  loading = false,
   onConfirm,
 }: {
   name: string;
   disabled: boolean;
+  loading?: boolean;
   onConfirm: () => void;
 }) {
   return (
@@ -414,10 +422,11 @@ function DeletePhaseButton({
           type="button"
           variant="destructive"
           disabled={disabled}
+          loading={loading}
           className="min-h-11 w-full sm:min-h-9 sm:w-auto"
         >
-          <Trash2Icon />
-          Delete
+          {loading ? null : <Trash2Icon />}
+          {loading ? "Deleting…" : "Delete"}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>

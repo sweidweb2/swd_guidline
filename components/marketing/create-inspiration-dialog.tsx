@@ -222,7 +222,7 @@ export function CreateInspirationDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" loading={pending}>
               {pending ? "Saving…" : "Save"}
             </Button>
           </DialogFooter>

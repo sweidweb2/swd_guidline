@@ -201,7 +201,8 @@ export function PageDetailsForm({
               ) : null}
               <Button
                 type="submit"
-                disabled={pending || !isDirty}
+                loading={pending}
+                disabled={!isDirty}
                 className="min-h-11 w-full sm:min-h-9 sm:w-auto sm:px-5"
               >
                 {pending ? "Saving…" : "Save"}

@@ -143,7 +143,8 @@ export function CvSectionForm({
         </Button>
         <Button
           type="submit"
-          disabled={pending || overLimit || (Boolean(section) && !isDirty)}
+          loading={pending}
+          disabled={overLimit || (Boolean(section) && !isDirty)}
           className="min-h-11 sm:min-h-8"
         >
           {pending ? "Saving…" : section ? "Save section" : "Add section"}

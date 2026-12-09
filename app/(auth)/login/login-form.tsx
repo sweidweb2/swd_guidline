@@ -62,7 +62,7 @@ export function LoginForm() {
           <p className="text-sm text-destructive">{errors.password.message}</p>
         ) : null}
       </div>
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button type="submit" className="w-full" loading={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </Button>
       <p className="text-center text-sm text-muted-foreground">
