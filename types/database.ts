@@ -386,6 +386,50 @@ export type Database = {
         };
         Relationships: [];
       };
+      web_pricing_standards: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          name: string;
+          note: string | null;
+          parent_id: string | null;
+          platform: string | null;
+          price_range: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name: string;
+          note?: string | null;
+          parent_id?: string | null;
+          platform?: string | null;
+          price_range?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name?: string;
+          note?: string | null;
+          parent_id?: string | null;
+          platform?: string | null;
+          price_range?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "web_pricing_standards_parent_id_fkey";
+            columns: ["parent_id"];
+            isOneToOne: false;
+            referencedRelation: "web_pricing_standards";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;

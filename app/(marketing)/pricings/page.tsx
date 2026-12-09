@@ -1,11 +1,16 @@
 import Link from "next/link";
-import { ArrowRightIcon, LockIcon, ReceiptTextIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  ListTreeIcon,
+  LockIcon,
+  ReceiptTextIcon,
+} from "lucide-react";
 
 import { ModeSwitch } from "@/components/content/mode-switch";
 import { PricingCard } from "@/components/pricings/pricing-card";
 import { PricingsEditGrid } from "@/components/pricings/pricings-edit-grid";
 import { formatAmount } from "@/constants/pricings";
-import { publicPath } from "@/constants/routes";
+import { publicPath, ROUTES } from "@/constants/routes";
 import { getAuthUser } from "@/data/auth";
 import { getPricings } from "@/data/pricings";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
@@ -17,18 +22,37 @@ export const metadata = buildMarketingMetadata({
   description: "Project pricings and how pricing works.",
 });
 
-function PricingsHeading({ pricings }: { pricings?: MyPricing[] }) {
+function PricingsHeading({
+  pricings,
+  showStandards = false,
+}: {
+  pricings?: MyPricing[];
+  /** Signed-in users get a button to the pricing standards page. */
+  showStandards?: boolean;
+}) {
   const total = pricings?.reduce((sum, p) => sum + p.totalAmount, 0) ?? 0;
   return (
-    <header className="mb-6">
-      <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-        Pricings
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-        {pricings && pricings.length > 0
-          ? `${pricings.length} ${pricings.length === 1 ? "project" : "projects"} · ${formatAmount(total)} in total`
-          : "Price quotes for each project."}
-      </p>
+    <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+          Pricings
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+          {pricings && pricings.length > 0
+            ? `${pricings.length} ${pricings.length === 1 ? "project" : "projects"} · ${formatAmount(total)} in total`
+            : "Price quotes for each project."}
+        </p>
+      </div>
+      {showStandards ? (
+        <Link
+          href={ROUTES.standards}
+          className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-9 sm:self-auto"
+        >
+          <ListTreeIcon className="size-4" />
+          Pricing standards
+          <ArrowRightIcon className="size-4" />
+        </Link>
+      ) : null}
     </header>
   );
 }
@@ -118,14 +142,14 @@ async function SignedIn() {
     <ModeSwitch
       edit={
         <div className="mt-6">
-          <PricingsHeading pricings={pricings} />
+          <PricingsHeading pricings={pricings} showStandards />
           <PricingGuideCta />
           <PricingsEditGrid pricings={pricings} />
         </div>
       }
       preview={
         <>
-          <PricingsHeading pricings={pricings} />
+          <PricingsHeading pricings={pricings} showStandards />
           <PricingGuideCta />
           <PricingsGrid pricings={pricings} />
         </>

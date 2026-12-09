@@ -7,6 +7,8 @@ export const ROUTES = {
   clientDiscovery: "/client-discovery",
   scopeDefinition: "/scope-definition",
   pricing: "/pricing",
+  /** Internal (signed-in) page, not in the sitemap. */
+  standards: "/standards",
   dashboard: "/dashboard",
   users: "/dashboard/users",
   backup: "/dashboard/backup",
