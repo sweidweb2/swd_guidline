@@ -26,7 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { PLATFORM_SUGGESTIONS, STANDARD_LIMITS } from "@/constants/standards";
+import { STANDARD_LIMITS, STANDARD_PLATFORMS } from "@/constants/standards";
 import {
   buildTree,
   depthOf,
@@ -42,6 +42,7 @@ import {
 
 /** Radix Select can't use "" as a value. */
 const TOP_LEVEL = "__top__";
+const NO_PLATFORM = "__none__";
 
 function flatten(nodes: StandardNode[]): StandardNode[] {
   return nodes.flatMap((n) => [n, ...flatten(n.children)]);
@@ -69,7 +70,7 @@ export function StandardFormDialog({
   const defaults: StandardFormInput = {
     name: standard?.name ?? "",
     platform: standard?.platform ?? "",
-    priceRange: standard?.priceRange ?? "",
+    hoursRange: standard?.hoursRange ?? "",
     note: standard?.note ?? "",
     parentId: standard ? (standard.parentId ?? "") : (parentId ?? ""),
   };
@@ -208,35 +209,49 @@ export function StandardFormDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor={`${ids}-platform`}>Platform</Label>
-              <Input
-                id={`${ids}-platform`}
-                list={`${ids}-platforms`}
-                autoComplete="off"
-                maxLength={STANDARD_LIMITS.platformMax}
-                placeholder="e.g. WordPress"
-                aria-invalid={Boolean(errors.platform)}
-                disabled={pending}
-                {...register("platform")}
+              <Controller
+                control={control}
+                name="platform"
+                render={({ field }) => (
+                  <Select
+                    value={field.value || NO_PLATFORM}
+                    onValueChange={(v) =>
+                      field.onChange(v === NO_PLATFORM ? "" : v)
+                    }
+                    disabled={pending}
+                  >
+                    <SelectTrigger
+                      id={`${ids}-platform`}
+                      className="w-full"
+                      aria-invalid={Boolean(errors.platform)}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_PLATFORM}>Not set</SelectItem>
+                      {STANDARD_PLATFORMS.map((p) => (
+                        <SelectItem key={p.value} value={p.value}>
+                          {p.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               />
-              <datalist id={`${ids}-platforms`}>
-                {PLATFORM_SUGGESTIONS.map((p) => (
-                  <option key={p} value={p} />
-                ))}
-              </datalist>
               {error(errors.platform?.message)}
             </div>
             <div className="grid gap-2">
-              <Label htmlFor={`${ids}-range`}>Price range</Label>
+              <Label htmlFor={`${ids}-hours`}>Hours range</Label>
               <Input
-                id={`${ids}-range`}
+                id={`${ids}-hours`}
                 autoComplete="off"
-                maxLength={STANDARD_LIMITS.priceRangeMax}
-                placeholder="e.g. $500 – $1,500"
-                aria-invalid={Boolean(errors.priceRange)}
+                maxLength={STANDARD_LIMITS.hoursRangeMax}
+                placeholder="e.g. 20 – 40 hours"
+                aria-invalid={Boolean(errors.hoursRange)}
                 disabled={pending}
-                {...register("priceRange")}
+                {...register("hoursRange")}
               />
-              {error(errors.priceRange?.message)}
+              {error(errors.hoursRange?.message)}
             </div>
           </div>
 

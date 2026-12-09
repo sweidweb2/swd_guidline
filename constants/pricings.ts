@@ -3,6 +3,7 @@ export const PRICING_LIMITS = {
   projectNameMin: 2,
   projectNameMax: 120,
   amountMax: 10_000_000,
+  hourPriceMax: 10_000,
   /** Most pricings one user can have. */
   maxPricings: 200,
 } as const;

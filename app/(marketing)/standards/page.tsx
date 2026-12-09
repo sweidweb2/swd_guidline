@@ -22,7 +22,7 @@ function StandardsHeading({ count }: { count?: number }) {
       </h1>
       <p className="mt-2 text-sm text-muted-foreground sm:text-base">
         {count
-          ? `${count} ${count === 1 ? "standard" : "standards"} — typical prices by project type and platform.`
+          ? `${count} ${count === 1 ? "standard" : "standards"} — typical hours by project type and platform.`
           : "Typical prices by project type and platform."}
       </p>
     </header>

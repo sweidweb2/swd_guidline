@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { STANDARD_LIMITS } from "@/constants/standards";
+import {
+  STANDARD_LIMITS,
+  STANDARD_PLATFORM_VALUES,
+} from "@/constants/standards";
 
 /** Optional text: trimmed, "" or null → null. */
 const optionalText = (max: number, label: string) =>
@@ -24,8 +27,19 @@ export const standardFormSchema = z.object({
       STANDARD_LIMITS.nameMax,
       `Name must be at most ${STANDARD_LIMITS.nameMax} characters`,
     ),
-  platform: optionalText(STANDARD_LIMITS.platformMax, "Platform"),
-  priceRange: optionalText(STANDARD_LIMITS.priceRangeMax, "Price range"),
+  /** "" in the form's select = no platform. */
+  platform: z
+    .string()
+    .nullish()
+    .transform((v) => v || null)
+    .pipe(
+      z
+        .enum(STANDARD_PLATFORM_VALUES, {
+          error: "Choose a platform from the list",
+        })
+        .nullable(),
+    ),
+  hoursRange: optionalText(STANDARD_LIMITS.hoursRangeMax, "Hours range"),
   note: optionalText(STANDARD_LIMITS.noteMax, "Note"),
   /** "" in the form's select = no parent (top level). */
   parentId: z

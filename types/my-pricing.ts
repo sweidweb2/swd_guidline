@@ -3,5 +3,7 @@ export type MyPricing = {
   projectName: string;
   /** In PRICING_CURRENCY, 2 decimals. */
   totalAmount: number;
+  /** Optional hourly rate, same currency. */
+  hourPrice: number | null;
   updatedAt: string;
 };

@@ -62,6 +62,7 @@ export async function createPricing(
     .insert({
       project_name: parsed.data.projectName,
       total_amount: parsed.data.totalAmount,
+      hour_price: parsed.data.hourPrice,
     })
     .select("id")
     .single();
@@ -90,6 +91,7 @@ export async function updatePricing(
     .update({
       project_name: parsed.data.projectName,
       total_amount: parsed.data.totalAmount,
+      hour_price: parsed.data.hourPrice,
     })
     .eq("id", parsedId.data)
     .select("id")

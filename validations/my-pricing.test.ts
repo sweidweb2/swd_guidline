@@ -13,6 +13,7 @@ describe("pricingFormSchema", () => {
     ).toEqual({
       projectName: "Sweid Web",
       totalAmount: 2499.9,
+      hourPrice: null,
     });
     expect(
       pricingFormSchema.parse({ projectName: "Ab", totalAmount: 0 })
@@ -52,5 +53,23 @@ describe("pricingFormSchema", () => {
 describe("formatAmount", () => {
   it("formats USD with 2 decimals", () => {
     expect(formatAmount(2499.9)).toBe("$2,499.90");
+  });
+});
+
+describe("hourPrice", () => {
+  it("is optional and parsed like the total", () => {
+    const parse = (hourPrice: unknown) =>
+      pricingFormSchema.safeParse({
+        projectName: "Ab",
+        totalAmount: "100",
+        hourPrice,
+      });
+    expect(parse("").data?.hourPrice).toBeNull();
+    expect(parse(undefined).data?.hourPrice).toBeNull();
+    expect(parse("$25.50").data?.hourPrice).toBe(25.5);
+    expect(parse(30).data?.hourPrice).toBe(30);
+    for (const bad of ["-1", "1.234", "abc", "10000.01"]) {
+      expect(parse(bad).success).toBe(false);
+    }
   });
 });

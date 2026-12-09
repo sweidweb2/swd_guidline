@@ -35,7 +35,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { STANDARD_LIMITS } from "@/constants/standards";
+import { platformLabel, STANDARD_LIMITS } from "@/constants/standards";
 import { buildTree, descendantIds } from "@/lib/standards/tree";
 import { cn } from "@/lib/utils";
 import type { Standard, StandardNode } from "@/types/standard";
@@ -153,14 +153,14 @@ export function StandardsTree({
               <Cell label="Platform">
                 {node.platform ? (
                   <span className="inline-flex max-w-full rounded-md bg-muted px-2 py-0.5 text-xs font-medium break-words text-foreground">
-                    {node.platform}
+                    {platformLabel(node.platform)}
                   </span>
                 ) : null}
               </Cell>
-              <Cell label="Price range">
-                {node.priceRange ? (
+              <Cell label="Hours">
+                {node.hoursRange ? (
                   <span className="font-medium break-words text-foreground tabular-nums">
-                    {node.priceRange}
+                    {node.hoursRange}
                   </span>
                 ) : null}
               </Cell>
@@ -271,7 +271,7 @@ export function StandardsTree({
           >
             <span className="pl-[2.125rem]">Name</span>
             <span>Platform</span>
-            <span>Price range</span>
+            <span>Hours</span>
             <span>Note</span>
             <span />
           </div>

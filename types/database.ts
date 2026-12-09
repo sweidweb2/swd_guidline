@@ -233,6 +233,7 @@ export type Database = {
       pricings: {
         Row: {
           created_at: string;
+          hour_price: number | null;
           id: string;
           project_name: string;
           total_amount: number;
@@ -241,6 +242,7 @@ export type Database = {
         };
         Insert: {
           created_at?: string;
+          hour_price?: number | null;
           id?: string;
           project_name: string;
           total_amount: number;
@@ -249,6 +251,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          hour_price?: number | null;
           id?: string;
           project_name?: string;
           total_amount?: number;
@@ -395,7 +398,7 @@ export type Database = {
           note: string | null;
           parent_id: string | null;
           platform: string | null;
-          price_range: string | null;
+          hours_range: string | null;
           updated_at: string;
         };
         Insert: {
@@ -406,7 +409,7 @@ export type Database = {
           note?: string | null;
           parent_id?: string | null;
           platform?: string | null;
-          price_range?: string | null;
+          hours_range?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -417,7 +420,7 @@ export type Database = {
           note?: string | null;
           parent_id?: string | null;
           platform?: string | null;
-          price_range?: string | null;
+          hours_range?: string | null;
           updated_at?: string;
         };
         Relationships: [

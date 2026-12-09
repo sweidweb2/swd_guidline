@@ -5,7 +5,7 @@ import { standardFormSchema } from "@/validations/standard";
 const base = {
   name: "Landing page",
   platform: "",
-  priceRange: "",
+  hoursRange: "",
   note: "",
   parentId: "",
 };
@@ -15,7 +15,7 @@ describe("standardFormSchema", () => {
     expect(standardFormSchema.parse(base)).toEqual({
       name: "Landing page",
       platform: null,
-      priceRange: null,
+      hoursRange: null,
       note: null,
       parentId: null,
     });
@@ -24,19 +24,19 @@ describe("standardFormSchema", () => {
   it("keeps text fields and a valid parent", () => {
     const out = standardFormSchema.parse({
       ...base,
-      platform: " WordPress ",
-      priceRange: "$500 – $1,500",
+      platform: "web",
+      hoursRange: "20 – 40 hours",
       parentId: "0b8c3f5e-1d2a-4b3c-9d8e-7f6a5b4c3d2e",
     });
-    expect(out.platform).toBe("WordPress");
-    expect(out.priceRange).toBe("$500 – $1,500");
+    expect(out.platform).toBe("web");
+    expect(out.hoursRange).toBe("20 – 40 hours");
     expect(standardFormSchema.parse(out)).toEqual(out);
   });
 
   it.each([
     ["name", "A"],
-    ["platform", "x".repeat(61)],
-    ["priceRange", "x".repeat(81)],
+    ["platform", "WordPress"],
+    ["hoursRange", "x".repeat(81)],
     ["note", "x".repeat(1001)],
     ["parentId", "not-a-uuid"],
   ])("rejects bad %s", (field, value) => {
