@@ -36,6 +36,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  formatHours,
   platformBadgeClass,
   platformLabel,
   STANDARD_LIMITS,
@@ -167,9 +168,9 @@ export function StandardsTree({
                 ) : null}
               </Cell>
               <Cell label="Hours">
-                {node.hoursRange ? (
+                {formatHours(node) ? (
                   <span className="font-medium break-words text-foreground tabular-nums">
-                    {node.hoursRange}
+                    {formatHours(node)}
                   </span>
                 ) : null}
               </Cell>

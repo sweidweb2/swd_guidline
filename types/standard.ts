@@ -4,8 +4,11 @@ export type Standard = {
   name: string;
   /** One of STANDARD_PLATFORMS (key), or null. */
   platform: string | null;
-  /** Estimated effort, free text (e.g. "20 – 40 hours"). */
-  hoursRange: string | null;
+  /** Single estimate in hours (null when a range or nothing is set). */
+  hours: number | null;
+  /** Range estimate: both set, min < max, or both null. */
+  minHours: number | null;
+  maxHours: number | null;
   note: string | null;
 };
 

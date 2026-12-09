@@ -43,7 +43,9 @@ function toColumns(values: ReturnType<typeof standardFormSchema.parse>) {
   return {
     name: values.name,
     platform: values.platform,
-    hours_range: values.hoursRange,
+    hours: values.hours,
+    min_hours: values.minHours,
+    max_hours: values.maxHours,
     note: values.note,
     parent_id: values.parentId,
   };
