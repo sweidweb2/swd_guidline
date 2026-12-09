@@ -1,0 +1,77 @@
+import type { ReactNode } from "react";
+
+import { formatAmount } from "@/constants/pricings";
+import type { MyPricing } from "@/types/my-pricing";
+
+const updatedFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** Small quote sheet drawn in the card's image area. */
+function QuoteSheet({ pricing }: { pricing: MyPricing }) {
+  return (
+    <div
+      aria-hidden
+      className="absolute inset-0 flex items-start justify-center overflow-hidden bg-[linear-gradient(160deg,color-mix(in_oklab,var(--primary)_14%,var(--muted)),var(--muted))] pt-[8%]"
+    >
+      <div className="w-[70%] rounded-t-[4px] bg-white px-[7%] pt-[7%] pb-[10%] text-[#1a1a1a] shadow-[0_2px_6px_rgba(0,0,0,0.08),0_24px_48px_-16px_rgba(0,0,0,0.35)] transition-transform duration-500 ease-out group-hover:-translate-y-1 [mask-image:linear-gradient(to_bottom,black_88%,transparent)]">
+        <div className="flex items-center justify-between">
+          <span className="text-[0.55rem] font-semibold tracking-[0.2em] text-[#0f9f62]">
+            QUOTE
+          </span>
+          <span className="h-1.5 w-8 rounded-full bg-[#e5e7eb]" />
+        </div>
+        <p className="mt-2 line-clamp-1 text-[0.7rem] font-semibold">
+          {pricing.projectName}
+        </p>
+        <div className="mt-2.5 grid gap-1.5">
+          <span className="h-1.5 w-full rounded-full bg-[#eef0f3]" />
+          <span className="h-1.5 w-5/6 rounded-full bg-[#eef0f3]" />
+          <span className="h-1.5 w-2/3 rounded-full bg-[#eef0f3]" />
+        </div>
+        <div className="mt-3 flex items-baseline justify-between border-t border-dashed border-[#d1d5db] pt-2">
+          <span className="text-[0.55rem] font-medium tracking-wide text-[#6b7280] uppercase">
+            Total
+          </span>
+          <span className="truncate pl-2 text-[0.8rem] font-bold tabular-nums">
+            {formatAmount(pricing.totalAmount)}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Pricing card: a quote illustration, the project and its total. */
+export function PricingCard({
+  pricing,
+  actions,
+}: {
+  pricing: MyPricing;
+  actions?: ReactNode;
+}) {
+  return (
+    <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 p-2.5 pb-4 transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_16px_32px_-20px_rgba(18,18,18,0.3)] dark:border-white/[0.08] dark:bg-[#1a1a1a]">
+      <div className="relative aspect-[16/11] overflow-hidden rounded-lg">
+        <QuoteSheet pricing={pricing} />
+        {actions ? (
+          <div className="absolute top-2 right-2 z-10">{actions}</div>
+        ) : null}
+      </div>
+      <div className="flex flex-1 flex-col px-2.5 pt-4">
+        <h2 className="line-clamp-2 font-heading text-lg leading-snug font-semibold break-words text-foreground">
+          {pricing.projectName}
+        </h2>
+        <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+          {formatAmount(pricing.totalAmount)}
+        </p>
+        <p className="mt-auto pt-4 text-xs text-muted-foreground">
+          Updated {updatedFormat.format(new Date(pricing.updatedAt))}
+        </p>
+      </div>
+    </article>
+  );
+}
