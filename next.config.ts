@@ -24,6 +24,12 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: supabaseImagePatterns(),
   },
+  // The pricing guide moved so it isn't confused with /pricings.
+  async redirects() {
+    return [
+      { source: "/pricing", destination: "/pricing-guide", permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

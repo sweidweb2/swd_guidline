@@ -6,7 +6,8 @@ export const ROUTES = {
   register: "/register",
   clientDiscovery: "/client-discovery",
   scopeDefinition: "/scope-definition",
-  pricing: "/pricing",
+  /** Pricing guide (was /pricing — redirected in next.config.ts). */
+  pricingGuide: "/pricing-guide",
   /** Internal (signed-in) page, not in the sitemap. */
   standards: "/standards",
   dashboard: "/dashboard",

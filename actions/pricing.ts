@@ -66,6 +66,6 @@ export async function updatePricing(
     };
   }
 
-  revalidatePath(ROUTES.pricing);
+  revalidatePath(ROUTES.pricingGuide);
   return { status: "success", description: body };
 }

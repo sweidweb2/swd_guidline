@@ -8,7 +8,7 @@ export const PUBLIC_PAGE_SLUGS = [
   "cv",
   "client-discovery",
   "scope-definition",
-  "pricing",
+  "pricing-guide",
   "pricings",
 ] as const;
 
