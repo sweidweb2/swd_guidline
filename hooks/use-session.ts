@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import type { SessionInfo } from "@/app/api/session/route";
+import type { SessionInfo } from "@/types/session";
 
 let sessionPromise: Promise<SessionInfo> | null = null;
 

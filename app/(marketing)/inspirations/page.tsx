@@ -27,7 +27,6 @@ export default async function InspirationsPage() {
         items={items}
         categories={categories}
         actions={
-          // Portal accounts are invite-only, so signed-in users are admins.
           <AdminOnly>
             <CreateInspirationDialog categories={categories} />
           </AdminOnly>
