@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2Icon } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
@@ -41,6 +41,8 @@ import {
 export function DocForm({ doc }: { doc: ScopeDefinitionDoc }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  // Separate flag so the spinner shows on Delete, not on Save.
+  const [deleting, setDeleting] = useState(false);
   const {
     register,
     control,
@@ -78,10 +80,12 @@ export function DocForm({ doc }: { doc: ScopeDefinitionDoc }) {
   }
 
   function onDelete() {
+    setDeleting(true);
     startTransition(async () => {
       const result = await deleteScopeDefinitionDoc({ id: doc.id });
       if (result.status !== "success") {
         toast.error(result.message);
+        setDeleting(false);
         return;
       }
       toast.success("Document deleted");
@@ -102,7 +106,7 @@ export function DocForm({ doc }: { doc: ScopeDefinitionDoc }) {
     >
       <BarSaveButton
         formId="doc-form"
-        pending={pending}
+        pending={pending && !deleting}
         dirty={isDirty}
         label="Save document"
       />
@@ -204,6 +208,7 @@ export function DocForm({ doc }: { doc: ScopeDefinitionDoc }) {
         <DeleteDocButton
           name={doc.name}
           disabled={pending}
+          loading={deleting}
           onConfirm={onDelete}
         />
       </div>
@@ -271,10 +276,12 @@ function Field({
 function DeleteDocButton({
   name,
   disabled,
+  loading = false,
   onConfirm,
 }: {
   name: string;
   disabled: boolean;
+  loading?: boolean;
   onConfirm: () => void;
 }) {
   return (
@@ -284,10 +291,11 @@ function DeleteDocButton({
           type="button"
           variant="destructive"
           disabled={disabled}
+          loading={loading}
           className="min-h-11 w-full sm:min-h-9 sm:w-auto"
         >
-          <Trash2Icon />
-          Delete document
+          {loading ? null : <Trash2Icon />}
+          {loading ? "Deleting…" : "Delete document"}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>

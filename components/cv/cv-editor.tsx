@@ -154,7 +154,7 @@ export function CvEditor({ cv }: { cv: Cv }) {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              disabled={pending}
+              loading={pending}
               onClick={(event) => {
                 event.preventDefault();
                 onDeleteCv();
@@ -184,8 +184,10 @@ function SectionItem({
   const [confirm, setConfirm] = useState(false);
   const [pending, startTransition] = useTransition();
   const [moving, startMove] = useTransition();
+  const [direction, setDirection] = useState<"up" | "down">("up");
 
   function move(position: number) {
+    setDirection(position < section.order ? "up" : "down");
     startMove(async () => {
       const result = await moveCvSection(section.id, position);
       if (result.status !== "success") {
@@ -224,6 +226,7 @@ function SectionItem({
               variant="ghost"
               size="icon"
               onClick={() => move(section.order - 1)}
+              loading={moving && direction === "up"}
               disabled={moving || section.order <= 1}
               aria-label={`Move ${section.name} up`}
               title="Move up"
@@ -235,6 +238,7 @@ function SectionItem({
               variant="ghost"
               size="icon"
               onClick={() => move(section.order + 1)}
+              loading={moving && direction === "down"}
               disabled={moving || section.order >= total}
               aria-label={`Move ${section.name} down`}
               title="Move down"
@@ -293,7 +297,7 @@ function SectionItem({
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              disabled={pending}
+              loading={pending}
               onClick={(event) => {
                 event.preventDefault();
                 onDelete();

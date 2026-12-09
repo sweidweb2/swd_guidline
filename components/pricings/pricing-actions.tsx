@@ -98,7 +98,7 @@ export function PricingActions({ pricing }: { pricing: MyPricing }) {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              disabled={pending}
+              loading={pending}
               onClick={(event) => {
                 event.preventDefault();
                 onDelete();

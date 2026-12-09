@@ -4,6 +4,7 @@ import * as React from "react";
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 
 import { buttonVariants } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
 function AlertDialog({
@@ -123,14 +124,29 @@ function AlertDialogDescription({
 
 function AlertDialogAction({
   className,
+  loading = false,
+  disabled,
+  children,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Action>) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.Action> & {
+  /** Shows a spinner, disables the button and marks it busy. */
+  loading?: boolean;
+}) {
   return (
     <AlertDialogPrimitive.Action
       data-slot="alert-dialog-action"
-      className={cn(buttonVariants(), className)}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
+      className={cn(
+        buttonVariants(),
+        loading && "disabled:cursor-wait disabled:opacity-85",
+        className,
+      )}
       {...props}
-    />
+    >
+      {loading ? <Spinner /> : null}
+      {children}
+    </AlertDialogPrimitive.Action>
   );
 }
 

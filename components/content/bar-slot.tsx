@@ -41,10 +41,11 @@ export function BarSaveButton({
       <Button
         type="submit"
         form={formId}
-        disabled={pending || !dirty}
+        loading={pending}
+        disabled={!dirty}
         className={cn("min-h-11 px-4 sm:min-h-9 sm:px-5")}
       >
-        <SaveIcon />
+        {pending ? null : <SaveIcon />}
         {pending ? "Saving…" : label}
       </Button>
     </BarPortal>
