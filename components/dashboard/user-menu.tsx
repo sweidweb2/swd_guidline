@@ -1,7 +1,7 @@
 "use client";
 
+import { useTransition, type ComponentType } from "react";
 import Link from "next/link";
-import type { ComponentType } from "react";
 import {
   CircleIcon,
   ContrastIcon,
@@ -15,6 +15,7 @@ import { logout } from "@/actions/auth";
 import { usePortalTheme } from "@/components/dashboard/portal-theme-provider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,6 +46,7 @@ const THEME_ICONS: Record<
 export function UserMenu({ user }: { user: PortalUser }) {
   const { theme, setTheme, mounted } = usePortalTheme();
   const initials = getInitials(user.fullName || user.email);
+  const [signingOut, startSignOut] = useTransition();
 
   return (
     <DropdownMenu>
@@ -96,12 +98,18 @@ export function UserMenu({ user }: { user: PortalUser }) {
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
-          onSelect={() => {
-            void logout();
+          disabled={signingOut}
+          aria-busy={signingOut || undefined}
+          onSelect={(event) => {
+            // Keep the menu open so the spinner shows until the redirect.
+            event.preventDefault();
+            startSignOut(async () => {
+              await logout();
+            });
           }}
         >
-          <LogOutIcon />
-          Logout
+          {signingOut ? <Spinner /> : <LogOutIcon />}
+          {signingOut ? "Signing out…" : "Logout"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
