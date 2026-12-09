@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { BackLink } from "@/components/content/back-link";
 import { ModeSwitch } from "@/components/content/mode-switch";
 import { ROUTES, scopeDefinitionDocPath } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
+import { getCurrentPortalUser } from "@/data/auth";
 import { getScopeDefinitionDoc } from "@/data/scope-definition";
 import { sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
@@ -36,11 +36,13 @@ export default async function ScopeDefinitionDocPage(
   props: PageProps<"/scope-definition/[docId]">,
 ) {
   const { docId } = await props.params;
-  const [user, doc] = await Promise.all([getAuthUser(), loadDoc(docId)]);
+  const [user, doc] = await Promise.all([
+    getCurrentPortalUser(),
+    loadDoc(docId),
+  ]);
   if (!doc) notFound();
 
-  // Portal accounts are invite-only — treat signed-in users as admins.
-  const isAdmin = Boolean(user);
+  const isAdmin = Boolean(user?.isAdmin);
 
   const view = (
     <DocView

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, useTransition } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   ChevronRightIcon,
   ChevronsDownUpIcon,
@@ -13,7 +13,6 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
-import { toast } from "sonner";
 
 import { deleteStandard } from "@/actions/standards";
 import { BarPortal } from "@/components/content/bar-slot";
@@ -47,6 +46,7 @@ import {
   platformLabel,
   STANDARD_LIMITS,
 } from "@/constants/standards";
+import { useActionToast } from "@/hooks/use-action-toast";
 import { buildTree, descendantIds } from "@/lib/standards/tree";
 import { cn } from "@/lib/utils";
 import type { Standard, StandardNode } from "@/types/standard";
@@ -425,22 +425,18 @@ function DeleteDialog({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
 
   function onDelete() {
-    startTransition(async () => {
-      const result = await deleteStandard(standard.id);
-      if (result.status !== "success") {
-        toast.error(result.message);
-        return;
-      }
-      toast.success(
+    run(() => deleteStandard(standard.id), {
+      success:
         nested > 0
           ? `Deleted with ${nested} nested standards`
           : "Standard deleted",
-      );
-      onClose();
-      router.refresh();
+      onSuccess: () => {
+        onClose();
+        router.refresh();
+      },
     });
   }
 

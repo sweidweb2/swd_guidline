@@ -31,6 +31,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { CV_SECTION_LIMITS } from "@/constants/cv";
 import { publicPath } from "@/constants/routes";
+import { useActionToast } from "@/hooks/use-action-toast";
 import type { Cv, CvSection } from "@/types/cv";
 
 type Editing = { kind: "new" } | { kind: "section"; id: string } | null;
@@ -41,19 +42,16 @@ export function CvEditor({ cv }: { cv: Cv }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editing, setEditing] = useState<Editing>(null);
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
   const full = cv.sections.length >= CV_SECTION_LIMITS.maxSections;
 
   function onDeleteCv() {
-    startTransition(async () => {
-      const result = await deleteCv(cv.id);
-      if (result.status !== "success") {
-        toast.error(result.message);
-        return;
-      }
-      toast.success("CV deleted");
-      setDeleteOpen(false);
-      router.push(publicPath("cv"));
+    run(() => deleteCv(cv.id), {
+      success: "CV deleted",
+      onSuccess: () => {
+        setDeleteOpen(false);
+        router.push(publicPath("cv"));
+      },
     });
   }
 
@@ -182,7 +180,7 @@ function SectionItem({
 }) {
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
   const [moving, startMove] = useTransition();
   const [direction, setDirection] = useState<"up" | "down">("up");
 
@@ -199,15 +197,12 @@ function SectionItem({
   }
 
   function onDelete() {
-    startTransition(async () => {
-      const result = await deleteCvSection(section.id);
-      if (result.status !== "success") {
-        toast.error(result.message);
-        return;
-      }
-      toast.success("Section deleted");
-      setConfirm(false);
-      router.refresh();
+    run(() => deleteCvSection(section.id), {
+      success: "Section deleted",
+      onSuccess: () => {
+        setConfirm(false);
+        router.refresh();
+      },
     });
   }
 

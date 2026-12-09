@@ -1,17 +1,18 @@
 "use client";
 
-import { useId, useTransition } from "react";
+import { useId } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "nextjs-toploader/app";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { toast } from "sonner";
 
 import { createCvSection, updateCvSection } from "@/actions/cv";
+import { FieldError } from "@/components/forms/field-error";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CV_SECTION_LIMITS } from "@/constants/cv";
+import { useActionToast } from "@/hooks/use-action-toast";
 import { cn } from "@/lib/utils";
 import type { CvSection } from "@/types/cv";
 import {
@@ -33,7 +34,7 @@ export function CvSectionForm({
 }) {
   const ids = useId();
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
   const {
     register,
     control,
@@ -52,18 +53,19 @@ export function CvSectionForm({
   const nearLimit = bodyLength > CV_SECTION_LIMITS.bodyMax * 0.9;
 
   function onSubmit(values: CvSectionFormValues) {
-    startTransition(async () => {
-      const result = section
-        ? await updateCvSection(section.id, values)
-        : await createCvSection(cvId, values);
-      if (result.status !== "success") {
-        toast.error(result.message);
-        return;
-      }
-      toast.success(section ? "Section saved" : "Section added");
-      onDone();
-      router.refresh();
-    });
+    run(
+      () =>
+        section
+          ? updateCvSection(section.id, values)
+          : createCvSection(cvId, values),
+      {
+        success: section ? "Section saved" : "Section added",
+        onSuccess: () => {
+          onDone();
+          router.refresh();
+        },
+      },
+    );
   }
 
   return (
@@ -90,9 +92,7 @@ export function CvSectionForm({
           disabled={pending}
           {...register("name")}
         />
-        {errors.name ? (
-          <p className="text-sm text-destructive">{errors.name.message}</p>
-        ) : null}
+        <FieldError message={errors.name?.message} />
       </div>
 
       <div className="grid gap-2">
@@ -126,9 +126,7 @@ export function CvSectionForm({
             />
           )}
         />
-        {errors.body ? (
-          <p className="text-sm text-destructive">{errors.body.message}</p>
-        ) : null}
+        <FieldError message={errors.body?.message} />
       </div>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { nanoid } from "nanoid";
@@ -12,6 +12,7 @@ import {
   deletePhase,
   updatePhase,
 } from "@/actions/client-discovery-phases";
+import { FieldError } from "@/components/forms/field-error";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import {
   Accordion,
@@ -34,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PHASE_LIMITS } from "@/constants/client-discovery";
+import { useActionToast } from "@/hooks/use-action-toast";
 import { cn } from "@/lib/utils";
 import type { ClientDiscoveryPhase } from "@/types/client-discovery";
 import {
@@ -197,7 +199,7 @@ type PhaseItemProps = {
  */
 function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
   const isDraft = !phase;
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
   // Separate flag so the spinner shows on Delete, not on Save.
   const [deleting, setDeleting] = useState(false);
   const {
@@ -227,19 +229,19 @@ function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
   const hasErrors = Object.keys(errors).length > 0;
 
   function onSubmit(values: PhaseFormValues) {
-    startTransition(async () => {
-      const result = isDraft
-        ? await createPhase(values)
-        : await updatePhase({ ...values, id: phase.id });
-
-      if (result.status !== "success") {
-        toast.error(result.message);
-        return;
-      }
-      toast.success(isDraft ? "Phase added" : "Phase saved");
-      if (isDraft) onDone();
-      else reset({ ...values, description: result.description });
-    });
+    run(
+      () =>
+        isDraft
+          ? createPhase(values)
+          : updatePhase({ ...values, id: phase.id }),
+      {
+        success: isDraft ? "Phase added" : "Phase saved",
+        onSuccess: (result) => {
+          if (isDraft) onDone();
+          else reset({ ...values, description: result.description });
+        },
+      },
+    );
   }
 
   function onDelete() {
@@ -248,11 +250,10 @@ function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
       return;
     }
     setDeleting(true);
-    startTransition(async () => {
-      const result = await deletePhase({ id: phase.id });
-      if (result.status === "success") toast.success("Phase deleted");
-      else toast.error(result.message);
-      setDeleting(false);
+    run(() => deletePhase({ id: phase.id }), {
+      success: "Phase deleted",
+      onSuccess: () => setDeleting(false),
+      onError: () => setDeleting(false),
     });
   }
 
@@ -334,16 +335,8 @@ function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
           </div>
           {errors.orderNumber || errors.name ? (
             <div className="-mt-3 grid gap-1">
-              {errors.orderNumber ? (
-                <p className="text-sm text-destructive">
-                  {errors.orderNumber.message}
-                </p>
-              ) : null}
-              {errors.name ? (
-                <p className="text-sm text-destructive">
-                  {errors.name.message}
-                </p>
-              ) : null}
+              <FieldError message={errors.orderNumber?.message} />
+              <FieldError message={errors.name?.message} />
             </div>
           ) : null}
 
@@ -363,11 +356,7 @@ function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
                 />
               )}
             />
-            {errors.description ? (
-              <p className="text-sm text-destructive">
-                {errors.description.message}
-              </p>
-            ) : null}
+            <FieldError message={errors.description?.message} />
           </div>
 
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">

@@ -7,7 +7,7 @@ import { OverviewSection } from "@/components/content/overview-section";
 import { PageDetailsForm } from "@/components/content/page-details-form";
 import { StepLabel } from "@/components/content/step-label";
 import { ROUTES } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
+import { getCurrentPortalUser } from "@/data/auth";
 import { getPricing } from "@/data/pricing";
 import { sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
@@ -23,11 +23,13 @@ export const metadata = buildMarketingMetadata({
 });
 
 export default async function PricingPage() {
-  const [user, content] = await Promise.all([getAuthUser(), getPricing()]);
+  const [user, content] = await Promise.all([
+    getCurrentPortalUser(),
+    getPricing(),
+  ]);
   if (!content) notFound();
 
-  // Portal accounts are invite-only — treat signed-in users as admins.
-  const isAdmin = Boolean(user);
+  const isAdmin = Boolean(user?.isAdmin);
   const html = content.body ? sanitizeRichText(content.body) : "";
   const back = {
     href: `${ROUTES.home}#lifecycle-heading`,

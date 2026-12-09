@@ -56,11 +56,10 @@ export function CreateUserDialog() {
         <form
           className="grid gap-4"
           onSubmit={handleSubmit((values) =>
-            run(
-              () => createUser(values),
-              "User created",
-              () => onOpenChange(false),
-            ),
+            run(() => createUser(values), {
+              success: "User created",
+              onSuccess: () => onOpenChange(false),
+            }),
           )}
           noValidate
         >

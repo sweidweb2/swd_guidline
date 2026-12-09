@@ -7,7 +7,8 @@ import type { z } from "zod";
 
 import { PHASE_LIMITS } from "@/constants/client-discovery";
 import { ROUTES } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
+import { getVerifiedAdminUser } from "@/data/auth";
+import { dbErrorMessage } from "@/lib/actions";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -53,7 +54,7 @@ function toResult(
   return match({ data, error })
     .with({ error: P.not(P.nullish) }, ({ error: err }) => ({
       status: "error" as const,
-      message: err.message,
+      message: dbErrorMessage("actions.client-discovery-phases", err),
     }))
     .with({ data: P.nullish }, () => ({
       status: "error" as const,
@@ -69,8 +70,9 @@ function toResult(
 export async function createPhase(
   input: PhaseFormInput,
 ): Promise<PhaseActionResult> {
-  const user = await getAuthUser();
-  if (!user) return { status: "error", message: "You must be signed in" };
+  const user = await getVerifiedAdminUser();
+  if (!user)
+    return { status: "error", message: "You are not allowed to do that" };
 
   const parsed = createPhaseSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -82,7 +84,11 @@ export async function createPhase(
   const { count, error: countError } = await supabase
     .from("client_discovery_phases")
     .select("id", { count: "exact", head: true });
-  if (countError) return { status: "error", message: countError.message };
+  if (countError)
+    return {
+      status: "error",
+      message: dbErrorMessage("actions.client-discovery-phases", countError),
+    };
   if ((count ?? 0) >= PHASE_LIMITS.maxPhases) {
     return {
       status: "error",
@@ -108,8 +114,9 @@ export async function createPhase(
 export async function updatePhase(
   input: UpdatePhaseInput,
 ): Promise<PhaseActionResult> {
-  const user = await getAuthUser();
-  if (!user) return { status: "error", message: "You must be signed in" };
+  const user = await getVerifiedAdminUser();
+  if (!user)
+    return { status: "error", message: "You are not allowed to do that" };
 
   const parsed = updatePhaseSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -136,8 +143,9 @@ export async function updatePhase(
 export async function deletePhase(
   input: DeletePhaseInput,
 ): Promise<PhaseActionResult> {
-  const user = await getAuthUser();
-  if (!user) return { status: "error", message: "You must be signed in" };
+  const user = await getVerifiedAdminUser();
+  if (!user)
+    return { status: "error", message: "You are not allowed to do that" };
 
   const parsed = deletePhaseSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);

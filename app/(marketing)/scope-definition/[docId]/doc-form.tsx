@@ -1,17 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2Icon } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { toast } from "sonner";
 
 import {
   deleteScopeDefinitionDoc,
   updateScopeDefinitionDoc,
 } from "@/actions/scope-definition";
 import { BarSaveButton } from "@/components/content/bar-slot";
+import { FieldError } from "@/components/forms/field-error";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import {
   AlertDialog,
@@ -30,6 +30,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ROUTES } from "@/constants/routes";
 import { DOC_LIMITS } from "@/constants/scope-definition";
+import { useActionToast } from "@/hooks/use-action-toast";
 import type { ScopeDefinitionDoc } from "@/types/scope-definition";
 import {
   docSchema,
@@ -40,7 +41,7 @@ import {
 /** Edit every field of a doc: cover (card) + page content. */
 export function DocForm({ doc }: { doc: ScopeDefinitionDoc }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
   // Separate flag so the spinner shows on Delete, not on Save.
   const [deleting, setDeleting] = useState(false);
   const {
@@ -64,32 +65,23 @@ export function DocForm({ doc }: { doc: ScopeDefinitionDoc }) {
   const coverDescription = useWatch({ control, name: "coverDescription" });
 
   function onSubmit(values: DocFormValues) {
-    startTransition(async () => {
-      const result = await updateScopeDefinitionDoc({ ...values, id: doc.id });
-      if (result.status !== "success") {
-        toast.error(result.message);
-        return;
-      }
-      reset({
-        ...values,
-        description: result.description,
-        body: result.body,
-      });
-      toast.success("Document saved");
+    run(() => updateScopeDefinitionDoc({ ...values, id: doc.id }), {
+      success: "Document saved",
+      onSuccess: (result) =>
+        reset({
+          ...values,
+          description: result.description,
+          body: result.body,
+        }),
     });
   }
 
   function onDelete() {
     setDeleting(true);
-    startTransition(async () => {
-      const result = await deleteScopeDefinitionDoc({ id: doc.id });
-      if (result.status !== "success") {
-        toast.error(result.message);
-        setDeleting(false);
-        return;
-      }
-      toast.success("Document deleted");
-      router.push(ROUTES.scopeDefinition);
+    run(() => deleteScopeDefinitionDoc({ id: doc.id }), {
+      success: "Document deleted",
+      onSuccess: () => router.push(ROUTES.scopeDefinition),
+      onError: () => setDeleting(false),
     });
   }
 
@@ -268,7 +260,7 @@ function Field({
         ) : null}
       </div>
       {children}
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      <FieldError message={error} />
     </div>
   );
 }

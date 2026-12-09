@@ -1,12 +1,12 @@
 "use client";
 
-import { useId, useTransition } from "react";
+import { useId } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "nextjs-toploader/app";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 
 import { createPricing, updatePricing } from "@/actions/pricings";
+import { FieldError } from "@/components/forms/field-error";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PRICING_CURRENCY, PRICING_LIMITS } from "@/constants/pricings";
+import { useActionToast } from "@/hooks/use-action-toast";
 import type { MyPricing } from "@/types/my-pricing";
 import {
   pricingFormSchema,
@@ -50,7 +51,7 @@ export function PricingFormDialog({
   const editing = Boolean(pricing);
   const ids = useId();
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
   const {
     register,
     handleSubmit,
@@ -64,19 +65,18 @@ export function PricingFormDialog({
   });
 
   function onSubmit(values: PricingFormValues) {
-    startTransition(async () => {
-      const result = pricing
-        ? await updatePricing(pricing.id, values)
-        : await createPricing(values);
-      if (result.status !== "success") {
-        toast.error(result.message);
-        return;
-      }
-      toast.success(editing ? "Pricing saved" : "Pricing created");
-      onOpenChange(false);
-      if (!editing) reset(defaultsOf());
-      router.refresh();
-    });
+    run(
+      () =>
+        pricing ? updatePricing(pricing.id, values) : createPricing(values),
+      {
+        success: editing ? "Pricing saved" : "Pricing created",
+        onSuccess: () => {
+          onOpenChange(false);
+          if (!editing) reset(defaultsOf());
+          router.refresh();
+        },
+      },
+    );
   }
 
   return (
@@ -118,11 +118,7 @@ export function PricingFormDialog({
               disabled={pending}
               {...register("projectName")}
             />
-            {errors.projectName ? (
-              <p className="text-sm text-destructive">
-                {errors.projectName.message}
-              </p>
-            ) : null}
+            <FieldError message={errors.projectName?.message} />
           </div>
 
           <div className="grid gap-2">
@@ -156,11 +152,7 @@ export function PricingFormDialog({
               0 to {PRICING_LIMITS.amountMax.toLocaleString("en-US")}, up to 2
               decimals.
             </p>
-            {errors.totalAmount ? (
-              <p className="text-sm text-destructive">
-                {errors.totalAmount.message}
-              </p>
-            ) : null}
+            <FieldError message={errors.totalAmount?.message} />
           </div>
 
           <div className="grid gap-2">
@@ -192,11 +184,7 @@ export function PricingFormDialog({
               Optional · up to{" "}
               {PRICING_LIMITS.hourPriceMax.toLocaleString("en-US")}.
             </p>
-            {errors.hourPrice ? (
-              <p className="text-sm text-destructive">
-                {errors.hourPrice.message}
-              </p>
-            ) : null}
+            <FieldError message={errors.hourPrice?.message} />
           </div>
 
           <DialogFooter>

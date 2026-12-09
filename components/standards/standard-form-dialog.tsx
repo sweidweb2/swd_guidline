@@ -1,12 +1,12 @@
 "use client";
 
-import { useId, useMemo, useTransition } from "react";
+import { useId, useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "nextjs-toploader/app";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { toast } from "sonner";
 
 import { createStandard, updateStandard } from "@/actions/standards";
+import { FieldError } from "@/components/forms/field-error";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +28,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { STANDARD_LIMITS, STANDARD_PLATFORMS } from "@/constants/standards";
+import { useActionToast } from "@/hooks/use-action-toast";
 import {
   buildTree,
   depthOf,
@@ -66,7 +67,7 @@ export function StandardFormDialog({
   const editing = Boolean(standard);
   const ids = useId();
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
 
   const defaults: StandardFormInput = {
     name: standard?.name ?? "",
@@ -110,22 +111,18 @@ export function StandardFormDialog({
   }, [standards, standard]);
 
   function onSubmit(values: StandardFormValues) {
-    startTransition(async () => {
-      const result = standard
-        ? await updateStandard(standard.id, values)
-        : await createStandard(values);
-      if (result.status !== "success") {
-        toast.error(result.message);
-        return;
-      }
-      toast.success(editing ? "Standard saved" : "Standard added");
-      onOpenChange(false);
-      router.refresh();
-    });
+    run(
+      () =>
+        standard ? updateStandard(standard.id, values) : createStandard(values),
+      {
+        success: editing ? "Standard saved" : "Standard added",
+        onSuccess: () => {
+          onOpenChange(false);
+          router.refresh();
+        },
+      },
+    );
   }
-
-  const error = (message?: string) =>
-    message ? <p className="text-sm text-destructive">{message}</p> : null;
 
   return (
     <Dialog
@@ -167,7 +164,7 @@ export function StandardFormDialog({
               disabled={pending}
               {...register("name")}
             />
-            {error(errors.name?.message)}
+            <FieldError message={errors.name?.message} />
           </div>
 
           <div className="grid gap-2">
@@ -208,7 +205,7 @@ export function StandardFormDialog({
                 </Select>
               )}
             />
-            {error(errors.parentId?.message)}
+            <FieldError message={errors.parentId?.message} />
           </div>
 
           <div className="grid gap-4">
@@ -243,7 +240,7 @@ export function StandardFormDialog({
                   </Select>
                 )}
               />
-              {error(errors.platform?.message)}
+              <FieldError message={errors.platform?.message} />
             </div>
           </div>
 
@@ -305,11 +302,13 @@ export function StandardFormDialog({
               {STANDARD_LIMITS.hoursMax.toLocaleString("en-US")}, one decimal
               (e.g. 2.5).
             </p>
-            {error(
-              isRange
-                ? (errors.minHours?.message ?? errors.maxHours?.message)
-                : errors.hours?.message,
-            )}
+            <FieldError
+              message={
+                isRange
+                  ? (errors.minHours?.message ?? errors.maxHours?.message)
+                  : errors.hours?.message
+              }
+            />
           </fieldset>
 
           <div className="grid gap-2">
@@ -328,7 +327,7 @@ export function StandardFormDialog({
               disabled={pending}
               {...register("note")}
             />
-            {error(errors.note?.message)}
+            <FieldError message={errors.note?.message} />
           </div>
 
           <DialogFooter>

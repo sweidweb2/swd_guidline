@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDownIcon } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
 
 import { BarSaveButton } from "@/components/content/bar-slot";
+import { FieldError } from "@/components/forms/field-error";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useActionToast } from "@/hooks/use-action-toast";
 import { cn } from "@/lib/utils";
 import {
   pageDetailsSchema,
@@ -55,7 +56,7 @@ export function PageDetailsForm({
   allowTables = false,
   saveInBar = false,
 }: PageDetailsFormProps) {
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
   const [open, setOpen] = useState(true);
 
   useEffect(() => {
@@ -84,15 +85,11 @@ export function PageDetailsForm({
   });
 
   function onSubmit(values: PageDetailsValues) {
-    startTransition(async () => {
-      const result = await action(values);
-      if (result.status === "success") {
-        // Saved values become the new baseline (Save disables until edited).
-        reset({ name: values.name, description: result.description });
-        toast.success("Changes saved");
-        return;
-      }
-      toast.error(result.message);
+    run(() => action(values), {
+      success: "Changes saved",
+      // Saved values become the new baseline (Save disables until edited).
+      onSuccess: (result) =>
+        reset({ name: values.name, description: result.description }),
     });
   }
 
@@ -154,11 +151,7 @@ export function PageDetailsForm({
                 className="h-12 text-lg font-semibold sm:h-11"
                 {...register("name")}
               />
-              {errors.name ? (
-                <p className="text-sm text-destructive">
-                  {errors.name.message}
-                </p>
-              ) : null}
+              <FieldError message={errors.name?.message} />
             </div>
 
             <div className="grid gap-2">
@@ -181,11 +174,7 @@ export function PageDetailsForm({
                   />
                 )}
               />
-              {errors.description ? (
-                <p className="text-sm text-destructive">
-                  {errors.description.message}
-                </p>
-              ) : null}
+              <FieldError message={errors.description?.message} />
             </div>
 
             <div

@@ -9,7 +9,7 @@ import {
 } from "@/components/content/page-details-form";
 import { StepLabel } from "@/components/content/step-label";
 import { ROUTES } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
+import { getCurrentPortalUser } from "@/data/auth";
 import {
   getClientDiscovery,
   getClientDiscoveryPhases,
@@ -38,15 +38,14 @@ export const metadata = buildMarketingMetadata({
 
 export default async function ClientDiscoveryPage() {
   const [user, content, phases] = await Promise.all([
-    getAuthUser(),
+    getCurrentPortalUser(),
     getClientDiscovery(),
     getClientDiscoveryPhases(),
   ]);
 
   if (!content) notFound();
 
-  // Portal accounts are invite-only — treat signed-in users as admins.
-  const isAdmin = Boolean(user);
+  const isAdmin = Boolean(user?.isAdmin);
 
   const viewProps = {
     name: content.name,

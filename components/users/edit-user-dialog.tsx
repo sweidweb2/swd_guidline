@@ -64,11 +64,10 @@ export function EditUserDialog({
         <form
           className="grid gap-4"
           onSubmit={handleSubmit((values) =>
-            run(
-              () => updateUser(values),
-              "User updated",
-              () => onOpenChange(false),
-            ),
+            run(() => updateUser(values), {
+              success: "User updated",
+              onSuccess: () => onOpenChange(false),
+            }),
           )}
           noValidate
         >

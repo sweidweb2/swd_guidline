@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
 import { useForm, useWatch } from "react-hook-form";
-import { toast } from "sonner";
 
 import { createScopeDefinitionDoc } from "@/actions/scope-definition";
+import { FieldError } from "@/components/forms/field-error";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { scopeDefinitionDocPath } from "@/constants/routes";
 import { DOC_LIMITS } from "@/constants/scope-definition";
+import { useActionToast } from "@/hooks/use-action-toast";
 import {
   createDocSchema,
   type CreateDocInput,
@@ -40,7 +41,7 @@ const EMPTY: CreateDocInput = { coverName: "", coverDescription: "", name: "" };
 export function AddDocDialog({ disabled }: { disabled?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
   const {
     register,
     control,
@@ -63,16 +64,13 @@ export function AddDocDialog({ disabled }: { disabled?: boolean }) {
   }, []);
 
   function onSubmit(values: CreateDocValues) {
-    startTransition(async () => {
-      const result = await createScopeDefinitionDoc(values);
-      if (result.status !== "success") {
-        toast.error(result.message);
-        return;
-      }
-      toast.success("Document created — now write its content");
-      setOpen(false);
-      reset(EMPTY);
-      router.push(scopeDefinitionDocPath(result.id));
+    run(() => createScopeDefinitionDoc(values), {
+      success: "Document created — now write its content",
+      onSuccess: (result) => {
+        setOpen(false);
+        reset(EMPTY);
+        router.push(scopeDefinitionDocPath(result.id));
+      },
     });
   }
 
@@ -193,7 +191,7 @@ function Field({
         ) : null}
       </div>
       {children}
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      <FieldError message={error} />
     </div>
   );
 }

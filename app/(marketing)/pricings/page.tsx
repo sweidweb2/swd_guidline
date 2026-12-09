@@ -11,7 +11,7 @@ import { PricingCard } from "@/components/pricings/pricing-card";
 import { PricingsEditGrid } from "@/components/pricings/pricings-edit-grid";
 import { formatAmount } from "@/constants/pricings";
 import { publicPath, ROUTES } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
+import { getCurrentPortalUser } from "@/data/auth";
 import { getPricings } from "@/data/pricings";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 import type { MyPricing } from "@/types/my-pricing";
@@ -109,7 +109,7 @@ function PricingsGrid({ pricings }: { pricings: MyPricing[] }) {
 }
 
 export default async function PricingsPage() {
-  const user = await getAuthUser();
+  const user = await getCurrentPortalUser();
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">

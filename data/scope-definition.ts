@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { DOC_LIMITS } from "@/constants/scope-definition";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -39,24 +41,25 @@ export async function getScopeDefinitionDocCovers(): Promise<
   }));
 }
 
-export async function getScopeDefinitionDoc(
-  id: string,
-): Promise<ScopeDefinitionDoc | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("scope_definition_docs")
-    .select("id, cover_name, cover_description, name, description, body")
-    .eq("id", id)
-    .maybeSingle();
+/** Request-cached: generateMetadata and the page share one query. */
+export const getScopeDefinitionDoc = cache(
+  async (id: string): Promise<ScopeDefinitionDoc | null> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("scope_definition_docs")
+      .select("id, cover_name, cover_description, name, description, body")
+      .eq("id", id)
+      .maybeSingle();
 
-  if (error) throw error;
-  if (!data) return null;
-  return {
-    id: data.id,
-    coverName: data.cover_name,
-    coverDescription: data.cover_description,
-    name: data.name,
-    description: data.description,
-    body: data.body,
-  };
-}
+    if (error) throw error;
+    if (!data) return null;
+    return {
+      id: data.id,
+      coverName: data.cover_name,
+      coverDescription: data.cover_description,
+      name: data.name,
+      description: data.description,
+      body: data.body,
+    };
+  },
+);

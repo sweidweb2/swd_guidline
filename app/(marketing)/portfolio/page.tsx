@@ -4,7 +4,7 @@ import { ModeSwitch } from "@/components/content/mode-switch";
 import { PortfolioEditGrid } from "@/components/portfolio/portfolio-grid";
 import { ProjectCard } from "@/components/portfolio/project-card";
 import { publicPath } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
+import { getCurrentPortalUser } from "@/data/auth";
 import { getProjects } from "@/data/projects";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 import type { Project } from "@/types/project";
@@ -54,10 +54,12 @@ function PortfolioGrid({ projects }: { projects: Project[] }) {
 }
 
 export default async function PortfolioPage() {
-  const [user, projects] = await Promise.all([getAuthUser(), getProjects()]);
+  const [user, projects] = await Promise.all([
+    getCurrentPortalUser(),
+    getProjects(),
+  ]);
 
-  // Portal accounts are invite-only — treat signed-in users as admins.
-  const isAdmin = Boolean(user);
+  const isAdmin = Boolean(user?.isAdmin);
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">

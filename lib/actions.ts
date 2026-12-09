@@ -29,6 +29,15 @@ export function internalError(
 }
 
 /**
+ * Logs a backend error server-side and returns a safe, generic message for
+ * the client (for actions with their own result types).
+ */
+export function dbErrorMessage(context: string, error: unknown): string {
+  console.error(`[${context}]`, error);
+  return "Something went wrong. Please try again.";
+}
+
+/**
  * Signed-in **admin**, or an error result to return from the action.
  * Being signed in is not enough — every portal mutation needs the admin role.
  */

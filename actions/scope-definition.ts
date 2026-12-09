@@ -7,7 +7,8 @@ import type { z } from "zod";
 
 import { ROUTES, scopeDefinitionDocPath } from "@/constants/routes";
 import { DOC_LIMITS } from "@/constants/scope-definition";
-import { getAuthUser } from "@/data/auth";
+import { getVerifiedAdminUser } from "@/data/auth";
+import { dbErrorMessage } from "@/lib/actions";
 import { SCOPE_DEFINITION_ID } from "@/data/scope-definition";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
@@ -48,7 +49,7 @@ function fromDb(
   return match({ error, found })
     .with({ error: P.not(P.nullish) }, ({ error: err }) => ({
       status: "error" as const,
-      message: err.message,
+      message: dbErrorMessage("actions.scope-definition", err),
     }))
     .with({ found: false }, () => ({
       status: "error" as const,
@@ -65,8 +66,9 @@ export type ScopeDefinitionResult =
 export async function updateScopeDefinition(
   input: UpdateScopeDefinitionInput,
 ): Promise<ScopeDefinitionResult> {
-  const user = await getAuthUser();
-  if (!user) return { status: "error", message: "You must be signed in" };
+  const user = await getVerifiedAdminUser();
+  if (!user)
+    return { status: "error", message: "You are not allowed to do that" };
 
   const parsed = updateScopeDefinitionSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -104,8 +106,9 @@ export type DocResult =
 export async function createScopeDefinitionDoc(
   input: CreateDocInput,
 ): Promise<DocResult> {
-  const user = await getAuthUser();
-  if (!user) return { status: "error", message: "You must be signed in" };
+  const user = await getVerifiedAdminUser();
+  if (!user)
+    return { status: "error", message: "You are not allowed to do that" };
 
   const parsed = createDocSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -114,7 +117,11 @@ export async function createScopeDefinitionDoc(
   const { count, error: countError } = await supabase
     .from("scope_definition_docs")
     .select("id", { count: "exact", head: true });
-  if (countError) return { status: "error", message: countError.message };
+  if (countError)
+    return {
+      status: "error",
+      message: dbErrorMessage("actions.scope-definition", countError),
+    };
   if ((count ?? 0) >= DOC_LIMITS.maxDocs) {
     return {
       status: "error",
@@ -145,8 +152,9 @@ export async function createScopeDefinitionDoc(
 export async function updateScopeDefinitionDoc(
   input: UpdateDocInput,
 ): Promise<DocResult> {
-  const user = await getAuthUser();
-  if (!user) return { status: "error", message: "You must be signed in" };
+  const user = await getVerifiedAdminUser();
+  if (!user)
+    return { status: "error", message: "You are not allowed to do that" };
 
   const parsed = updateDocSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -193,8 +201,9 @@ export async function updateScopeDefinitionDoc(
 export async function deleteScopeDefinitionDoc(
   input: DeleteDocInput,
 ): Promise<DocResult> {
-  const user = await getAuthUser();
-  if (!user) return { status: "error", message: "You must be signed in" };
+  const user = await getVerifiedAdminUser();
+  if (!user)
+    return { status: "error", message: "You are not allowed to do that" };
 
   const parsed = deleteDocSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);

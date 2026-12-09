@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { PRICING_LIMITS } from "@/constants/pricings";
 import { publicPath } from "@/constants/routes";
 import { getAuthUser } from "@/data/auth";
+import { dbErrorMessage } from "@/lib/actions";
 import { createClient } from "@/lib/supabase/server";
 import {
   pricingFormSchema,
@@ -48,7 +49,11 @@ export async function createPricing(
   const { count, error: countError } = await supabase
     .from("pricings")
     .select("id", { count: "exact", head: true });
-  if (countError) return { status: "error", message: countError.message };
+  if (countError)
+    return {
+      status: "error",
+      message: dbErrorMessage("actions.pricings", countError),
+    };
   if ((count ?? 0) >= PRICING_LIMITS.maxPricings) {
     return {
       status: "error",
@@ -66,7 +71,11 @@ export async function createPricing(
     })
     .select("id")
     .single();
-  if (error) return { status: "error", message: error.message };
+  if (error)
+    return {
+      status: "error",
+      message: dbErrorMessage("actions.pricings", error),
+    };
 
   revalidatePricings();
   return { status: "success", id: data.id };
@@ -96,7 +105,11 @@ export async function updatePricing(
     .eq("id", parsedId.data)
     .select("id")
     .maybeSingle();
-  if (error) return { status: "error", message: error.message };
+  if (error)
+    return {
+      status: "error",
+      message: dbErrorMessage("actions.pricings", error),
+    };
   if (!data) return { status: "error", message: "Pricing not found" };
 
   revalidatePricings();
@@ -117,7 +130,11 @@ export async function deletePricing(id: string): Promise<PricingActionResult> {
     .eq("id", parsedId.data)
     .select("id")
     .maybeSingle();
-  if (error) return { status: "error", message: error.message };
+  if (error)
+    return {
+      status: "error",
+      message: dbErrorMessage("actions.pricings", error),
+    };
   if (!data) return { status: "error", message: "Pricing not found" };
 
   revalidatePricings();

@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 
 import { ROUTES } from "@/constants/routes";
 import { STANDARD_LIMITS } from "@/constants/standards";
-import { getAuthUser } from "@/data/auth";
+import { getVerifiedAdminUser } from "@/data/auth";
+import { dbErrorMessage } from "@/lib/actions";
 import { createClient } from "@/lib/supabase/server";
 import {
   standardFormSchema,
@@ -21,7 +22,7 @@ type Failure = Exclude<StandardActionResult, { status: "success" }>;
 
 const SIGNED_OUT: Failure = {
   status: "error",
-  message: "You must be signed in",
+  message: "You are not allowed to do that",
 };
 
 function issue(error: { issues: { message: string }[] }): Failure {
@@ -36,7 +37,10 @@ function dbError(error: { code?: string; message: string }): Failure {
   if (error.code === "23503") {
     return { status: "error", message: "The parent standard no longer exists" };
   }
-  return { status: "error", message: error.message };
+  return {
+    status: "error",
+    message: dbErrorMessage("actions.standards", error),
+  };
 }
 
 function toColumns(values: ReturnType<typeof standardFormSchema.parse>) {
@@ -54,7 +58,7 @@ function toColumns(values: ReturnType<typeof standardFormSchema.parse>) {
 export async function createStandard(
   input: StandardFormInput,
 ): Promise<StandardActionResult> {
-  const user = await getAuthUser();
+  const user = await getVerifiedAdminUser();
   if (!user) return SIGNED_OUT;
 
   const parsed = standardFormSchema.safeParse(input);
@@ -87,7 +91,7 @@ export async function updateStandard(
   id: string,
   input: StandardFormInput,
 ): Promise<StandardActionResult> {
-  const user = await getAuthUser();
+  const user = await getVerifiedAdminUser();
   if (!user) return SIGNED_OUT;
 
   const parsedId = standardIdSchema.safeParse(id);
@@ -121,7 +125,7 @@ export async function updateStandard(
 export async function deleteStandard(
   id: string,
 ): Promise<StandardActionResult> {
-  const user = await getAuthUser();
+  const user = await getVerifiedAdminUser();
   if (!user) return SIGNED_OUT;
 
   const parsedId = standardIdSchema.safeParse(id);

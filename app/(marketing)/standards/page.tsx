@@ -5,7 +5,7 @@ import { BackLink } from "@/components/content/back-link";
 import { ModeSwitch } from "@/components/content/mode-switch";
 import { StandardsTree } from "@/components/standards/standards-tree";
 import { publicPath } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
+import { getCurrentPortalUser } from "@/data/auth";
 import { getStandards } from "@/data/standards";
 
 export const metadata: Metadata = {
@@ -30,12 +30,14 @@ function StandardsHeading({ count }: { count?: number }) {
 }
 
 export default async function StandardsPage() {
-  const user = await getAuthUser();
+  const user = await getCurrentPortalUser();
+  // Standards are admin-managed (writes are admin-only in RLS and actions).
+  const isAdmin = Boolean(user?.isAdmin);
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
-      {user ? (
-        <SignedIn />
+      {isAdmin ? (
+        <AdminView />
       ) : (
         <>
           <BackLink href={publicPath("pricings")}>Pricings</BackLink>
@@ -48,7 +50,7 @@ export default async function StandardsPage() {
               Pricing standards are private
             </p>
             <p className="max-w-sm text-sm text-muted-foreground">
-              Sign in to view and manage them.
+              Only admins can view and manage them.
             </p>
           </div>
         </>
@@ -57,7 +59,7 @@ export default async function StandardsPage() {
   );
 }
 
-async function SignedIn() {
+async function AdminView() {
   const standards = await getStandards();
   return (
     <ModeSwitch

@@ -4,7 +4,7 @@ import { ModeSwitch } from "@/components/content/mode-switch";
 import { CvCard } from "@/components/cv/cv-card";
 import { CvsEditGrid } from "@/components/cv/cvs-edit-grid";
 import { publicPath } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
+import { getCurrentPortalUser } from "@/data/auth";
 import { getCvs } from "@/data/cv";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 import type { CvSummary } from "@/types/cv";
@@ -54,7 +54,7 @@ function CvGrid({ cvs }: { cvs: CvSummary[] }) {
 }
 
 export default async function CvPage() {
-  const user = await getAuthUser();
+  const user = await getCurrentPortalUser();
   // Signed-in users manage their own CVs; visitors see all published CVs.
   const cvs = await getCvs(user?.id);
 

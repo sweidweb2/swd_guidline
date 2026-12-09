@@ -13,6 +13,7 @@ import {
   discardProjectImage,
   updateProject,
 } from "@/actions/projects";
+import { FieldError } from "@/components/forms/field-error";
 import { GithubMark } from "@/components/portfolio/project-card";
 import { Button } from "@/components/ui/button";
 import {
@@ -285,9 +286,7 @@ export function ProjectFormDialog({
                 e.target.value = "";
               }}
             />
-            {imageError ? (
-              <p className="text-sm text-destructive">{imageError}</p>
-            ) : null}
+            <FieldError message={imageError} />
           </div>
 
           <Field
@@ -469,7 +468,7 @@ function Field({
         ) : null}
       </div>
       {children}
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      <FieldError message={error} />
     </div>
   );
 }

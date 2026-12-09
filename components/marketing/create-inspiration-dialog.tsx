@@ -79,11 +79,10 @@ export function CreateInspirationDialog({
       values.categoryKey,
       values.customCategory,
     );
-    run(
-      () => createInspiration({ path: values.path, category }),
-      "Inspiration added",
-      () => closeAndReset(),
-    );
+    run(() => createInspiration({ path: values.path, category }), {
+      success: "Inspiration added",
+      onSuccess: () => closeAndReset(),
+    });
   }
 
   return (
@@ -177,7 +176,7 @@ export function CreateInspirationDialog({
                 />
               )}
             />
-            <FieldError error={errors.categoryKey} />
+            <FieldError message={errors.categoryKey?.message} />
           </div>
 
           {showCustomCategory ? (
@@ -190,7 +189,7 @@ export function CreateInspirationDialog({
                 aria-invalid={Boolean(errors.customCategory)}
                 {...register("customCategory")}
               />
-              <FieldError error={errors.customCategory} />
+              <FieldError message={errors.customCategory?.message} />
             </div>
           ) : null}
 

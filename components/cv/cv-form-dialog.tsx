@@ -1,12 +1,12 @@
 "use client";
 
-import { useId, useTransition } from "react";
+import { useId } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "nextjs-toploader/app";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 
 import { createCv, updateCv } from "@/actions/cv";
+import { FieldError } from "@/components/forms/field-error";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CV_LIMITS } from "@/constants/cv";
 import { cvPath } from "@/constants/routes";
+import { useActionToast } from "@/hooks/use-action-toast";
 import type { Cv } from "@/types/cv";
 import {
   cvFormSchema,
@@ -51,7 +52,7 @@ export function CvFormDialog({
   const editing = Boolean(cv);
   const ids = useId();
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
   const {
     register,
     handleSubmit,
@@ -65,22 +66,23 @@ export function CvFormDialog({
   });
 
   function onSubmit(values: CvFormValues) {
-    startTransition(async () => {
-      const result = cv
-        ? await updateCv(cv.id, values)
-        : await createCv(values);
-      if (result.status !== "success") {
-        toast.error(result.message);
-        return;
-      }
-      toast.success(editing ? "Details saved" : "CV created");
-      onOpenChange(false);
-      if (editing) {
-        router.refresh();
-      } else {
+    if (cv) {
+      run(() => updateCv(cv.id, values), {
+        success: "Details saved",
+        onSuccess: () => {
+          onOpenChange(false);
+          router.refresh();
+        },
+      });
+      return;
+    }
+    run(() => createCv(values), {
+      success: "CV created",
+      onSuccess: (result) => {
+        onOpenChange(false);
         reset(defaultsOf());
         router.push(cvPath(result.id));
-      }
+      },
     });
   }
 
@@ -111,11 +113,7 @@ export function CvFormDialog({
           {...props}
           {...register(name)}
         />
-        {error ? (
-          <p id={`${id}-error`} className="text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
+        <FieldError id={`${id}-error`} message={error} />
       </div>
     );
   };

@@ -8,7 +8,7 @@ import { PageDetailsForm } from "@/components/content/page-details-form";
 import { StepLabel } from "@/components/content/step-label";
 import { ROUTES } from "@/constants/routes";
 import { DOC_LIMITS } from "@/constants/scope-definition";
-import { getAuthUser } from "@/data/auth";
+import { getCurrentPortalUser } from "@/data/auth";
 import {
   getScopeDefinition,
   getScopeDefinitionDocCovers,
@@ -30,15 +30,14 @@ export const metadata = buildMarketingMetadata({
 
 export default async function ScopeDefinitionPage() {
   const [user, content, docs] = await Promise.all([
-    getAuthUser(),
+    getCurrentPortalUser(),
     getScopeDefinition(),
     getScopeDefinitionDocCovers(),
   ]);
 
   if (!content) notFound();
 
-  // Portal accounts are invite-only — treat signed-in users as admins.
-  const isAdmin = Boolean(user);
+  const isAdmin = Boolean(user?.isAdmin);
   const html = content.description ? sanitizeRichText(content.description) : "";
 
   const view = (

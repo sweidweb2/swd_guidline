@@ -40,12 +40,12 @@ export function UserFormFields<T extends FieldValues & UserFields>({
       <div className="grid gap-2">
         <Label htmlFor={`${idPrefix}-fullName`}>Full name</Label>
         <Input autoComplete="name" {...field("fullName")} />
-        <FieldError error={errors.fullName} />
+        <FieldError message={errors.fullName?.message} />
       </div>
       <div className="grid gap-2">
         <Label htmlFor={`${idPrefix}-email`}>Email</Label>
         <Input type="email" autoComplete="email" {...field("email")} />
-        <FieldError error={errors.email} />
+        <FieldError message={errors.email?.message} />
       </div>
       <div className="grid gap-2">
         <Label htmlFor={`${idPrefix}-password`}>{passwordLabel}</Label>
@@ -54,7 +54,7 @@ export function UserFormFields<T extends FieldValues & UserFields>({
           placeholder={passwordPlaceholder}
           {...field("password")}
         />
-        <FieldError error={errors.password} />
+        <FieldError message={errors.password?.message} />
       </div>
     </>
   );

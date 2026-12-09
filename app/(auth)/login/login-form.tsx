@@ -46,7 +46,7 @@ export function LoginForm() {
           aria-invalid={Boolean(errors.email)}
           {...register("email")}
         />
-        <FieldError error={errors.email} />
+        <FieldError message={errors.email?.message} />
       </div>
       <div className="grid gap-2">
         <Label htmlFor="password">Password</Label>
@@ -57,7 +57,7 @@ export function LoginForm() {
           aria-invalid={Boolean(errors.password)}
           {...register("password")}
         />
-        <FieldError error={errors.password} />
+        <FieldError message={errors.password?.message} />
       </div>
       <Button type="submit" className="w-full" loading={pending}>
         {pending ? "Signing in…" : "Sign in"}

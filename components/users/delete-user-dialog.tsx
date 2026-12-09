@@ -29,11 +29,10 @@ export function DeleteUserDialog({
 
   function handleDelete() {
     if (!user) return;
-    run(
-      () => deleteUser({ id: user.id }),
-      "User deleted",
-      () => onOpenChange(false),
-    );
+    run(() => deleteUser({ id: user.id }), {
+      success: "User deleted",
+      onSuccess: () => onOpenChange(false),
+    });
   }
 
   return (

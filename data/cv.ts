@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
 import type { Cv, CvSummary } from "@/types/cv";
@@ -47,8 +49,11 @@ export async function getCvs(userId?: string): Promise<CvSummary[]> {
   }));
 }
 
-/** One CV with its sections in order (bodies sanitized again on read). */
-export async function getCv(id: string): Promise<Cv | null> {
+/**
+ * One CV with its sections in order (bodies sanitized again on read).
+ * Request-cached: generateMetadata and the page share one query.
+ */
+export const getCv = cache(async (id: string): Promise<Cv | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("cvs")
@@ -77,4 +82,4 @@ export async function getCv(id: string): Promise<Cv | null> {
       order: s.sort_order,
     })),
   };
-}
+});

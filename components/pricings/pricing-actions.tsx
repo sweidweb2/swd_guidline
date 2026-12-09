@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
-import { toast } from "sonner";
 
 import { deletePricing } from "@/actions/pricings";
 import { PricingFormDialog } from "@/components/pricings/pricing-form-dialog";
@@ -25,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatAmount } from "@/constants/pricings";
+import { useActionToast } from "@/hooks/use-action-toast";
 import type { MyPricing } from "@/types/my-pricing";
 
 /** ⋮ menu on a pricing card in edit mode: edit / delete. */
@@ -32,18 +32,15 @@ export function PricingActions({ pricing }: { pricing: MyPricing }) {
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
 
   function onDelete() {
-    startTransition(async () => {
-      const result = await deletePricing(pricing.id);
-      if (result.status !== "success") {
-        toast.error(result.message);
-        return;
-      }
-      toast.success("Pricing deleted");
-      setDeleteOpen(false);
-      router.refresh();
+    run(() => deletePricing(pricing.id), {
+      success: "Pricing deleted",
+      onSuccess: () => {
+        setDeleteOpen(false);
+        router.refresh();
+      },
     });
   }
 

@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { EllipsisIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
-import { toast } from "sonner";
 
 import { deleteProject } from "@/actions/projects";
 import { ProjectFormDialog } from "@/components/portfolio/project-form-dialog";
@@ -24,6 +23,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useActionToast } from "@/hooks/use-action-toast";
 import type { Project } from "@/types/project";
 
 /** Edit / delete menu shown on a project card in edit mode. */
@@ -37,18 +37,15 @@ export function ProjectActions({
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const { pending, run } = useActionToast();
 
   function onDelete() {
-    startTransition(async () => {
-      const result = await deleteProject(project.id);
-      if (result.status !== "success") {
-        toast.error(result.message);
-        return;
-      }
-      toast.success("Project deleted");
-      setDeleteOpen(false);
-      router.refresh();
+    run(() => deleteProject(project.id), {
+      success: "Project deleted",
+      onSuccess: () => {
+        setDeleteOpen(false);
+        router.refresh();
+      },
     });
   }
 

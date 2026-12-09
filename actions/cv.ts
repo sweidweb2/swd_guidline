@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { CV_LIMITS, CV_SECTION_LIMITS } from "@/constants/cv";
 import { cvPath, publicPath } from "@/constants/routes";
 import { getAuthUser } from "@/data/auth";
+import { dbErrorMessage } from "@/lib/actions";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -73,7 +74,11 @@ export async function createCv(input: CvFormInput): Promise<CvActionResult> {
     .from("cvs")
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id);
-  if (countError) return { status: "error", message: countError.message };
+  if (countError)
+    return {
+      status: "error",
+      message: dbErrorMessage("actions.cv", countError),
+    };
   if ((count ?? 0) >= CV_LIMITS.maxCvs) {
     return {
       status: "error",
@@ -87,7 +92,8 @@ export async function createCv(input: CvFormInput): Promise<CvActionResult> {
     .insert(toColumns(parsed.data))
     .select("id")
     .single();
-  if (error) return { status: "error", message: error.message };
+  if (error)
+    return { status: "error", message: dbErrorMessage("actions.cv", error) };
 
   revalidateCv();
   return { status: "success", id: data.id };
@@ -113,7 +119,8 @@ export async function updateCv(
     .eq("id", parsedId.data)
     .select("id")
     .maybeSingle();
-  if (error) return { status: "error", message: error.message };
+  if (error)
+    return { status: "error", message: dbErrorMessage("actions.cv", error) };
   if (!data) return { status: "error", message: "CV not found" };
 
   revalidateCv(data.id);
@@ -135,7 +142,8 @@ export async function deleteCv(id: string): Promise<CvActionResult> {
     .eq("id", parsedId.data)
     .select("id")
     .maybeSingle();
-  if (error) return { status: "error", message: error.message };
+  if (error)
+    return { status: "error", message: dbErrorMessage("actions.cv", error) };
   if (!data) return { status: "error", message: "CV not found" };
 
   revalidateCv(data.id);
@@ -167,14 +175,19 @@ export async function createCvSection(
     .eq("id", parsedCvId.data)
     .eq("user_id", user.id)
     .maybeSingle();
-  if (cvError) return { status: "error", message: cvError.message };
+  if (cvError)
+    return { status: "error", message: dbErrorMessage("actions.cv", cvError) };
   if (!cv) return { status: "error", message: "CV not found" };
 
   const { count, error: countError } = await supabase
     .from("cv_sections")
     .select("id", { count: "exact", head: true })
     .eq("cv_id", cv.id);
-  if (countError) return { status: "error", message: countError.message };
+  if (countError)
+    return {
+      status: "error",
+      message: dbErrorMessage("actions.cv", countError),
+    };
   if ((count ?? 0) >= CV_SECTION_LIMITS.maxSections) {
     return {
       status: "error",
@@ -187,7 +200,8 @@ export async function createCvSection(
     .insert({ cv_id: cv.id, name: parsed.data.name, body })
     .select("id")
     .single();
-  if (error) return { status: "error", message: error.message };
+  if (error)
+    return { status: "error", message: dbErrorMessage("actions.cv", error) };
 
   revalidateCv(cv.id);
   return { status: "success", id: data.id };
@@ -216,7 +230,8 @@ export async function updateCvSection(
     .eq("id", parsedId.data)
     .select("id, cv_id")
     .maybeSingle();
-  if (error) return { status: "error", message: error.message };
+  if (error)
+    return { status: "error", message: dbErrorMessage("actions.cv", error) };
   if (!data) return { status: "error", message: "Section not found" };
 
   revalidateCv(data.cv_id);
@@ -237,7 +252,8 @@ export async function deleteCvSection(id: string): Promise<CvActionResult> {
     .eq("id", parsedId.data)
     .select("id, cv_id")
     .maybeSingle();
-  if (error) return { status: "error", message: error.message };
+  if (error)
+    return { status: "error", message: dbErrorMessage("actions.cv", error) };
   if (!data) return { status: "error", message: "Section not found" };
 
   revalidateCv(data.cv_id);
@@ -263,7 +279,11 @@ export async function moveCvSection(
     .select("id, cv_id")
     .eq("id", parsedId.data)
     .maybeSingle();
-  if (readError) return { status: "error", message: readError.message };
+  if (readError)
+    return {
+      status: "error",
+      message: dbErrorMessage("actions.cv", readError),
+    };
   if (!section) return { status: "error", message: "Section not found" };
 
   const { error } = await supabase.rpc("move_cv_section", {
@@ -274,7 +294,9 @@ export async function moveCvSection(
     return {
       status: "error",
       message:
-        error.code === "42501" ? "You can't reorder this CV" : error.message,
+        error.code === "42501"
+          ? "You can't reorder this CV"
+          : dbErrorMessage("actions.cv", error),
     };
   }
 

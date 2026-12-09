@@ -10,7 +10,8 @@ import {
   PROJECT_IMAGES_FOLDER,
   PROJECT_LIMITS,
 } from "@/constants/projects";
-import { getAuthUser } from "@/data/auth";
+import { getVerifiedAdminUser } from "@/data/auth";
+import { dbErrorMessage } from "@/lib/actions";
 import { createClient } from "@/lib/supabase/server";
 import {
   projectIdSchema,
@@ -49,7 +50,10 @@ async function moveProject(supabase: Supabase, id: string, position: number) {
     p_id: id,
     p_position: position,
   });
-  return error ? `Saved, but the display order failed: ${error.message}` : null;
+  return error
+    ? (console.error("[actions.projects.move]", error),
+      "Saved, but the display order could not be updated")
+    : null;
 }
 
 function revalidatePortfolio() {
@@ -59,8 +63,9 @@ function revalidatePortfolio() {
 export async function createProject(
   input: ProjectInput,
 ): Promise<ProjectActionResult> {
-  const user = await getAuthUser();
-  if (!user) return { status: "error", message: "You must be signed in" };
+  const user = await getVerifiedAdminUser();
+  if (!user)
+    return { status: "error", message: "You are not allowed to do that" };
 
   const parsed = projectSchema.safeParse(input);
   if (!parsed.success) {
@@ -102,7 +107,10 @@ export async function createProject(
   return match({ error, created })
     .with({ error: P.not(P.nullish) }, async ({ error: err }) => {
       await removeImage(supabase, imagePath);
-      return { status: "error" as const, message: err.message };
+      return {
+        status: "error" as const,
+        message: dbErrorMessage("actions.projects", err),
+      };
     })
     .with({ created: P.not(P.nullish) }, async ({ created: row }) => {
       const moveError =
@@ -124,8 +132,9 @@ export async function updateProject(
   id: string,
   input: ProjectInput,
 ): Promise<ProjectActionResult> {
-  const user = await getAuthUser();
-  if (!user) return { status: "error", message: "You must be signed in" };
+  const user = await getVerifiedAdminUser();
+  if (!user)
+    return { status: "error", message: "You are not allowed to do that" };
 
   const parsedId = projectIdSchema.safeParse(id);
   const parsed = projectSchema.safeParse(input);
@@ -142,7 +151,11 @@ export async function updateProject(
     .select("image_path, sort_order")
     .eq("id", parsedId.data)
     .maybeSingle();
-  if (readError) return { status: "error", message: readError.message };
+  if (readError)
+    return {
+      status: "error",
+      message: dbErrorMessage("actions.projects", readError),
+    };
   if (!current) return { status: "error", message: "Project not found" };
 
   const imageChanged = current.image_path !== imagePath;
@@ -164,7 +177,10 @@ export async function updateProject(
   return match({ error })
     .with({ error: P.not(P.nullish) }, async ({ error: err }) => {
       if (imageChanged) await removeImage(supabase, imagePath);
-      return { status: "error" as const, message: err.message };
+      return {
+        status: "error" as const,
+        message: dbErrorMessage("actions.projects", err),
+      };
     })
     .otherwise(async () => {
       // The old image is no longer used by any project.
@@ -181,8 +197,9 @@ export async function updateProject(
 }
 
 export async function deleteProject(id: string): Promise<ProjectActionResult> {
-  const user = await getAuthUser();
-  if (!user) return { status: "error", message: "You must be signed in" };
+  const user = await getVerifiedAdminUser();
+  if (!user)
+    return { status: "error", message: "You are not allowed to do that" };
 
   const parsedId = projectIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid project" };
@@ -195,7 +212,11 @@ export async function deleteProject(id: string): Promise<ProjectActionResult> {
     .select("image_path")
     .maybeSingle();
 
-  if (error) return { status: "error", message: error.message };
+  if (error)
+    return {
+      status: "error",
+      message: dbErrorMessage("actions.projects", error),
+    };
   if (!data) return { status: "error", message: "Project not found" };
 
   await removeImage(supabase, data.image_path);
@@ -207,8 +228,9 @@ export async function deleteProject(id: string): Promise<ProjectActionResult> {
 export async function discardProjectImage(
   path: string,
 ): Promise<ProjectActionResult> {
-  const user = await getAuthUser();
-  if (!user) return { status: "error", message: "You must be signed in" };
+  const user = await getVerifiedAdminUser();
+  if (!user)
+    return { status: "error", message: "You are not allowed to do that" };
 
   const parsed = projectSchema.shape.imagePath.safeParse(path);
   if (!parsed.success || !parsed.data) {
@@ -241,8 +263,9 @@ export async function createProjectImageUpload(
   | { status: "success"; path: string; token: string }
   | { status: "error"; message: string }
 > {
-  const user = await getAuthUser();
-  if (!user) return { status: "error", message: "You must be signed in" };
+  const user = await getVerifiedAdminUser();
+  if (!user)
+    return { status: "error", message: "You are not allowed to do that" };
   if (!IMAGE_EXTENSIONS.has(ext)) {
     return { status: "error", message: "Unsupported image type" };
   }
