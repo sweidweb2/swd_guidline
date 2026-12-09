@@ -67,6 +67,8 @@
    *   deep  #0e0e0e  | base #121212 | raised #1a1a1a | soft #242424
    */
   --brand-light: #f0f3ff;
+  /* Deeper shade of the lavender background, for muted surfaces/chips. */
+  --brand-mist: #e3e7fb;
   --brand-dark: #121212;
   --brand-dark-deep: #0e0e0e;
   --brand-dark-raised: #1a1a1a;
@@ -90,7 +92,7 @@
   --secondary: var(--brand-dark);
   --secondary-foreground: #f5f5f5;
 
-  --muted: color-mix(in srgb, var(--brand-light) 82%, var(--brand-dark) 18%);
+  --muted: var(--brand-mist);
   --muted-foreground: #525252;
   --accent: color-mix(in srgb, var(--brand-light) 90%, var(--brand-neon) 10%);
   --accent-foreground: var(--brand-dark);
@@ -121,6 +123,8 @@
 
 .dark {
   --brand-light: #f0f3ff;
+  /* Deeper shade of the lavender background, for muted surfaces/chips. */
+  --brand-mist: #e3e7fb;
   --brand-dark: #121212;
   --brand-dark-deep: #0e0e0e;
   --brand-dark-raised: #1a1a1a;
@@ -195,9 +199,9 @@
   --card-foreground: var(--brand-dark);
   --popover: var(--brand-light);
   --popover-foreground: var(--brand-dark);
-  --muted: color-mix(in srgb, var(--brand-light) 92%, var(--brand-dark) 8%);
+  --muted: var(--brand-mist);
   --muted-foreground: #737373;
-  --accent: color-mix(in srgb, var(--brand-light) 92%, var(--brand-dark) 8%);
+  --accent: var(--brand-mist);
   --accent-foreground: var(--brand-dark);
   --border: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
   --input: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
@@ -221,9 +225,9 @@
   --card-foreground: var(--brand-dark);
   --popover: #ffffff;
   --popover-foreground: var(--brand-dark);
-  --muted: color-mix(in srgb, var(--brand-light) 92%, var(--brand-dark) 8%);
+  --muted: var(--brand-mist);
   --muted-foreground: #737373;
-  --accent: color-mix(in srgb, var(--brand-light) 92%, var(--brand-dark) 8%);
+  --accent: var(--brand-mist);
   --accent-foreground: var(--brand-dark);
   --border: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
   --input: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
