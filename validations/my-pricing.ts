@@ -37,6 +37,20 @@ export const pricingFormSchema = z.object({
       (n) => n <= PRICING_LIMITS.amountMax,
       `Total must be at most ${PRICING_LIMITS.amountMax.toLocaleString("en-US")}`,
     ),
+  /** Optional hourly rate; "" or null → null. */
+  hourPrice: z
+    .union([z.string(), z.number()])
+    .nullish()
+    .transform((v) => (v === null || v === undefined ? "" : amountText(v)))
+    .refine(
+      (v) => v.length === 0 || AMOUNT_RE.test(v),
+      "Enter an hour price like 25 or 25.50 (max 2 decimals)",
+    )
+    .transform((v) => (v.length === 0 ? null : Number(v)))
+    .refine(
+      (n) => n === null || n <= PRICING_LIMITS.hourPriceMax,
+      `Hour price must be at most ${PRICING_LIMITS.hourPriceMax.toLocaleString("en-US")}`,
+    ),
 });
 
 export const pricingIdSchema = z.uuid("Invalid pricing");

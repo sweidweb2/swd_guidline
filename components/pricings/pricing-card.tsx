@@ -10,6 +10,11 @@ const updatedFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+/** Total ÷ hourly rate, rounded to one decimal ("100" or "12.5"). */
+function hoursFor(total: number, hourPrice: number) {
+  return (Math.round((total / hourPrice) * 10) / 10).toLocaleString("en-US");
+}
+
 /** Small quote sheet drawn in the card's image area. */
 function QuoteSheet({ pricing }: { pricing: MyPricing }) {
   return (
@@ -68,6 +73,17 @@ export function PricingCard({
         <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
           {formatAmount(pricing.totalAmount)}
         </p>
+        {pricing.hourPrice !== null ? (
+          <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+            {formatAmount(pricing.hourPrice)} / hour
+            {pricing.hourPrice > 0 ? (
+              <span>
+                {" "}
+                · ≈ {hoursFor(pricing.totalAmount, pricing.hourPrice)} hours
+              </span>
+            ) : null}
+          </p>
+        ) : null}
         <p className="mt-auto pt-4 text-xs text-muted-foreground">
           Updated {updatedFormat.format(new Date(pricing.updatedAt))}
         </p>

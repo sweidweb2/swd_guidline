@@ -30,6 +30,10 @@ function defaultsOf(pricing?: MyPricing): PricingFormInput {
   return {
     projectName: pricing?.projectName ?? "",
     totalAmount: pricing ? pricing.totalAmount.toFixed(2) : "",
+    hourPrice:
+      pricing?.hourPrice !== null && pricing?.hourPrice !== undefined
+        ? pricing.hourPrice.toFixed(2)
+        : "",
   };
 }
 
@@ -155,6 +159,42 @@ export function PricingFormDialog({
             {errors.totalAmount ? (
               <p className="text-sm text-destructive">
                 {errors.totalAmount.message}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor={`${ids}-hour`}>Hour price</Label>
+            <div className="relative">
+              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
+                $
+              </span>
+              <Input
+                id={`${ids}-hour`}
+                inputMode="decimal"
+                autoComplete="off"
+                maxLength={12}
+                placeholder="25.00"
+                aria-invalid={Boolean(errors.hourPrice)}
+                aria-describedby={`${ids}-hour-hint`}
+                disabled={pending}
+                className="pr-16 pl-7 tabular-nums"
+                {...register("hourPrice")}
+              />
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">
+                / hour
+              </span>
+            </div>
+            <p
+              id={`${ids}-hour-hint`}
+              className="text-xs text-muted-foreground"
+            >
+              Optional · up to{" "}
+              {PRICING_LIMITS.hourPriceMax.toLocaleString("en-US")}.
+            </p>
+            {errors.hourPrice ? (
+              <p className="text-sm text-destructive">
+                {errors.hourPrice.message}
               </p>
             ) : null}
           </div>

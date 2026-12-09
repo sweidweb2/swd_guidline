@@ -18,7 +18,7 @@ const s = (
   name,
   parentId,
   platform: null,
-  priceRange: null,
+  hoursRange: null,
   note: null,
 });
 const list = [

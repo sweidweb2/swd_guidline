@@ -2,8 +2,10 @@ export type Standard = {
   id: string;
   parentId: string | null;
   name: string;
+  /** One of STANDARD_PLATFORMS (key), or null. */
   platform: string | null;
-  priceRange: string | null;
+  /** Estimated effort, free text (e.g. "20 – 40 hours"). */
+  hoursRange: string | null;
   note: string | null;
 };
 

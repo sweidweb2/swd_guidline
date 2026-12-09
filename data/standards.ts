@@ -7,7 +7,7 @@ export async function getStandards(): Promise<Standard[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("web_pricing_standards")
-    .select("id, parent_id, name, platform, price_range, note")
+    .select("id, parent_id, name, platform, hours_range, note")
     .order("created_at", { ascending: true })
     .limit(STANDARD_LIMITS.maxStandards);
   if (error) throw error;
@@ -17,7 +17,7 @@ export async function getStandards(): Promise<Standard[]> {
     parentId: row.parent_id,
     name: row.name,
     platform: row.platform,
-    priceRange: row.price_range,
+    hoursRange: row.hours_range,
     note: row.note,
   }));
 }
