@@ -11,7 +11,6 @@ import {
   type ActionResult,
 } from "@/lib/actions";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 import {
   createUserSchema,
   deleteUserSchema,
@@ -34,22 +33,9 @@ function authError(context: string, error: { code?: string }): ActionResult {
   return friendly ? actionError(friendly) : internalError(context, error);
 }
 
-async function syncProfile(
-  id: string,
-  { fullName, email }: { fullName: string; email: string },
-): Promise<ActionResult> {
-  // Session client on purpose: RLS re-checks that the caller is an admin.
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("profiles")
-    .update({ full_name: fullName, email })
-    .eq("id", id);
-
-  if (error) return internalError("users.syncProfile", error);
-
-  revalidatePath(ROUTES.users);
-  return { status: "success" };
-}
+// `profiles` is a read model of auth.users kept in sync by DB triggers
+// (see 20261209130000_profiles_read_model.sql), so every action below is a
+// single atomic Auth Admin call — no second write that could drift.
 
 export async function createUser(
   input: CreateUserInput,
@@ -61,25 +47,16 @@ export async function createUser(
   if (!parsed.ok) return parsed.result;
 
   const { fullName, email, password } = parsed.data;
-  const admin = createAdminClient();
-  const { data, error } = await admin.auth.admin.createUser({
+  const { error } = await createAdminClient().auth.admin.createUser({
     email,
     password,
     email_confirm: true,
     user_metadata: { full_name: fullName },
+    // Portal-invited accounts are admins. app_metadata is service_role-only.
+    app_metadata: { role: "admin" },
   });
 
   if (error) return authError("users.create", error);
-  if (!data.user) return actionError("User was not created");
-
-  // The handle_new_user trigger already inserted full_name/email from
-  // user_metadata; only promote the role. Portal-invited accounts are admins,
-  // and `role` is writable by service_role only.
-  const { error: roleError } = await admin
-    .from("profiles")
-    .update({ role: "admin" })
-    .eq("id", data.user.id);
-  if (roleError) return internalError("users.create.role", roleError);
 
   revalidatePath(ROUTES.users);
   return { status: "success" };
@@ -103,7 +80,8 @@ export async function updateUser(
 
   if (error) return authError("users.update", error);
 
-  return syncProfile(id, { fullName, email });
+  revalidatePath(ROUTES.users);
+  return { status: "success" };
 }
 
 export async function deleteUser(

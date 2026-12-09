@@ -58,30 +58,18 @@ const { data: existing, error: lookupError } = await admin
   .maybeSingle();
 if (lookupError) fail("Failed to look up user", lookupError);
 
-let userId = existing?.id;
+// app_metadata is service_role-only; DB triggers copy role / name / email
+// into profiles (see 20261209130000_profiles_read_model.sql).
+const attributes = {
+  password,
+  email_confirm: true,
+  user_metadata: { full_name: fullName },
+  app_metadata: { role: "admin" },
+};
 
-if (userId) {
-  const { error } = await admin.auth.admin.updateUserById(userId, {
-    password,
-    email_confirm: true,
-    user_metadata: { full_name: fullName },
-  });
-  if (error) fail("Failed to update existing user", error);
-} else {
-  const { data, error } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    user_metadata: { full_name: fullName },
-  });
-  if (error || !data.user) fail("Failed to create user", error);
-  userId = data.user.id;
-}
-
-// `role` is writable by service_role only — this is how admins are made.
-const { error: profileError } = await admin
-  .from("profiles")
-  .upsert({ id: userId, email, full_name: fullName, role: "admin" });
-if (profileError) fail("Failed to upsert admin profile", profileError);
+const { error } = existing
+  ? await admin.auth.admin.updateUserById(existing.id, attributes)
+  : await admin.auth.admin.createUser({ email, ...attributes });
+if (error) fail(`Failed to ${existing ? "update" : "create"} user`, error);
 
 console.log(`${existing ? "Updated" : "Seeded"} admin: ${email}`);

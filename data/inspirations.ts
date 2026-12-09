@@ -7,21 +7,6 @@ import type { Inspiration } from "@/types/inspiration";
 /** Cache tag for inspirations data; invalidate with `updateTag` after writes. */
 export const INSPIRATIONS_TAG = "inspirations";
 
-function toInspiration(row: {
-  id: string;
-  path: string;
-  category: string;
-}): Inspiration {
-  const host = hostLabel(row.path);
-  return {
-    id: row.id,
-    url: row.path,
-    category: row.category,
-    title: host,
-    description: `${row.category}: ${host}`,
-  };
-}
-
 /**
  * Public inspirations list, cached across requests until a write calls
  * `updateTag(INSPIRATIONS_TAG)`, which also purges the statically rendered
@@ -41,7 +26,12 @@ export const getInspirations = unstable_cache(
       if (process.env.NEXT_PHASE === "phase-production-build") return [];
       throw error;
     }
-    return (data ?? []).map(toInspiration);
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      url: row.path,
+      category: row.category,
+      title: hostLabel(row.path),
+    }));
   },
   [INSPIRATIONS_TAG],
   // Hourly expiry backs up updateTag (rows edited in Studio, a failed build fetch).
