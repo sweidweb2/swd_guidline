@@ -1,22 +1,31 @@
 import { NextResponse } from "next/server";
 
-import { getAuthUser } from "@/data/auth";
+import { getVerifiedAdminUser } from "@/data/auth";
 import { readBackupManifest } from "../_lib/read";
 
 export const dynamic = "force-dynamic";
 
-/** Row counts per table (portal users only). */
+/** Row counts per table (admins only). */
 export async function GET() {
-  const user = await getAuthUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // Full-database export via the service-role client: admins only, verified
+  // against the Auth server (not just a signed-in session).
+  const admin = await getVerifiedAdminUser();
+  if (!admin) {
+    return NextResponse.json(
+      { error: "Forbidden" },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
   }
   try {
     return NextResponse.json(await readBackupManifest(), {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Backup failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+    // Log details server-side; never echo DB/Auth internals to the client.
+    console.error("[api.backup]", error);
+    return NextResponse.json(
+      { error: "Backup failed" },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }
