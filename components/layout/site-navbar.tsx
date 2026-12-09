@@ -22,15 +22,18 @@ import { cn } from "@/lib/utils";
 
 type SiteNavbarProps = {
   labels: SiteNavLabels;
+  /** Visitor is known to be signed out (auth pages): skip the session request. */
+  anonymous?: boolean;
 };
 
 function isNavActive(pathname: string, href: string) {
   return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }
 
-export function SiteNavbar({ labels }: SiteNavbarProps) {
+export function SiteNavbar({ labels, anonymous = false }: SiteNavbarProps) {
   // Resolved client-side so marketing pages can be statically rendered.
-  const authenticated = useSession({ fresh: true })?.authenticated === true;
+  const authenticated =
+    useSession({ fresh: true, skip: anonymous })?.authenticated === true;
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const dashboardHref = labels.dashboard?.href ?? ROUTES.dashboard;

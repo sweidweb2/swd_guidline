@@ -44,7 +44,8 @@ export const getInspirations = unstable_cache(
     return (data ?? []).map(toInspiration);
   },
   [INSPIRATIONS_TAG],
-  { tags: [INSPIRATIONS_TAG] },
+  // Hourly expiry backs up updateTag (rows edited in Studio, a failed build fetch).
+  { tags: [INSPIRATIONS_TAG], revalidate: 3600 },
 );
 
 /** Unique, sorted categories derived from already-loaded items (no extra query). */

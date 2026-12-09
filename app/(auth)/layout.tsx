@@ -8,7 +8,8 @@ import { SiteNavbar } from "@/components/layout/site-navbar";
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <SiteNavbar labels={siteNavLabels()} />
+      {/* The proxy redirects signed-in users away from auth pages. */}
+      <SiteNavbar labels={siteNavLabels()} anonymous />
       <div className="flex flex-1 flex-col">{children}</div>
       <SiteFooter labels={siteFooterLabels()} />
     </>

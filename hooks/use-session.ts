@@ -30,10 +30,18 @@ function loadSession(fresh: boolean): Promise<SessionInfo> {
  *
  * Returns `null` until known.
  */
-export function useSession({ fresh = false }: { fresh?: boolean } = {}) {
+export function useSession({
+  fresh = false,
+  skip = false,
+}: {
+  fresh?: boolean;
+  /** Known anonymous (e.g. /login, which the proxy redirects when signed in). */
+  skip?: boolean;
+} = {}) {
   const [session, setSession] = useState<SessionInfo | null>(null);
 
   useEffect(() => {
+    if (skip) return;
     let active = true;
     void loadSession(fresh).then((value) => {
       if (active) setSession(value);
@@ -41,7 +49,7 @@ export function useSession({ fresh = false }: { fresh?: boolean } = {}) {
     return () => {
       active = false;
     };
-  }, [fresh]);
+  }, [fresh, skip]);
 
   return session;
 }
