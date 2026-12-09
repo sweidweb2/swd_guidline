@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   formatHours,
+  platformBadgeClass,
   platformLabel,
   STANDARD_LIMITS,
 } from "@/constants/standards";
@@ -156,7 +157,12 @@ export function StandardsTree({
             >
               <Cell label="Platform">
                 {node.platform ? (
-                  <span className="inline-flex max-w-full rounded-md bg-muted px-2 py-0.5 text-xs font-medium break-words text-foreground">
+                  <span
+                    className={cn(
+                      "inline-flex max-w-full rounded-full px-2.5 py-0.5 text-xs font-medium break-words ring-1 ring-inset",
+                      platformBadgeClass(node.platform),
+                    )}
+                  >
                     {platformLabel(node.platform)}
                   </span>
                 ) : null}

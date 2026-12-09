@@ -27,6 +27,28 @@ export const STANDARD_PLATFORM_VALUES = STANDARD_PLATFORMS.map(
   (p) => p.value,
 ) as [StandardPlatform, ...StandardPlatform[]];
 
+/** Badge colours per platform (tinted background + readable text). */
+export const PLATFORM_BADGE_CLASSES: Record<StandardPlatform, string> = {
+  web: "bg-sky-100 text-sky-800 ring-sky-200 dark:bg-sky-400/15 dark:text-sky-300 dark:ring-sky-400/25",
+  mobile:
+    "bg-violet-100 text-violet-800 ring-violet-200 dark:bg-violet-400/15 dark:text-violet-300 dark:ring-violet-400/25",
+  desktop:
+    "bg-amber-100 text-amber-900 ring-amber-200 dark:bg-amber-400/15 dark:text-amber-300 dark:ring-amber-400/25",
+  cross_platform:
+    "bg-emerald-100 text-emerald-800 ring-emerald-200 dark:bg-emerald-400/15 dark:text-emerald-300 dark:ring-emerald-400/25",
+  backend:
+    "bg-rose-100 text-rose-800 ring-rose-200 dark:bg-rose-400/15 dark:text-rose-300 dark:ring-rose-400/25",
+  other:
+    "bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-400/10 dark:text-indigo-300 dark:ring-indigo-400/20",
+};
+
+export function platformBadgeClass(value: string | null): string {
+  return (
+    PLATFORM_BADGE_CLASSES[value as StandardPlatform] ??
+    PLATFORM_BADGE_CLASSES.other
+  );
+}
+
 export function platformLabel(value: string | null): string | null {
   if (!value) return null;
   return STANDARD_PLATFORMS.find((p) => p.value === value)?.label ?? value;
