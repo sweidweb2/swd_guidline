@@ -49,7 +49,10 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      // Legacy locale prefixes → same path without locale (`:path*` also matches `/en`).
+      // Legacy locale prefixes → same path without locale. The bare prefix
+      // needs its own rule: `/:path*` with zero segments yields an empty
+      // Location header, which browsers treat as a redirect to itself.
+      { source: "/:locale(en|fr)", destination: "/", permanent: false },
       {
         source: "/:locale(en|fr)/:path*",
         destination: "/:path*",
