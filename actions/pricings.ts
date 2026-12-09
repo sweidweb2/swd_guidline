@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { PRICING_LIMITS } from "@/constants/pricings";
 import { publicPath } from "@/constants/routes";
 import { getAuthUser } from "@/data/auth";
-import { dbErrorMessage } from "@/lib/actions";
+import { dbErrorMessage, validationError } from "@/lib/actions";
 import { createClient } from "@/lib/supabase/server";
 import {
   pricingFormSchema,
@@ -25,13 +25,6 @@ const SIGNED_OUT: Failure = {
   message: "You must be signed in",
 };
 
-function issue(error: { issues: { message: string }[] }): Failure {
-  return {
-    status: "validation_error",
-    message: error.issues[0]?.message ?? "Invalid data",
-  };
-}
-
 function revalidatePricings() {
   revalidatePath(publicPath("pricings"));
 }
@@ -43,7 +36,7 @@ export async function createPricing(
   if (!user) return SIGNED_OUT;
 
   const parsed = pricingFormSchema.safeParse(input);
-  if (!parsed.success) return issue(parsed.error);
+  if (!parsed.success) return validationError(parsed.error);
 
   const supabase = await createClient();
   const { count, error: countError } = await supabase
@@ -91,7 +84,7 @@ export async function updatePricing(
   const parsedId = pricingIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid pricing" };
   const parsed = pricingFormSchema.safeParse(input);
-  if (!parsed.success) return issue(parsed.error);
+  if (!parsed.success) return validationError(parsed.error);
 
   // RLS only lets the owner update; no row back means not found / not yours.
   const supabase = await createClient();

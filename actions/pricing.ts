@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { ROUTES } from "@/constants/routes";
 import { getVerifiedAdminUser } from "@/data/auth";
-import { dbErrorMessage } from "@/lib/actions";
+import { dbErrorMessage, validationError } from "@/lib/actions";
 import { PRICING_ID } from "@/data/pricing";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { MAX_TABLE_COLUMNS, tablesFit } from "@/lib/rich-text/tables";
@@ -33,10 +33,7 @@ export async function updatePricing(
 
   const parsed = updatePricingSchema.safeParse(input);
   if (!parsed.success) {
-    return {
-      status: "validation_error",
-      message: parsed.error.issues[0]?.message ?? "Invalid data",
-    };
+    return validationError(parsed.error);
   }
 
   const body = isRichTextEmpty(parsed.data.description)

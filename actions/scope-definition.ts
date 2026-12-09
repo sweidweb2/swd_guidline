@@ -3,12 +3,11 @@
 import { revalidatePath } from "next/cache";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { match, P } from "ts-pattern";
-import type { z } from "zod";
 
 import { ROUTES, scopeDefinitionDocPath } from "@/constants/routes";
 import { DOC_LIMITS } from "@/constants/scope-definition";
 import { getVerifiedAdminUser } from "@/data/auth";
-import { dbErrorMessage } from "@/lib/actions";
+import { dbErrorMessage, validationError } from "@/lib/actions";
 import { SCOPE_DEFINITION_ID } from "@/data/scope-definition";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
@@ -26,13 +25,6 @@ import {
 type Failure =
   | { status: "error"; message: string }
   | { status: "validation_error"; message: string };
-
-function validationError(error: z.ZodError): Failure {
-  return {
-    status: "validation_error",
-    message: error.issues[0]?.message ?? "Invalid data",
-  };
-}
 
 /** Sanitize editor HTML; empty editor → "". Null when over `max`. */
 function cleanRichText(html: string, max: number): string | null {

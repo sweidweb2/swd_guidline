@@ -5,7 +5,7 @@ import { match, P } from "ts-pattern";
 
 import { ROUTES } from "@/constants/routes";
 import { getVerifiedAdminUser } from "@/data/auth";
-import { dbErrorMessage } from "@/lib/actions";
+import { dbErrorMessage, validationError } from "@/lib/actions";
 import { CLIENT_DISCOVERY_ID } from "@/data/client-discovery";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
@@ -28,10 +28,7 @@ export async function updateClientDiscovery(
 
   const parsed = updateClientDiscoverySchema.safeParse(input);
   if (!parsed.success) {
-    return {
-      status: "validation_error",
-      message: parsed.error.issues[0]?.message ?? "Invalid data",
-    };
+    return validationError(parsed.error);
   }
 
   const description = isRichTextEmpty(parsed.data.description)

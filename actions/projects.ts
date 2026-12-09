@@ -11,7 +11,7 @@ import {
   PROJECT_LIMITS,
 } from "@/constants/projects";
 import { getVerifiedAdminUser } from "@/data/auth";
-import { dbErrorMessage } from "@/lib/actions";
+import { dbErrorMessage, validationError } from "@/lib/actions";
 import { createClient } from "@/lib/supabase/server";
 import {
   projectIdSchema,
@@ -25,10 +25,6 @@ export type ProjectActionResult =
   | { status: "validation_error"; message: string };
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
-
-function firstIssue(error: { issues: { message: string }[] }) {
-  return error.issues[0]?.message ?? "Invalid project data";
-}
 
 /** The image must already be uploaded to the bucket by this session. */
 async function imageExists(supabase: Supabase, path: string | null) {
@@ -69,7 +65,7 @@ export async function createProject(
 
   const parsed = projectSchema.safeParse(input);
   if (!parsed.success) {
-    return { status: "validation_error", message: firstIssue(parsed.error) };
+    return validationError(parsed.error, "Invalid project data");
   }
   const { name, description, githubUrl, websiteUrl, imagePath, order } =
     parsed.data;
@@ -140,7 +136,7 @@ export async function updateProject(
   const parsed = projectSchema.safeParse(input);
   if (!parsedId.success) return { status: "error", message: "Invalid project" };
   if (!parsed.success) {
-    return { status: "validation_error", message: firstIssue(parsed.error) };
+    return validationError(parsed.error, "Invalid project data");
   }
   const { name, description, githubUrl, websiteUrl, imagePath, order } =
     parsed.data;

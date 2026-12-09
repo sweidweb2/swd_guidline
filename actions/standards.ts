@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { ROUTES } from "@/constants/routes";
 import { STANDARD_LIMITS } from "@/constants/standards";
 import { getVerifiedAdminUser } from "@/data/auth";
-import { dbErrorMessage } from "@/lib/actions";
+import { dbErrorMessage, validationError } from "@/lib/actions";
 import { createClient } from "@/lib/supabase/server";
 import {
   standardFormSchema,
@@ -24,13 +24,6 @@ const SIGNED_OUT: Failure = {
   status: "error",
   message: "You are not allowed to do that",
 };
-
-function issue(error: { issues: { message: string }[] }): Failure {
-  return {
-    status: "validation_error",
-    message: error.issues[0]?.message ?? "Invalid data",
-  };
-}
 
 /** Database errors → readable messages (tree rules come from a trigger). */
 function dbError(error: { code?: string; message: string }): Failure {
@@ -62,7 +55,7 @@ export async function createStandard(
   if (!user) return SIGNED_OUT;
 
   const parsed = standardFormSchema.safeParse(input);
-  if (!parsed.success) return issue(parsed.error);
+  if (!parsed.success) return validationError(parsed.error);
 
   const supabase = await createClient();
   const { count, error: countError } = await supabase
@@ -99,7 +92,7 @@ export async function updateStandard(
     return { status: "error", message: "Invalid standard" };
   }
   const parsed = standardFormSchema.safeParse(input);
-  if (!parsed.success) return issue(parsed.error);
+  if (!parsed.success) return validationError(parsed.error);
   if (parsed.data.parentId === parsedId.data) {
     return {
       status: "validation_error",

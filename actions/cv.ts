@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { CV_LIMITS, CV_SECTION_LIMITS } from "@/constants/cv";
 import { cvPath, publicPath } from "@/constants/routes";
 import { getAuthUser } from "@/data/auth";
-import { dbErrorMessage } from "@/lib/actions";
+import { dbErrorMessage, validationError } from "@/lib/actions";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -29,13 +29,6 @@ const SIGNED_OUT: Failure = {
   status: "error",
   message: "You must be signed in",
 };
-
-function issue(error: { issues: { message: string }[] }): Failure {
-  return {
-    status: "validation_error",
-    message: error.issues[0]?.message ?? "Invalid data",
-  };
-}
 
 function revalidateCv(id?: string) {
   revalidatePath(publicPath("cv"));
@@ -67,7 +60,7 @@ export async function createCv(input: CvFormInput): Promise<CvActionResult> {
   if (!user) return SIGNED_OUT;
 
   const parsed = cvFormSchema.safeParse(input);
-  if (!parsed.success) return issue(parsed.error);
+  if (!parsed.success) return validationError(parsed.error);
 
   const supabase = await createClient();
   const { count, error: countError } = await supabase
@@ -109,7 +102,7 @@ export async function updateCv(
   const parsedId = cvIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid CV" };
   const parsed = cvFormSchema.safeParse(input);
-  if (!parsed.success) return issue(parsed.error);
+  if (!parsed.success) return validationError(parsed.error);
 
   // RLS only lets the owner update; no row back means not found / not yours.
   const supabase = await createClient();
@@ -162,7 +155,7 @@ export async function createCvSection(
   const parsedCvId = cvIdSchema.safeParse(cvId);
   if (!parsedCvId.success) return { status: "error", message: "Invalid CV" };
   const parsed = cvSectionFormSchema.safeParse(input);
-  if (!parsed.success) return issue(parsed.error);
+  if (!parsed.success) return validationError(parsed.error);
   const body = cleanBody(parsed.data.body);
   if (body === null) {
     return { status: "validation_error", message: "Content is too long" };
@@ -217,7 +210,7 @@ export async function updateCvSection(
   const parsedId = cvSectionIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid section" };
   const parsed = cvSectionFormSchema.safeParse(input);
-  if (!parsed.success) return issue(parsed.error);
+  if (!parsed.success) return validationError(parsed.error);
   const body = cleanBody(parsed.data.body);
   if (body === null) {
     return { status: "validation_error", message: "Content is too long" };
@@ -271,7 +264,7 @@ export async function moveCvSection(
   const parsedId = cvSectionIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid section" };
   const parsedPosition = cvSectionPositionSchema.safeParse(position);
-  if (!parsedPosition.success) return issue(parsedPosition.error);
+  if (!parsedPosition.success) return validationError(parsedPosition.error);
 
   const supabase = await createClient();
   const { data: section, error: readError } = await supabase

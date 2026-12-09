@@ -51,6 +51,17 @@ export async function requireAdminUser() {
       } as const);
 }
 
+/** Validation failure result: the first zod issue's message, else `fallback`. */
+export function validationError(
+  error: { issues: { message: string }[] },
+  fallback = "Invalid data",
+) {
+  return {
+    status: "validation_error",
+    message: error.issues[0]?.message ?? fallback,
+  } as const satisfies ActionFailure;
+}
+
 /** Validate action input; on failure, the first issue becomes the result message. */
 export function parseInput<S extends z.ZodType>(
   schema: S,
@@ -61,9 +72,6 @@ export function parseInput<S extends z.ZodType>(
   if (parsed.success) return { ok: true, data: parsed.data } as const;
   return {
     ok: false,
-    result: {
-      status: "validation_error",
-      message: parsed.error.issues[0]?.message ?? fallback,
-    } satisfies ActionFailure,
+    result: validationError(parsed.error, fallback),
   } as const;
 }

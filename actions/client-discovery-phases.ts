@@ -3,12 +3,11 @@
 import { revalidatePath } from "next/cache";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { match, P } from "ts-pattern";
-import type { z } from "zod";
 
 import { PHASE_LIMITS } from "@/constants/client-discovery";
 import { ROUTES } from "@/constants/routes";
 import { getVerifiedAdminUser } from "@/data/auth";
-import { dbErrorMessage } from "@/lib/actions";
+import { dbErrorMessage, validationError } from "@/lib/actions";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -26,13 +25,6 @@ export type PhaseActionResult =
   | { status: "validation_error"; message: string };
 
 type Failure = Exclude<PhaseActionResult, { status: "success" }>;
-
-function validationError(error: z.ZodError): Failure {
-  return {
-    status: "validation_error",
-    message: error.issues[0]?.message ?? "Invalid phase data",
-  };
-}
 
 /** Sanitize editor HTML; empty editor → "". Null when over the limit. */
 function cleanDescription(html: string): string | null {
@@ -75,7 +67,8 @@ export async function createPhase(
     return { status: "error", message: "You are not allowed to do that" };
 
   const parsed = createPhaseSchema.safeParse(input);
-  if (!parsed.success) return validationError(parsed.error);
+  if (!parsed.success)
+    return validationError(parsed.error, "Invalid phase data");
 
   const description = cleanDescription(parsed.data.description);
   if (description === null) return TOO_LONG;
@@ -119,7 +112,8 @@ export async function updatePhase(
     return { status: "error", message: "You are not allowed to do that" };
 
   const parsed = updatePhaseSchema.safeParse(input);
-  if (!parsed.success) return validationError(parsed.error);
+  if (!parsed.success)
+    return validationError(parsed.error, "Invalid phase data");
 
   const description = cleanDescription(parsed.data.description);
   if (description === null) return TOO_LONG;
@@ -148,7 +142,8 @@ export async function deletePhase(
     return { status: "error", message: "You are not allowed to do that" };
 
   const parsed = deletePhaseSchema.safeParse(input);
-  if (!parsed.success) return validationError(parsed.error);
+  if (!parsed.success)
+    return validationError(parsed.error, "Invalid phase data");
 
   const supabase = await createClient();
   const { data, error } = await supabase
