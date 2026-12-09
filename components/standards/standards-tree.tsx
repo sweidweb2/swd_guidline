@@ -35,7 +35,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { platformLabel, STANDARD_LIMITS } from "@/constants/standards";
+import {
+  formatHours,
+  platformLabel,
+  STANDARD_LIMITS,
+} from "@/constants/standards";
 import { buildTree, descendantIds } from "@/lib/standards/tree";
 import { cn } from "@/lib/utils";
 import type { Standard, StandardNode } from "@/types/standard";
@@ -158,9 +162,9 @@ export function StandardsTree({
                 ) : null}
               </Cell>
               <Cell label="Hours">
-                {node.hoursRange ? (
+                {formatHours(node) ? (
                   <span className="font-medium break-words text-foreground tabular-nums">
-                    {node.hoursRange}
+                    {formatHours(node)}
                   </span>
                 ) : null}
               </Cell>

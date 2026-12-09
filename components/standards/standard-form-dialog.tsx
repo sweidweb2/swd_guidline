@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { STANDARD_LIMITS, STANDARD_PLATFORMS } from "@/constants/standards";
 import {
@@ -70,7 +71,10 @@ export function StandardFormDialog({
   const defaults: StandardFormInput = {
     name: standard?.name ?? "",
     platform: standard?.platform ?? "",
-    hoursRange: standard?.hoursRange ?? "",
+    isRange: standard ? standard.minHours !== null : false,
+    hours: standard?.hours?.toString() ?? "",
+    minHours: standard?.minHours?.toString() ?? "",
+    maxHours: standard?.maxHours?.toString() ?? "",
     note: standard?.note ?? "",
     parentId: standard ? (standard.parentId ?? "") : (parentId ?? ""),
   };
@@ -88,6 +92,7 @@ export function StandardFormDialog({
     defaultValues: defaults,
   });
   const note = useWatch({ control, name: "note" }) ?? "";
+  const isRange = useWatch({ control, name: "isRange" }) ?? false;
 
   // Parent choices: never itself or its own children, and never so deep
   // that the moved branch would exceed the level limit.
@@ -206,7 +211,7 @@ export function StandardFormDialog({
             {error(errors.parentId?.message)}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor={`${ids}-platform`}>Platform</Label>
               <Controller
@@ -240,20 +245,72 @@ export function StandardFormDialog({
               />
               {error(errors.platform?.message)}
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor={`${ids}-hours`}>Hours range</Label>
-              <Input
-                id={`${ids}-hours`}
-                autoComplete="off"
-                maxLength={STANDARD_LIMITS.hoursRangeMax}
-                placeholder="e.g. 20 – 40 hours"
-                aria-invalid={Boolean(errors.hoursRange)}
-                disabled={pending}
-                {...register("hoursRange")}
-              />
-              {error(errors.hoursRange?.message)}
-            </div>
           </div>
+
+          <fieldset className="grid gap-2">
+            <div className="flex items-center justify-between gap-3">
+              <legend className="text-sm leading-none font-medium">
+                {isRange ? "Hours range" : "Hours"}
+              </legend>
+              <label
+                htmlFor={`${ids}-range`}
+                className="inline-flex cursor-pointer items-center gap-2 text-sm text-muted-foreground"
+              >
+                Range
+                <Controller
+                  control={control}
+                  name="isRange"
+                  render={({ field }) => (
+                    <Switch
+                      id={`${ids}-range`}
+                      checked={field.value ?? false}
+                      onCheckedChange={field.onChange}
+                      disabled={pending}
+                    />
+                  )}
+                />
+              </label>
+            </div>
+            {isRange ? (
+              <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2">
+                <HoursInput
+                  id={`${ids}-min`}
+                  label="Min hours"
+                  invalid={Boolean(errors.minHours)}
+                  disabled={pending}
+                  {...register("minHours")}
+                />
+                <span aria-hidden className="pt-2 text-muted-foreground">
+                  –
+                </span>
+                <HoursInput
+                  id={`${ids}-max`}
+                  label="Max hours"
+                  invalid={Boolean(errors.maxHours)}
+                  disabled={pending}
+                  {...register("maxHours")}
+                />
+              </div>
+            ) : (
+              <HoursInput
+                id={`${ids}-hours`}
+                label="Hours"
+                invalid={Boolean(errors.hours)}
+                disabled={pending}
+                {...register("hours")}
+              />
+            )}
+            <p className="text-xs text-muted-foreground">
+              Optional · up to{" "}
+              {STANDARD_LIMITS.hoursMax.toLocaleString("en-US")}, one decimal
+              (e.g. 2.5).
+            </p>
+            {error(
+              isRange
+                ? (errors.minHours?.message ?? errors.maxHours?.message)
+                : errors.hours?.message,
+            )}
+          </fieldset>
 
           <div className="grid gap-2">
             <div className="flex items-baseline justify-between gap-2">
@@ -290,5 +347,38 @@ export function StandardFormDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Number input for hours with an "h" suffix; label is for screen readers. */
+function HoursInput({
+  id,
+  label,
+  invalid,
+  ...props
+}: React.ComponentProps<typeof Input> & { label: string; invalid: boolean }) {
+  return (
+    <div className="relative">
+      <Input
+        id={id}
+        inputMode="decimal"
+        autoComplete="off"
+        maxLength={7}
+        placeholder={
+          label === "Max hours"
+            ? "Max"
+            : label === "Min hours"
+              ? "Min"
+              : "e.g. 40"
+        }
+        aria-label={label}
+        aria-invalid={invalid}
+        className="pr-8 tabular-nums"
+        {...props}
+      />
+      <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">
+        h
+      </span>
+    </div>
   );
 }

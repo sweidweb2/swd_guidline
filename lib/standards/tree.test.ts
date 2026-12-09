@@ -18,7 +18,9 @@ const s = (
   name,
   parentId,
   platform: null,
-  hoursRange: null,
+  hours: null,
+  minHours: null,
+  maxHours: null,
   note: null,
 });
 const list = [

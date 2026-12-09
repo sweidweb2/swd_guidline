@@ -398,7 +398,9 @@ export type Database = {
           note: string | null;
           parent_id: string | null;
           platform: string | null;
-          hours_range: string | null;
+          hours: number | null;
+          max_hours: number | null;
+          min_hours: number | null;
           updated_at: string;
         };
         Insert: {
@@ -409,7 +411,9 @@ export type Database = {
           note?: string | null;
           parent_id?: string | null;
           platform?: string | null;
-          hours_range?: string | null;
+          hours?: number | null;
+          max_hours?: number | null;
+          min_hours?: number | null;
           updated_at?: string;
         };
         Update: {
@@ -420,7 +424,9 @@ export type Database = {
           note?: string | null;
           parent_id?: string | null;
           platform?: string | null;
-          hours_range?: string | null;
+          hours?: number | null;
+          max_hours?: number | null;
+          min_hours?: number | null;
           updated_at?: string;
         };
         Relationships: [
