@@ -1,3 +1,8 @@
+import { redirect } from "next/navigation";
+
+import { ROUTES } from "@/constants/routes";
+
+/** The portal opens on Backup (the dashboard home was removed for now). */
 export default function DashboardPage() {
-  return <div className="flex flex-1" />;
+  redirect(ROUTES.backup);
 }

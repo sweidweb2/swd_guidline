@@ -45,6 +45,7 @@ export type Database = {
           key: string;
           window_start: string;
         };
+        ComputedFields: never;
         Insert: {
           hits?: number;
           key: string;
@@ -57,6 +58,148 @@ export type Database = {
         };
         Relationships: [];
       };
+      client_discovery: {
+        Row: {
+          created_at: string;
+          description: string;
+          id: number;
+          name: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description?: string;
+          id?: number;
+          name: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          description?: string;
+          id?: number;
+          name?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      client_discovery_phases: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          id: string;
+          name: string;
+          order_number: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          id?: string;
+          name: string;
+          order_number: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          id?: string;
+          name?: string;
+          order_number?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      cv_sections: {
+        Row: {
+          body: string;
+          created_at: string;
+          cv_id: string;
+          id: string;
+          name: string;
+          sort_order: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string;
+          created_at?: string;
+          cv_id: string;
+          id?: string;
+          name: string;
+          /** Optional: a BEFORE INSERT trigger appends at the end. */
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          cv_id?: string;
+          id?: string;
+          name?: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cv_sections_cv_id_fkey";
+            columns: ["cv_id"];
+            isOneToOne: false;
+            referencedRelation: "cvs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cvs: {
+        Row: {
+          address: string | null;
+          created_at: string;
+          email: string | null;
+          id: string;
+          job_title: string | null;
+          linkedin_url: string | null;
+          name: string;
+          phone: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          job_title?: string | null;
+          linkedin_url?: string | null;
+          name: string;
+          phone?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          address?: string | null;
+          created_at?: string;
+          email?: string | null;
+          id?: string;
+          job_title?: string | null;
+          linkedin_url?: string | null;
+          name?: string;
+          phone?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       inspirations: {
         Row: {
           category: string;
@@ -66,6 +209,7 @@ export type Database = {
           path: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           category: string;
           created_at?: string;
@@ -84,6 +228,65 @@ export type Database = {
         };
         Relationships: [];
       };
+      pricing: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: number;
+          name: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string;
+          created_at?: string;
+          id?: number;
+          name: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: number;
+          name?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      pricings: {
+        Row: {
+          created_at: string;
+          hour_price: number | null;
+          id: string;
+          project_name: string;
+          total_amount: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          hour_price?: number | null;
+          id?: string;
+          project_name: string;
+          total_amount: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          hour_price?: number | null;
+          id?: string;
+          project_name?: string;
+          total_amount?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -93,6 +296,7 @@ export type Database = {
           role: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           email: string;
@@ -111,6 +315,166 @@ export type Database = {
         };
         Relationships: [];
       };
+      projects: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          github_url: string | null;
+          id: string;
+          image_path: string | null;
+          name: string;
+          sort_order: number;
+          updated_at: string;
+          website_url: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          github_url?: string | null;
+          id?: string;
+          image_path?: string | null;
+          name: string;
+          /** Optional: a BEFORE INSERT trigger appends at the end. */
+          sort_order?: number;
+          updated_at?: string;
+          website_url?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          github_url?: string | null;
+          id?: string;
+          image_path?: string | null;
+          name?: string;
+          sort_order?: number;
+          updated_at?: string;
+          website_url?: string | null;
+        };
+        Relationships: [];
+      };
+      scope_definition: {
+        Row: {
+          created_at: string;
+          description: string;
+          id: number;
+          name: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description?: string;
+          id?: number;
+          name: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          description?: string;
+          id?: number;
+          name?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      scope_definition_docs: {
+        Row: {
+          body: string;
+          cover_description: string;
+          cover_name: string;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          id: string;
+          name: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string;
+          cover_description?: string;
+          cover_name: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          id?: string;
+          name: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          body?: string;
+          cover_description?: string;
+          cover_name?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          id?: string;
+          name?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      web_pricing_standards: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          hours: number | null;
+          id: string;
+          max_hours: number | null;
+          min_hours: number | null;
+          name: string;
+          note: string | null;
+          parent_id: string | null;
+          platform: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          hours?: number | null;
+          id?: string;
+          max_hours?: number | null;
+          min_hours?: number | null;
+          name: string;
+          note?: string | null;
+          parent_id?: string | null;
+          platform?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          hours?: number | null;
+          id?: string;
+          max_hours?: number | null;
+          min_hours?: number | null;
+          name?: string;
+          note?: string | null;
+          parent_id?: string | null;
+          platform?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "web_pricing_standards_parent_id_fkey";
+            columns: ["parent_id"];
+            isOneToOne: false;
+            referencedRelation: "web_pricing_standards";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -120,7 +484,15 @@ export type Database = {
         Args: { p_key: string; p_limit: number; p_window_seconds: number };
         Returns: boolean;
       };
-      is_admin: { Args: never; Returns: boolean };
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      move_cv_section: {
+        Args: { p_id: string; p_position: number };
+        Returns: number;
+      };
+      move_project: {
+        Args: { p_id: string; p_position: number };
+        Returns: number;
+      };
       reset_rate_limit: { Args: { p_key: string }; Returns: undefined };
     };
     Enums: {

@@ -6,28 +6,57 @@ export type NavItem = {
   label: string;
 };
 
+/** A navbar entry that opens a dropdown of links. */
+export type NavGroup = {
+  label: string;
+  items: NavItem[];
+};
+
+export type NavEntry = NavItem | NavGroup;
+
+export function isNavGroup(entry: NavEntry): entry is NavGroup {
+  return "items" in entry;
+}
+
 export type SiteNavLabels = {
   brand: string;
-  items: NavItem[];
+  items: NavEntry[];
   menuLabel: string;
   dashboard: NavItem;
   login: NavItem;
 };
 
-const NAV: { slug: PublicPageSlug; label: string }[] = [
+type NavLink = { slug: PublicPageSlug; label: string };
+
+const NAV: (NavLink | { label: string; items: NavLink[] })[] = [
   { slug: "", label: "Home" },
+  { slug: "about", label: "About" },
   { slug: "inspirations", label: "Inspirations" },
   { slug: "sections", label: "Sections" },
+  { slug: "pricings", label: "Pricings" },
+  {
+    label: "My portfolio",
+    items: [
+      { slug: "portfolio", label: "My projects" },
+      { slug: "cv", label: "My CV" },
+    ],
+  },
 ];
+
+const toItem = ({ slug, label }: NavLink): NavItem => ({
+  href: publicPath(slug),
+  label,
+});
 
 export function siteNavLabels(): SiteNavLabels {
   return {
     brand: "SWD Guideline",
     menuLabel: "Menu",
-    items: NAV.map(({ slug, label }) => ({
-      href: publicPath(slug),
-      label,
-    })),
+    items: NAV.map((entry) =>
+      "items" in entry
+        ? { label: entry.label, items: entry.items.map(toItem) }
+        : toItem(entry),
+    ),
     dashboard: { href: ROUTES.dashboard, label: "Dashboard" },
     login: { href: ROUTES.login, label: "Login" },
   };

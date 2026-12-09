@@ -12,10 +12,13 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const { user, response, cookiesToSet } = await updateSession(request);
 
+  const isDashboard =
+    pathname === ROUTES.dashboard ||
+    pathname.startsWith(`${ROUTES.dashboard}/`);
   const isLogin =
     pathname === ROUTES.login || pathname.startsWith(`${ROUTES.login}/`);
 
-  if (!isLogin && !user) {
+  if (isDashboard && !user) {
     return redirectWithSession(request, ROUTES.login, cookiesToSet);
   }
 
@@ -26,10 +29,22 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-// Only routes that need a server-side session. Public marketing pages
-// (/, /sections, /inspirations) resolve auth in the browser via
-// /api/session, so they skip the proxy (and its Auth call) entirely,
-// including link prefetches.
+// Only routes that read the session on the server. They need the proxy to
+// refresh an expired token and persist the rotated cookies (Server
+// Components can't set cookies). The content pages below handle access
+// themselves (admin tools / notFound), so they only get the refresh.
+// Static pages (/, /sections, /inspirations, /about) resolve auth in the
+// browser via /api/session and skip the proxy entirely.
 export const config = {
-  matcher: ["/dashboard/:path*", "/login/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/login/:path*",
+    "/client-discovery/:path*",
+    "/cv/:path*",
+    "/portfolio/:path*",
+    "/pricing-guide/:path*",
+    "/pricings/:path*",
+    "/scope-definition/:path*",
+    "/standards/:path*",
+  ],
 };

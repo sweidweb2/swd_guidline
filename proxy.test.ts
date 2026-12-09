@@ -58,10 +58,30 @@ describe("proxy auth gating", () => {
   });
 });
 
+it("refreshes the session on content pages without forcing a login", async () => {
+  const response = session(null);
+  await expect(proxy(request("/portfolio"))).resolves.toBe(response);
+  await expect(proxy(request("/cv/abc"))).resolves.toBe(response);
+});
+
 describe("proxy matcher", () => {
-  it("only runs on routes that need a server-side session", () => {
-    // Public pages (/, /sections, /inspirations) must stay out so they can be
-    // served static without a per-request Auth call.
-    expect(config.matcher).toEqual(["/dashboard/:path*", "/login/:path*"]);
+  it("skips static pages so they need no per-request Auth call", () => {
+    const matcher = config.matcher.join(" ");
+    for (const path of ["/", "/sections", "/inspirations", "/about"]) {
+      expect(matcher).not.toContain(`"${path}/`);
+      expect(config.matcher).not.toContain(`${path}/:path*`);
+    }
+  });
+
+  it("covers every route that reads the session on the server", () => {
+    for (const route of [
+      "/dashboard",
+      "/login",
+      "/portfolio",
+      "/pricings",
+      "/standards",
+    ]) {
+      expect(config.matcher).toContain(`${route}/:path*`);
+    }
   });
 });

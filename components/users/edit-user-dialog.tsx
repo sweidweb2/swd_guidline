@@ -89,7 +89,7 @@ export function EditUserDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" loading={pending}>
               {pending ? "Saving…" : "Save changes"}
             </Button>
           </DialogFooter>

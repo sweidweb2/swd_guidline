@@ -1,0 +1,36 @@
+"use client";
+
+import { useState } from "react";
+
+import { CreatePricingCard } from "@/components/pricings/create-pricing-card";
+import { PricingActions } from "@/components/pricings/pricing-actions";
+import { PricingCard } from "@/components/pricings/pricing-card";
+import { PricingFormDialog } from "@/components/pricings/pricing-form-dialog";
+import { PRICING_LIMITS } from "@/constants/pricings";
+import type { MyPricing } from "@/types/my-pricing";
+
+/** Edit-mode grid: the create placeholder first, then editable cards. */
+export function PricingsEditGrid({ pricings }: { pricings: MyPricing[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <li className="flex">
+          <CreatePricingCard
+            onClick={() => setOpen(true)}
+            disabled={pricings.length >= PRICING_LIMITS.maxPricings}
+          />
+        </li>
+        {pricings.map((pricing) => (
+          <li key={pricing.id} className="flex">
+            <PricingCard
+              pricing={pricing}
+              actions={<PricingActions pricing={pricing} />}
+            />
+          </li>
+        ))}
+      </ul>
+      <PricingFormDialog open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
