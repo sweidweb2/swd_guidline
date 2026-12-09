@@ -7,6 +7,7 @@ import {
   ChevronsUpDownIcon,
   EllipsisVerticalIcon,
   ListTreeIcon,
+  NotebookTextIcon,
   PencilIcon,
   PlusIcon,
   Trash2Icon,
@@ -28,6 +29,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,7 +58,7 @@ type Dialog =
   | null;
 
 const COLUMNS =
-  "md:grid md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,2fr)_2.5rem] md:items-center md:gap-4";
+  "md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_3.5rem_2.5rem] md:items-center md:gap-4";
 
 /** Standards as hierarchical rows; `editable` adds CRUD controls. */
 export function StandardsTree({
@@ -176,12 +182,7 @@ export function StandardsTree({
               </Cell>
               <Cell label="Note">
                 {node.note ? (
-                  <span
-                    className="line-clamp-3 break-words whitespace-pre-line text-muted-foreground"
-                    title={node.note}
-                  >
-                    {node.note}
-                  </span>
+                  <NotePopover name={node.name} note={node.note} />
                 ) : null}
               </Cell>
             </dl>
@@ -315,6 +316,37 @@ export function StandardsTree({
         />
       ) : null}
     </div>
+  );
+}
+
+/** Note icon; opens the full note in a popup. */
+function NotePopover({ name, note }: { name: string; note: string }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`Show note for ${name}`}
+          title="Show note"
+          className="size-11 border border-border text-muted-foreground hover:text-foreground aria-expanded:border-primary/60 md:size-8"
+        >
+          <NotebookTextIcon />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="w-[min(22rem,calc(100vw-2rem))] p-0"
+      >
+        <div className="flex items-center gap-2 border-b px-4 py-2.5">
+          <NotebookTextIcon className="size-4 text-primary" />
+          <p className="min-w-0 truncate text-sm font-semibold">{name}</p>
+        </div>
+        <p className="max-h-64 overflow-y-auto px-4 py-3 text-sm leading-relaxed break-words whitespace-pre-line text-foreground">
+          {note}
+        </p>
+      </PopoverContent>
+    </Popover>
   );
 }
 
