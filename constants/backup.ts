@@ -18,6 +18,7 @@ const PUBLIC_TABLE_ORDER = {
   cvs: 9,
   cv_sections: 10,
   pricings: 11,
+  web_pricing_standards: 12,
 } as const satisfies Record<PublicTable, number>;
 
 export const BACKUP_PUBLIC_TABLES = (
