@@ -71,12 +71,6 @@ export const getCurrentPortalUser = cache(
   },
 );
 
-/** Signed-in admin for rendering, or null (anonymous / non-admin). */
-export const getAdminUser = cache(async (): Promise<PortalUser | null> => {
-  const user = await getCurrentPortalUser();
-  return user?.isAdmin ? user : null;
-});
-
 /**
  * Admin check for **server actions**: session verified with the Auth server
  * (`getUser()`), then role read from the profile. Request-cached.
