@@ -23,7 +23,12 @@ describe("getInspirations", () => {
   it("maps rows to cards with a host title", async () => {
     order.mockResolvedValue({
       data: [
-        { id: "1", path: "https://www.example.com/x", category: "Design" },
+        {
+          id: "1",
+          path: "https://www.example.com/x",
+          category: "Design",
+          starred: true,
+        },
       ],
       error: null,
     });
@@ -33,6 +38,7 @@ describe("getInspirations", () => {
         url: "https://www.example.com/x",
         category: "Design",
         title: "example.com",
+        starred: true,
       },
     ]);
   });

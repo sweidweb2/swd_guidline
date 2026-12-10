@@ -127,3 +127,13 @@ export function resolveInspirationCategory(
   }
   return categoryKey.trim();
 }
+
+/** Payload for toggling an inspiration's favorite (star) flag. */
+export const setInspirationStarredSchema = z.object({
+  id: z.uuid("Invalid inspiration"),
+  starred: z.boolean(),
+});
+
+export type SetInspirationStarredInput = z.input<
+  typeof setInspirationStarredSchema
+>;

@@ -207,6 +207,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           path: string;
+          starred: boolean;
           updated_at: string;
         };
         ComputedFields: never;
@@ -216,6 +217,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           path: string;
+          starred?: boolean;
           updated_at?: string;
         };
         Update: {
@@ -224,6 +226,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           path?: string;
+          starred?: boolean;
           updated_at?: string;
         };
         Relationships: [];

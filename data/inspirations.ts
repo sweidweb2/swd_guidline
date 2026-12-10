@@ -17,7 +17,7 @@ export const getInspirations = unstable_cache(
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("inspirations")
-      .select("id, path, category")
+      .select("id, path, category, starred")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -31,6 +31,7 @@ export const getInspirations = unstable_cache(
       url: row.path,
       category: row.category,
       title: hostLabel(row.path),
+      starred: row.starred,
     }));
   },
   [INSPIRATIONS_TAG],

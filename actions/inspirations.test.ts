@@ -13,12 +13,16 @@ const getVerifiedAdminUser = vi.fn();
 vi.mock("@/data/auth", () => ({ getVerifiedAdminUser }));
 
 const insert = vi.fn();
-const from = vi.fn(() => ({ insert }));
+const select = vi.fn();
+const eq = vi.fn(() => ({ select }));
+const update = vi.fn(() => ({ eq }));
+const from = vi.fn(() => ({ insert, update }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ from }),
 }));
 
-const { createInspiration } = await import("@/actions/inspirations");
+const { createInspiration, setInspirationStarred } =
+  await import("@/actions/inspirations");
 const { INSPIRATIONS_TAG } = await import("@/data/inspirations");
 
 const ADMIN = { id: "admin-1", email: "a@x.com", fullName: "A", isAdmin: true };
@@ -85,5 +89,56 @@ describe("createInspiration", () => {
       status: "error",
       message: "Something went wrong. Please try again.",
     });
+  });
+});
+
+describe("setInspirationStarred", () => {
+  const ID = "6f1c2c1e-6a4b-4f43-9d55-3c1f3f0a9b11";
+
+  it("rejects non-admins without touching the database or cache", async () => {
+    getVerifiedAdminUser.mockResolvedValue(null);
+    const result = await setInspirationStarred({ id: ID, starred: true });
+    expect(result.status).toBe("error");
+    expect(from).not.toHaveBeenCalled();
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("rejects a malformed id", async () => {
+    getVerifiedAdminUser.mockResolvedValue(ADMIN);
+    const result = await setInspirationStarred({ id: "nope", starred: true });
+    expect(result.status).toBe("validation_error");
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("updates the flag and expires the cached public list", async () => {
+    getVerifiedAdminUser.mockResolvedValue(ADMIN);
+    select.mockResolvedValue({ data: [{ id: ID }], error: null });
+
+    await expect(
+      setInspirationStarred({ id: ID, starred: true }),
+    ).resolves.toEqual({ status: "success" });
+    expect(update).toHaveBeenCalledWith({ starred: true });
+    expect(eq).toHaveBeenCalledWith("id", ID);
+    expect(updateTag).toHaveBeenCalledExactlyOnceWith(INSPIRATIONS_TAG);
+  });
+
+  it("reports a missing row instead of pretending it worked", async () => {
+    getVerifiedAdminUser.mockResolvedValue(ADMIN);
+    select.mockResolvedValue({ data: [], error: null });
+    const result = await setInspirationStarred({ id: ID, starred: false });
+    expect(result.status).toBe("error");
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("hides internal database errors from the client", async () => {
+    getVerifiedAdminUser.mockResolvedValue(ADMIN);
+    select.mockResolvedValue({ data: null, error: { message: "boom" } });
+    await expect(
+      setInspirationStarred({ id: ID, starred: true }),
+    ).resolves.toEqual({
+      status: "error",
+      message: "Something went wrong. Please try again.",
+    });
+    expect(updateTag).not.toHaveBeenCalled();
   });
 });
