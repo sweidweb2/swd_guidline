@@ -200,6 +200,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      illustrations: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          name: string;
+          svg: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name: string;
+          svg: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name?: string;
+          svg?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       inspirations: {
         Row: {
           category: string;

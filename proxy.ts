@@ -39,6 +39,7 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/login/:path*",
+    "/media/:path*",
     "/client-discovery/:path*",
     "/cv/:path*",
     "/portfolio/:path*",

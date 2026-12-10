@@ -77,6 +77,7 @@ describe("proxy matcher", () => {
     for (const route of [
       "/dashboard",
       "/login",
+      "/media",
       "/portfolio",
       "/pricings",
       "/standards",
