@@ -574,6 +574,10 @@ export type Database = {
         Returns: number;
       };
       reset_rate_limit: { Args: { p_key: string }; Returns: undefined };
+      storage_usage: {
+        Args: never;
+        Returns: { bucket_id: string; bytes: number; objects: number }[];
+      };
       update_project: {
         Args: {
           p_description: string | null;
