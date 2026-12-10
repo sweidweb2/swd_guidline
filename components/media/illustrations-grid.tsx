@@ -4,7 +4,7 @@ import { IllustrationCard } from "@/components/media/illustration-card";
 import type { Illustration } from "@/types/illustration";
 
 export const ILLUSTRATIONS_GRID =
-  "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5";
+  "grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6";
 
 /** Visitor view of the illustrations group. */
 export function IllustrationsGrid({
