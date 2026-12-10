@@ -20,6 +20,7 @@ import {
 const NOT_FOUND = "That illustration no longer exists";
 
 function revalidateMedia() {
+  revalidatePath(publicPath("media/illustrations"));
   revalidatePath(publicPath("media"));
 }
 

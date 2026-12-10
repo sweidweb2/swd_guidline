@@ -228,6 +228,37 @@ export type Database = {
         };
         Relationships: [];
       };
+      inspiration_images: {
+        Row: {
+          category: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          image_path: string;
+          orientation: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          image_path: string;
+          orientation: string;
+          updated_at?: string;
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          image_path?: string;
+          orientation?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       inspirations: {
         Row: {
           category: string;

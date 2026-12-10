@@ -27,6 +27,7 @@ const PUBLIC_TABLE_ORDER = {
   pricings: 11,
   web_pricing_standards: 12,
   illustrations: 13,
+  inspiration_images: 14,
 } as const satisfies Record<PublicTable, number>;
 
 export const BACKUP_PUBLIC_TABLES = (
@@ -43,8 +44,11 @@ export const BACKUP_SOURCES = [
 
 export type BackupSource = (typeof BACKUP_SOURCES)[number];
 
-/** Rows per request: small enough for long rich-text rows (< 4 MB). */
-export const BACKUP_PAGE_SIZE = 25;
+/**
+ * Rows per request, kept under ~4 MB per response. The largest rows are
+ * illustrations (SVG up to 200,000 characters), so 10 rows is about 2 MB.
+ */
+export const BACKUP_PAGE_SIZE = 10;
 
 export const BACKUP_FORMATS = [
   {

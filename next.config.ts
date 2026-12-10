@@ -42,21 +42,21 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
-/** Public images in the project-images bucket of this Supabase project. */
+/** Public images in this Supabase project's storage buckets. */
+const PUBLIC_IMAGE_BUCKETS = ["project-images", "inspiration-images"];
+
 function supabaseImagePatterns() {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!raw) return [];
   try {
     const url = new URL(raw);
-    return [
-      {
-        protocol: url.protocol.replace(":", "") as "https" | "http",
-        hostname: url.hostname,
-        port: url.port,
-        pathname: "/storage/v1/object/public/project-images/**",
-        search: "",
-      },
-    ];
+    return PUBLIC_IMAGE_BUCKETS.map((bucket) => ({
+      protocol: url.protocol.replace(":", "") as "https" | "http",
+      hostname: url.hostname,
+      port: url.port,
+      pathname: `/storage/v1/object/public/${bucket}/**`,
+      search: "",
+    }));
   } catch {
     return [];
   }

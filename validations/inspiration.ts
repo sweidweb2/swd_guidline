@@ -10,7 +10,8 @@ export const INSPIRATION_LINK_PREFIX = "https://";
 const HOSTNAME_RE =
   /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
 
-const categorySchema = z
+/** Shared with inspirational images (same category rules). */
+export const categorySchema = z
   .string()
   .trim()
   .min(2, "Category must be at least 2 characters")
