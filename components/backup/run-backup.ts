@@ -1,9 +1,21 @@
-import { BACKUP_SOURCES, type BackupFormat } from "@/constants/backup";
+import {
+  BACKUP_SOURCES,
+  type BackupFormat,
+  type BackupSource,
+} from "@/constants/backup";
 import {
   backupFileName,
   buildJsonBackup,
   buildSqlBackup,
 } from "@/lib/backup/formats";
+import {
+  IMAGE_SOURCES,
+  imagesReferencedBy,
+  imageZipName,
+  isSafeImagePath,
+  type BackupImage,
+} from "@/lib/backup/images";
+import { buildZip, type ZipEntry } from "@/lib/backup/zip";
 import type {
   BackupChunk,
   BackupData,
@@ -14,6 +26,8 @@ export type BackupProgress = {
   rowsDone: number;
   rowsTotal: number;
   step: string;
+  /** What the counters count; rows unless stated. */
+  unit?: "rows" | "files";
 };
 
 async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
@@ -36,17 +50,20 @@ const MAX_ATTEMPTS = 3;
  * content fingerprint is unchanged after it finishes; otherwise it is retried.
  */
 async function readAllTables(
+  sources: readonly BackupSource[],
   onProgress: (p: BackupProgress) => void,
   signal: AbortSignal,
 ): Promise<BackupData> {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     onProgress({ rowsDone: 0, rowsTotal: 0, step: "Counting rows…" });
     const before = await fetchManifest(signal);
-    const rowsTotal = before.sources.reduce((sum, s) => sum + s.rows, 0);
+    const rowsTotal = before.sources
+      .filter((s) => sources.includes(s.source))
+      .reduce((sum, s) => sum + s.rows, 0);
 
     const data: BackupData = [];
     let rowsDone = 0;
-    for (const source of BACKUP_SOURCES) {
+    for (const source of sources) {
       const rows: BackupData[number]["rows"] = [];
       for (let page = 0; ; page++) {
         onProgress({
@@ -73,19 +90,129 @@ async function readAllTables(
     const after = await fetchManifest(signal);
     // Same hash before and after = no table changed while we were reading,
     // so the pages above all come from one consistent state.
-    const unchanged = after.sources.every((a) => {
-      const was = before.sources.find((s) => s.source === a.source);
-      const got = data.find((t) => t.source === a.source)?.rows.length;
-      return (
-        was?.fingerprint === a.fingerprint &&
-        was?.rows === a.rows &&
-        got === a.rows
-      );
-    });
+    const unchanged = after.sources
+      .filter((a) => sources.includes(a.source))
+      .every((a) => {
+        const was = before.sources.find((s) => s.source === a.source);
+        const got = data.find((t) => t.source === a.source)?.rows.length;
+        return (
+          was?.fingerprint === a.fingerprint &&
+          was?.rows === a.rows &&
+          got === a.rows
+        );
+      });
     if (unchanged) return data;
   }
   throw new Error(
     "The data kept changing while it was exported. Try again in a moment.",
+  );
+}
+
+const IMAGE_CONCURRENCY = 4;
+
+function publicImageUrl(image: BackupImage) {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!base) throw new Error("Storage address is not configured.");
+  return `${base.replace(/\/$/, "")}/storage/v1/object/public/${image.bucket}/${image.path}`;
+}
+
+/**
+ * Downloads every image straight from the public buckets. A file the database
+ * lists but storage no longer has (404) is recorded, not fatal; any other
+ * failure stops the export so a backup is never silently incomplete.
+ */
+async function downloadImages(
+  images: BackupImage[],
+  onProgress: (p: BackupProgress) => void,
+  signal: AbortSignal,
+) {
+  const files: (ZipEntry & { image: BackupImage })[] = [];
+  const missing: { bucket: string; path: string; reason: string }[] = [];
+  let done = 0;
+  let next = 0;
+
+  const report = () =>
+    onProgress({
+      rowsDone: done,
+      rowsTotal: images.length,
+      step: "Downloading images",
+      unit: "files",
+    });
+  report();
+
+  async function worker() {
+    while (next < images.length) {
+      const image = images[next++]!;
+      if (!isSafeImagePath(image.path)) {
+        missing.push({ ...image, reason: "unexpected path" });
+      } else {
+        const res = await fetch(publicImageUrl(image), {
+          cache: "no-store",
+          signal,
+        });
+        if (res.status === 404 || res.status === 400) {
+          missing.push({ ...image, reason: "not found in storage" });
+        } else if (!res.ok) {
+          throw new Error(`Could not download an image (${res.status}).`);
+        } else {
+          files.push({
+            name: imageZipName(image),
+            data: new Uint8Array(await res.arrayBuffer()),
+            image,
+          });
+        }
+      }
+      done++;
+      report();
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(IMAGE_CONCURRENCY, images.length) }, worker),
+  );
+  files.sort((a, b) => a.name.localeCompare(b.name));
+  return { files, missing };
+}
+
+async function runImagesBackup(
+  onProgress: (p: BackupProgress) => void,
+  signal: AbortSignal,
+  exportedAt: Date,
+): Promise<Blob> {
+  const tables = await readAllTables(
+    IMAGE_SOURCES.map((s) => s.source),
+    onProgress,
+    signal,
+  );
+  const images = imagesReferencedBy(tables);
+  const { files, missing } = await downloadImages(images, onProgress, signal);
+
+  const manifest = {
+    format: "swd-guideline-images-backup",
+    version: 1,
+    exported_at: exportedAt.toISOString(),
+    note: "Files sit at <bucket>/<path>; upload each to that bucket and path to restore.",
+    files: files.map((f) => ({
+      bucket: f.image.bucket,
+      path: f.image.path,
+      bytes: f.data.length,
+    })),
+    missing,
+  };
+  onProgress({
+    rowsDone: images.length,
+    rowsTotal: images.length,
+    step: "Building file…",
+    unit: "files",
+  });
+  return buildZip(
+    [
+      ...files,
+      {
+        name: "manifest.json",
+        data: new TextEncoder().encode(JSON.stringify(manifest, null, 2)),
+      },
+    ].map(({ name, data }) => ({ name, data })),
+    exportedAt,
   );
 }
 
@@ -95,7 +222,13 @@ export async function runBackup(
   onProgress: (p: BackupProgress) => void,
   signal: AbortSignal,
 ): Promise<{ blob: Blob; fileName: string }> {
-  const data = await readAllTables(onProgress, signal);
+  if (format === "images") {
+    const exportedAt = new Date();
+    const blob = await runImagesBackup(onProgress, signal, exportedAt);
+    return { blob, fileName: backupFileName(format, exportedAt) };
+  }
+
+  const data = await readAllTables(BACKUP_SOURCES, onProgress, signal);
   const rowsDone = data.reduce((sum, t) => sum + t.rows.length, 0);
   onProgress({
     rowsDone,

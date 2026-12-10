@@ -62,6 +62,11 @@ export const BACKUP_FORMATS = [
     description: "All tables in one file",
   },
   { value: "sql", label: "SQL (.sql)", description: "INSERT statements" },
+  {
+    value: "images",
+    label: "Images (.zip)",
+    description: "Project and inspiration image files",
+  },
 ] as const;
 
 export type BackupFormat = (typeof BACKUP_FORMATS)[number]["value"];

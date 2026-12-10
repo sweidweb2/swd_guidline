@@ -193,7 +193,8 @@ export function BackupPanel() {
             Backup
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Export a full copy of every table and your Supabase users.
+            Export a full copy of every table and your Supabase users, plus the
+            project and inspiration image files.
           </p>
         </div>
         <DropdownMenu>
@@ -348,7 +349,7 @@ function JobRow({ job, onCancel }: { job: Job; onCancel: () => void }) {
               {job.status === "queued"
                 ? "Queued"
                 : job.status === "running"
-                  ? `${job.progress.step} · ${job.progress.rowsDone.toLocaleString("en-US")} / ${job.progress.rowsTotal.toLocaleString("en-US")} rows`
+                  ? `${job.progress.step} · ${job.progress.rowsDone.toLocaleString("en-US")} / ${job.progress.rowsTotal.toLocaleString("en-US")} ${job.progress.unit ?? "rows"}`
                   : job.status === "done"
                     ? job.fileName
                     : job.error}
