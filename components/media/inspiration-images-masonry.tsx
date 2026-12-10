@@ -2,9 +2,9 @@ import { ImagesIcon } from "lucide-react";
 
 import {
   InspirationImageTile,
-  MASONRY_CLASS,
-  MASONRY_ITEM_CLASS,
+  tileHeightRatio,
 } from "@/components/media/inspiration-image-tile";
+import { Masonry } from "@/components/media/masonry";
 import type { InspirationImage } from "@/types/inspiration-image";
 
 /** Visitor view of the inspirational images. */
@@ -22,12 +22,12 @@ export function InspirationImagesMasonry({
     );
   }
   return (
-    <ul className={MASONRY_CLASS}>
-      {images.map((image, index) => (
-        <li key={image.id} className={MASONRY_ITEM_CLASS}>
-          <InspirationImageTile image={image} priority={index < 3} />
-        </li>
-      ))}
-    </ul>
+    <Masonry
+      items={images.map((image, index) => ({
+        key: image.id,
+        heightRatio: tileHeightRatio(image),
+        node: <InspirationImageTile image={image} priority={index < 3} />,
+      }))}
+    />
   );
 }

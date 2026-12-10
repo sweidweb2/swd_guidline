@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 
-import { InspirationImagePreview } from "@/components/media/inspiration-image-preview";
+import {
+  InspirationImageDownload,
+  InspirationImagePreview,
+} from "@/components/media/inspiration-image-preview";
 import { IMAGE_ORIENTATION_RATIOS } from "@/constants/inspiration-images";
 import { cn } from "@/lib/utils";
 import type { InspirationImage } from "@/types/inspiration-image";
 
-/** CSS-columns masonry: 1 / 2 / 3 columns, tiles never split across columns. */
-export const MASONRY_CLASS =
-  "columns-1 gap-4 sm:columns-2 sm:gap-5 lg:columns-3 lg:gap-6";
-export const MASONRY_ITEM_CLASS = "mb-4 break-inside-avoid sm:mb-5 lg:mb-6";
+/** height / width of a tile, for balancing the masonry columns. */
+export function tileHeightRatio(image: InspirationImage) {
+  return 1 / IMAGE_ORIENTATION_RATIOS[image.orientation];
+}
 
 /** Served widths per layout: full width on phones, ½ / ⅓ of max-w-6xl above. */
 const SIZES =
@@ -17,7 +20,7 @@ const SIZES =
 
 /**
  * One image in its orientation frame (cropped to fit), with its category and
- * a hover button that previews the full image in a modal.
+ * hover buttons to preview the full image or download it.
  */
 export function InspirationImageTile({
   image,
@@ -49,10 +52,10 @@ export function InspirationImageTile({
       <figcaption className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-md bg-black/55 px-2 py-1 text-[11px] font-medium tracking-wide text-white uppercase backdrop-blur-sm">
         {image.category}
       </figcaption>
-      <InspirationImagePreview
-        image={image}
-        className="absolute top-3 left-3"
-      />
+      <div className="absolute top-3 left-3 flex gap-2">
+        <InspirationImagePreview image={image} />
+        <InspirationImageDownload image={image} />
+      </div>
       {actions ? <div className="absolute top-3 right-3">{actions}</div> : null}
     </figure>
   );
