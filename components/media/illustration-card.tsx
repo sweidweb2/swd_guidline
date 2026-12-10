@@ -2,10 +2,11 @@ import type { ReactNode } from "react";
 
 import { CopySvgButton } from "@/components/media/copy-svg-button";
 import { IllustrationPreview } from "@/components/media/illustration-preview";
+import { IllustrationRecolorDialog } from "@/components/media/illustration-recolor-dialog";
 import { cn } from "@/lib/utils";
 import type { Illustration } from "@/types/illustration";
 
-/** Square illustration card: the drawing, its name and a copy button. */
+/** Square illustration card: the drawing, its name, recolor and copy. */
 export function IllustrationCard({
   illustration,
   actions,
@@ -28,7 +29,10 @@ export function IllustrationCard({
         <h3 className="min-w-0 truncate font-heading text-sm font-semibold tracking-tight text-foreground">
           {illustration.name}
         </h3>
-        <CopySvgButton svg={illustration.svg} name={illustration.name} />
+        <div className="flex shrink-0 gap-1.5">
+          <IllustrationRecolorDialog illustration={illustration} />
+          <CopySvgButton svg={illustration.svg} name={illustration.name} />
+        </div>
       </div>
     </article>
   );
