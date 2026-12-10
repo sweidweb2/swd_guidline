@@ -27,40 +27,75 @@ export function fetchManifest(signal: AbortSignal) {
   return getJson<BackupManifest>("/api/backup/manifest", signal);
 }
 
-/** Reads every table page by page, then builds the file. */
+const MAX_ATTEMPTS = 3;
+
+/**
+ * Reads every table page by page. The pages come from separate requests, so
+ * a write in between could skip or duplicate rows (offset paging) or tear
+ * related tables apart. The export is accepted only when the row counts are
+ * unchanged after it finishes; otherwise it is retried.
+ */
+async function readAllTables(
+  onProgress: (p: BackupProgress) => void,
+  signal: AbortSignal,
+): Promise<BackupData> {
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    onProgress({ rowsDone: 0, rowsTotal: 0, step: "Counting rows…" });
+    const before = await fetchManifest(signal);
+    const rowsTotal = before.sources.reduce((sum, s) => sum + s.rows, 0);
+
+    const data: BackupData = [];
+    let rowsDone = 0;
+    for (const source of BACKUP_SOURCES) {
+      const rows: BackupData[number]["rows"] = [];
+      for (let page = 0; ; page++) {
+        onProgress({
+          rowsDone,
+          rowsTotal: Math.max(rowsTotal, rowsDone),
+          step: `Exporting ${source}`,
+        });
+        const chunk = await getJson<BackupChunk>(
+          `/api/backup/chunk?source=${encodeURIComponent(source)}&page=${page}`,
+          signal,
+        );
+        rows.push(...chunk.rows);
+        rowsDone += chunk.rows.length;
+        if (!chunk.hasMore) break;
+      }
+      data.push({ source, rows });
+    }
+
+    onProgress({
+      rowsDone,
+      rowsTotal: Math.max(rowsTotal, rowsDone),
+      step: "Verifying…",
+    });
+    const after = await fetchManifest(signal);
+    const unchanged = data.every(
+      (t) =>
+        before.sources.find((s) => s.source === t.source)?.rows ===
+          t.rows.length &&
+        after.sources.find((s) => s.source === t.source)?.rows ===
+          t.rows.length,
+    );
+    if (unchanged) return data;
+  }
+  throw new Error(
+    "The data kept changing while it was exported. Try again in a moment.",
+  );
+}
+
+/** Reads every table, then builds the file. */
 export async function runBackup(
   format: BackupFormat,
   onProgress: (p: BackupProgress) => void,
   signal: AbortSignal,
 ): Promise<{ blob: Blob; fileName: string }> {
-  onProgress({ rowsDone: 0, rowsTotal: 0, step: "Counting rows…" });
-  const manifest = await fetchManifest(signal);
-  const rowsTotal = manifest.sources.reduce((sum, s) => sum + s.rows, 0);
-
-  const data: BackupData = [];
-  let rowsDone = 0;
-  for (const source of BACKUP_SOURCES) {
-    const rows: BackupData[number]["rows"] = [];
-    for (let page = 0; ; page++) {
-      onProgress({
-        rowsDone,
-        rowsTotal: Math.max(rowsTotal, rowsDone),
-        step: `Exporting ${source}`,
-      });
-      const chunk = await getJson<BackupChunk>(
-        `/api/backup/chunk?source=${encodeURIComponent(source)}&page=${page}`,
-        signal,
-      );
-      rows.push(...chunk.rows);
-      rowsDone += chunk.rows.length;
-      if (!chunk.hasMore) break;
-    }
-    data.push({ source, rows });
-  }
-
+  const data = await readAllTables(onProgress, signal);
+  const rowsDone = data.reduce((sum, t) => sum + t.rows.length, 0);
   onProgress({
     rowsDone,
-    rowsTotal: Math.max(rowsTotal, rowsDone),
+    rowsTotal: rowsDone,
     step: "Building file…",
   });
   const exportedAt = new Date();

@@ -34,6 +34,16 @@ export function internalError(
  */
 export function dbErrorMessage(context: string, error: unknown): string {
   console.error(`[${context}]`, error);
+  // 54000 = a row-limit trigger (enforce_row_limits migration); its message
+  // is written by us ("You can have at most 20 CVs") and safe to show.
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: unknown }).code === "54000" &&
+    typeof (error as { message?: unknown }).message === "string"
+  ) {
+    return (error as { message: string }).message;
+  }
   return "Something went wrong. Please try again.";
 }
 

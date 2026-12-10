@@ -483,6 +483,17 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      create_project: {
+        Args: {
+          p_description: string | null;
+          p_github_url: string | null;
+          p_image_path: string | null;
+          p_name: string;
+          p_position: number | null;
+          p_website_url: string | null;
+        };
+        Returns: string;
+      };
       hit_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number };
         Returns: boolean;
@@ -497,6 +508,18 @@ export type Database = {
         Returns: number;
       };
       reset_rate_limit: { Args: { p_key: string }; Returns: undefined };
+      update_project: {
+        Args: {
+          p_description: string | null;
+          p_github_url: string | null;
+          p_id: string;
+          p_image_path: string | null;
+          p_name: string;
+          p_position: number | null;
+          p_website_url: string | null;
+        };
+        Returns: boolean;
+      };
     };
     Enums: {
       [_ in never]: never;

@@ -6,6 +6,7 @@ import {
   buildSqlBackup,
   columnsOf,
   EXCEL_CELL_MAX,
+  parentsFirst,
   sheetNameOf,
   sqlLiteral,
   toCellValue,
@@ -39,6 +40,40 @@ describe("buildSqlBackup", () => {
     expect(sql).toContain("commit;");
     expect(sql).toContain('-- {"id":"u1","email":"a@b.c"}');
     expect(sql).not.toMatch(/insert into "auth"/);
+  });
+});
+
+describe("restore ordering", () => {
+  it("puts parents before children, whatever the input order", () => {
+    const rows = [
+      { id: "c", parent_id: "b" },
+      { id: "b", parent_id: "a" },
+      { id: "a", parent_id: null },
+    ];
+    expect(parentsFirst(rows).map((r) => r.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("keeps rows without a parent column untouched", () => {
+    const rows = [{ id: 2 }, { id: 1 }];
+    expect(parentsFirst(rows)).toBe(rows);
+  });
+
+  it("writes standards parent-first and skips profiles in the SQL file", () => {
+    const sql = buildSqlBackup(
+      [
+        { source: "public.profiles", rows: [{ id: "p" }] },
+        {
+          source: "public.web_pricing_standards",
+          rows: [
+            { id: "child", parent_id: "root" },
+            { id: "root", parent_id: null },
+          ],
+        },
+      ],
+      at,
+    );
+    expect(sql).not.toContain('"public"."profiles"');
+    expect(sql.indexOf("'root', null")).toBeLessThan(sql.indexOf("'child'"));
   });
 });
 
