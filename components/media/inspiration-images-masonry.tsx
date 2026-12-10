@@ -25,11 +25,7 @@ export function InspirationImagesMasonry({
     <ul className={MASONRY_CLASS}>
       {images.map((image, index) => (
         <li key={image.id} className={MASONRY_ITEM_CLASS}>
-          <InspirationImageTile
-            image={image}
-            linkToOriginal
-            priority={index < 3}
-          />
+          <InspirationImageTile image={image} priority={index < 3} />
         </li>
       ))}
     </ul>
