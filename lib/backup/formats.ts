@@ -106,6 +106,8 @@ export function buildSqlBackup(data: BackupData, exportedAt: Date): string {
     "-- cv_sections) must be empty, or the order constraint fails at commit.",
     "-- public.profiles is not included: it is rebuilt by triggers when the",
     "-- auth users are recreated (see the end of this file).",
+    "-- Recreate the auth users FIRST, with the same ids (Auth admin API",
+    "-- createUser accepts an id): created_by / user_id columns reference them.",
     "",
     "begin;",
     "",

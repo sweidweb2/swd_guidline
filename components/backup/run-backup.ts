@@ -32,8 +32,8 @@ const MAX_ATTEMPTS = 3;
 /**
  * Reads every table page by page. The pages come from separate requests, so
  * a write in between could skip or duplicate rows (offset paging) or tear
- * related tables apart. The export is accepted only when the row counts are
- * unchanged after it finishes; otherwise it is retried.
+ * related tables apart. The export is accepted only when every table's
+ * content fingerprint is unchanged after it finishes; otherwise it is retried.
  */
 async function readAllTables(
   onProgress: (p: BackupProgress) => void,
@@ -71,13 +71,17 @@ async function readAllTables(
       step: "Verifying…",
     });
     const after = await fetchManifest(signal);
-    const unchanged = data.every(
-      (t) =>
-        before.sources.find((s) => s.source === t.source)?.rows ===
-          t.rows.length &&
-        after.sources.find((s) => s.source === t.source)?.rows ===
-          t.rows.length,
-    );
+    // Same hash before and after = no table changed while we were reading,
+    // so the pages above all come from one consistent state.
+    const unchanged = after.sources.every((a) => {
+      const was = before.sources.find((s) => s.source === a.source);
+      const got = data.find((t) => t.source === a.source)?.rows.length;
+      return (
+        was?.fingerprint === a.fingerprint &&
+        was?.rows === a.rows &&
+        got === a.rows
+      );
+    });
     if (unchanged) return data;
   }
   throw new Error(

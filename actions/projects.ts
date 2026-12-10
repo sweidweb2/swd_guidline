@@ -39,6 +39,44 @@ async function removeImage(supabase: Supabase, path: string | null) {
   await supabase.storage.from(PROJECT_IMAGES_BUCKET).remove([path]);
 }
 
+/** Uploads younger than this are never swept: their save may be in flight. */
+const ORPHAN_MIN_AGE_MS = 10 * 60 * 1000;
+
+/**
+ * Deletes bucket images no project uses. Checking "is it used?" and deleting
+ * in the same request can race with a save, so only uploads older than
+ * ORPHAN_MIN_AGE_MS are removed — by then any save that wanted them has
+ * finished. Best effort: failures are logged, never shown.
+ */
+async function sweepOrphanImages(supabase: Supabase) {
+  try {
+    const [{ data: files }, { data: rows }] = await Promise.all([
+      supabase.storage.from(PROJECT_IMAGES_BUCKET).list(PROJECT_IMAGES_FOLDER, {
+        limit: 1000,
+      }),
+      supabase.from("projects").select("image_path"),
+    ]);
+    if (!files || !rows) return;
+    const used = new Set(rows.map((r) => r.image_path));
+    const cutoff = Date.now() - ORPHAN_MIN_AGE_MS;
+    const orphans = files
+      .filter(
+        (f) =>
+          f.id &&
+          !used.has(`${PROJECT_IMAGES_FOLDER}/${f.name}`) &&
+          // No timestamp: keep the file rather than risk a used one.
+          f.created_at !== null &&
+          new Date(f.created_at).getTime() < cutoff,
+      )
+      .map((f) => `${PROJECT_IMAGES_FOLDER}/${f.name}`);
+    if (orphans.length > 0) {
+      await supabase.storage.from(PROJECT_IMAGES_BUCKET).remove(orphans);
+    }
+  } catch (error) {
+    console.error("[actions.projects.sweep]", error);
+  }
+}
+
 function revalidatePortfolio() {
   revalidatePath(publicPath("portfolio"));
 }
@@ -83,7 +121,8 @@ export async function createProject(
     p_position: order,
   });
   if (error) {
-    await removeImage(supabase, imagePath);
+    // The upload is left for the sweep: the insert may have committed even
+    // though the response failed, and deleting a used image breaks the page.
     return {
       status: "error",
       message: dbErrorMessage("actions.projects", error),
@@ -91,6 +130,7 @@ export async function createProject(
   }
 
   revalidatePortfolio();
+  await sweepOrphanImages(supabase);
   return { status: "success" };
 }
 
@@ -140,7 +180,7 @@ export async function updateProject(
     p_position: order,
   });
   if (error || !found) {
-    if (imageChanged) await removeImage(supabase, imagePath);
+    // A new upload is left for the sweep (see createProject).
     return error
       ? {
           status: "error",
@@ -163,27 +203,30 @@ export async function deleteProject(id: string): Promise<ProjectActionResult> {
   const parsedId = projectIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid project" };
 
+  // RPC: takes the ordering lock before deleting (no lock-order deadlock).
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("projects")
-    .delete()
-    .eq("id", parsedId.data)
-    .select("image_path")
-    .maybeSingle();
-
+  const { data, error } = await supabase.rpc("delete_project", {
+    p_id: parsedId.data,
+  });
   if (error)
     return {
       status: "error",
       message: dbErrorMessage("actions.projects", error),
     };
-  if (!data) return { status: "error", message: "Project not found" };
+  const deleted = data?.[0];
+  if (!deleted) return { status: "error", message: "Project not found" };
 
-  await removeImage(supabase, data.image_path);
+  await removeImage(supabase, deleted.deleted_image_path);
   revalidatePortfolio();
   return { status: "success" };
 }
 
-/** Removes an image the form uploaded but never saved (e.g. on failure). */
+/**
+ * Called when a save failed after the image was uploaded. It does not delete
+ * the file itself: the save may actually have committed (e.g. a timeout), and
+ * deleting then would break a saved project. Unused uploads are removed by
+ * the age-guarded sweep instead.
+ */
 export async function discardProjectImage(
   path: string,
 ): Promise<ProjectActionResult> {
@@ -196,15 +239,7 @@ export async function discardProjectImage(
     return { status: "error", message: "Invalid image" };
   }
 
-  const supabase = await createClient();
-  const { count } = await supabase
-    .from("projects")
-    .select("id", { count: "exact", head: true })
-    .eq("image_path", parsed.data);
-  // Never delete an image a saved project still uses.
-  if ((count ?? 0) > 0) return { status: "success" };
-
-  await removeImage(supabase, parsed.data);
+  await sweepOrphanImages(await createClient());
   return { status: "success" };
 }
 

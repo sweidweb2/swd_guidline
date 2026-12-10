@@ -15,6 +15,16 @@ export const actionError = (message: string): ActionFailure => ({
 });
 
 /**
+ * 54000 = a row-limit trigger (enforce_row_limits migration); its message is
+ * written by us ("You can have at most 20 CVs") and safe to show.
+ */
+function limitMessage(error: unknown): string | null {
+  if (typeof error !== "object" || error === null) return null;
+  const { code, message } = error as { code?: unknown; message?: unknown };
+  return code === "54000" && typeof message === "string" ? message : null;
+}
+
+/**
  * Log the raw backend error server-side and return a generic message, so
  * database / auth internals (constraint names, columns, SQL) never reach the
  * client.
@@ -25,7 +35,7 @@ export function internalError(
   message = "Something went wrong. Please try again.",
 ): ActionFailure {
   console.error(`[${context}]`, error);
-  return actionError(message);
+  return actionError(limitMessage(error) ?? message);
 }
 
 /**
@@ -34,17 +44,7 @@ export function internalError(
  */
 export function dbErrorMessage(context: string, error: unknown): string {
   console.error(`[${context}]`, error);
-  // 54000 = a row-limit trigger (enforce_row_limits migration); its message
-  // is written by us ("You can have at most 20 CVs") and safe to show.
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    (error as { code?: unknown }).code === "54000" &&
-    typeof (error as { message?: unknown }).message === "string"
-  ) {
-    return (error as { message: string }).message;
-  }
-  return "Something went wrong. Please try again.";
+  return limitMessage(error) ?? "Something went wrong. Please try again.";
 }
 
 /**

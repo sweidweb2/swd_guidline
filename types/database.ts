@@ -511,6 +511,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      backup_fingerprint: { Args: { p_source: string }; Returns: string };
       create_project: {
         Args: {
           p_description: string | null;
@@ -521,6 +522,12 @@ export type Database = {
           p_website_url: string | null;
         };
         Returns: string;
+      };
+      delete_cv: { Args: { p_id: string }; Returns: boolean };
+      delete_cv_section: { Args: { p_id: string }; Returns: string };
+      delete_project: {
+        Args: { p_id: string };
+        Returns: { deleted_image_path: string }[];
       };
       hit_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number };

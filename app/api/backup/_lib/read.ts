@@ -69,15 +69,30 @@ async function countSource(admin: Admin, source: BackupSource) {
   return count ?? 0;
 }
 
+async function fingerprintSource(admin: Admin, source: BackupSource) {
+  const { data, error } = await admin.rpc("backup_fingerprint", {
+    p_source: source,
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function readBackupManifest(): Promise<BackupManifest> {
   const admin = createAdminClient();
   const sources: BackupSource[] = [
     ...BACKUP_PUBLIC_TABLES.map((t) => `public.${t}` as const),
     AUTH_USERS_SOURCE,
   ];
-  const counts = await Promise.all(sources.map((s) => countSource(admin, s)));
+  const [counts, fingerprints] = await Promise.all([
+    Promise.all(sources.map((s) => countSource(admin, s))),
+    Promise.all(sources.map((s) => fingerprintSource(admin, s))),
+  ]);
   return {
-    sources: sources.map((source, i) => ({ source, rows: counts[i] ?? 0 })),
+    sources: sources.map((source, i) => ({
+      source,
+      rows: counts[i] ?? 0,
+      fingerprint: fingerprints[i] ?? "",
+    })),
   };
 }
 

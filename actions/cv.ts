@@ -128,19 +128,17 @@ export async function deleteCv(id: string): Promise<CvActionResult> {
   const parsedId = cvIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid CV" };
 
+  // RPC: takes the CV's ordering lock before deleting (no lock-order deadlock).
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("cvs")
-    .delete()
-    .eq("id", parsedId.data)
-    .select("id")
-    .maybeSingle();
+  const { data: deleted, error } = await supabase.rpc("delete_cv", {
+    p_id: parsedId.data,
+  });
   if (error)
     return { status: "error", message: dbErrorMessage("actions.cv", error) };
-  if (!data) return { status: "error", message: "CV not found" };
+  if (!deleted) return { status: "error", message: "CV not found" };
 
-  revalidateCv(data.id);
-  return { status: "success", id: data.id };
+  revalidateCv(parsedId.data);
+  return { status: "success", id: parsedId.data };
 }
 
 // ─── Sections ───────────────────────────────────────────────────────────
@@ -238,19 +236,17 @@ export async function deleteCvSection(id: string): Promise<CvActionResult> {
   const parsedId = cvSectionIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid section" };
 
+  // RPC: takes the CV's ordering lock before deleting (no lock-order deadlock).
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("cv_sections")
-    .delete()
-    .eq("id", parsedId.data)
-    .select("id, cv_id")
-    .maybeSingle();
+  const { data: cvId, error } = await supabase.rpc("delete_cv_section", {
+    p_id: parsedId.data,
+  });
   if (error)
     return { status: "error", message: dbErrorMessage("actions.cv", error) };
-  if (!data) return { status: "error", message: "Section not found" };
+  if (!cvId) return { status: "error", message: "Section not found" };
 
-  revalidateCv(data.cv_id);
-  return { status: "success", id: data.id };
+  revalidateCv(cvId);
+  return { status: "success", id: parsedId.data };
 }
 
 /** Moves a section to `position` in its CV; the others shift (owner only). */

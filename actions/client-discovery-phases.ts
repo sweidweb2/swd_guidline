@@ -46,7 +46,10 @@ function toResult(
   return match({ data, error })
     .with({ error: P.not(P.nullish) }, ({ error: err }) => ({
       status: "error" as const,
-      message: dbErrorMessage("actions.client-discovery-phases", err),
+      message:
+        err.code === "23505"
+          ? "That phase number is already used by another phase"
+          : dbErrorMessage("actions.client-discovery-phases", err),
     }))
     .with({ data: P.nullish }, () => ({
       status: "error" as const,
