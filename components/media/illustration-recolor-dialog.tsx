@@ -26,7 +26,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { useSession } from "@/hooks/use-session";
 import {
   extractSvgColors,
   HEX_COLOR_RE,
@@ -38,7 +37,10 @@ import {
 import { cn } from "@/lib/utils";
 import type { Illustration } from "@/types/illustration";
 
-/** Palette icon on a card: recolor the illustration, then copy or save it. */
+/**
+ * Palette icon on an edit-mode card (admins only): recolor the illustration,
+ * then copy or save it. The save action re-checks admin rights on the server.
+ */
 export function IllustrationRecolorDialog({
   illustration,
 }: {
@@ -84,8 +86,6 @@ function RecolorPanel({
   onDone: () => void;
 }) {
   const router = useRouter();
-  const session = useSession();
-  const canSave = session?.isAdmin === true;
   const [pending, startTransition] = useTransition();
   const { copied, copy } = useCopySvg();
   const [changes, setChanges] = useState<ColorMap>({});
@@ -132,8 +132,8 @@ function RecolorPanel({
       <DialogHeader>
         <DialogTitle>Recolor “{illustration.name}”</DialogTitle>
         <DialogDescription>
-          Change any color and the preview updates live. Copy
-          {canSave ? " or save" : ""} uses the new colors.
+          Change any color and the preview updates live. Copy or save uses the
+          new colors.
         </DialogDescription>
       </DialogHeader>
 
@@ -217,16 +217,14 @@ function RecolorPanel({
           {copied ? <CheckIcon className="text-primary" /> : <CopyIcon />}
           Copy SVG
         </Button>
-        {canSave ? (
-          <Button
-            type="button"
-            loading={pending}
-            disabled={changedCount === 0}
-            onClick={save}
-          >
-            {pending ? "Saving…" : "Save colors"}
-          </Button>
-        ) : null}
+        <Button
+          type="button"
+          loading={pending}
+          disabled={changedCount === 0}
+          onClick={save}
+        >
+          {pending ? "Saving…" : "Save colors"}
+        </Button>
       </DialogFooter>
     </>
   );

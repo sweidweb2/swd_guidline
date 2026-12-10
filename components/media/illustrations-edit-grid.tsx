@@ -6,6 +6,7 @@ import { PlusIcon } from "lucide-react";
 import { IllustrationActions } from "@/components/media/illustration-actions";
 import { IllustrationCard } from "@/components/media/illustration-card";
 import { IllustrationFormDialog } from "@/components/media/illustration-form-dialog";
+import { IllustrationRecolorDialog } from "@/components/media/illustration-recolor-dialog";
 import { ILLUSTRATIONS_GRID } from "@/components/media/illustrations-grid";
 import type { Illustration } from "@/types/illustration";
 
@@ -44,6 +45,7 @@ export function IllustrationsEditGrid({
             <IllustrationCard
               illustration={illustration}
               actions={<IllustrationActions illustration={illustration} />}
+              tools={<IllustrationRecolorDialog illustration={illustration} />}
             />
           </li>
         ))}

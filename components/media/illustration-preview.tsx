@@ -17,8 +17,8 @@ export function IllustrationPreview({
   return (
     <div
       className={cn(
-        "flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-muted/50 p-6",
-        "bg-[radial-gradient(var(--background-dot)_1px,transparent_1px)] [background-size:14px_14px]",
+        // Always white (also in dark mode) so dark or transparent artwork stays visible.
+        "flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-black/[0.06] bg-white p-6",
         className,
       )}
     >

@@ -2,18 +2,20 @@ import type { ReactNode } from "react";
 
 import { CopySvgButton } from "@/components/media/copy-svg-button";
 import { IllustrationPreview } from "@/components/media/illustration-preview";
-import { IllustrationRecolorDialog } from "@/components/media/illustration-recolor-dialog";
 import { cn } from "@/lib/utils";
 import type { Illustration } from "@/types/illustration";
 
-/** Square illustration card: the drawing, its name, recolor and copy. */
+/** Square illustration card: the drawing, its name and a copy button. */
 export function IllustrationCard({
   illustration,
   actions,
+  tools,
 }: {
   illustration: Illustration;
   /** Edit-mode menu, shown over the preview's top-right corner. */
   actions?: ReactNode;
+  /** Edit-mode buttons shown before Copy (e.g. recolor). */
+  tools?: ReactNode;
 }) {
   return (
     <article
@@ -30,7 +32,7 @@ export function IllustrationCard({
           {illustration.name}
         </h3>
         <div className="flex shrink-0 gap-1.5">
-          <IllustrationRecolorDialog illustration={illustration} />
+          {tools}
           <CopySvgButton svg={illustration.svg} name={illustration.name} />
         </div>
       </div>
