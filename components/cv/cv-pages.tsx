@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 import type { Cv } from "@/types/cv";
 
 /** Same accent as the PDF / HTML export. */
-const ACCENT = "#0f9f62";
+const ACCENT = "#843054";
 
 const ICONS: Record<
   CvContactItem["kind"],
@@ -110,7 +110,7 @@ export function SheetHeader({
                     {...(c.kind === "linkedin"
                       ? { target: "_blank", rel: "noopener noreferrer" }
                       : {})}
-                    className="inline-flex max-w-full items-center gap-1.5 rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-[#0f9f62]/50 focus-visible:outline-none"
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-[#843054]/50 focus-visible:outline-none"
                   >
                     {inner}
                   </a>

@@ -3,7 +3,7 @@ import { A4, CV_TYPE, softBreakLongWords } from "@/lib/cv/page";
 import type { Cv } from "@/types/cv";
 
 /** Accent for headings and rules in exported files. */
-const ACCENT = "#0f9f62";
+const ACCENT = "#843054";
 
 /** File name base like "ali-sweid-cv". */
 export function cvFileBase(name: string): string {

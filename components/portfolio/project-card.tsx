@@ -39,7 +39,7 @@ export function ProjectCard({
   order?: number;
 }) {
   return (
-    <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 p-2.5 pb-4 transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_16px_32px_-20px_rgba(18,18,18,0.3)] dark:border-white/[0.08] dark:bg-[#1a1a1a]">
+    <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 p-2.5 pb-4 transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_16px_32px_-20px_rgba(18,18,18,0.3)] dark:border-white/[0.08] dark:bg-card">
       <div className="relative aspect-[16/10] overflow-hidden rounded-lg bg-muted">
         {project.imageUrl ? (
           <Image

@@ -15,21 +15,21 @@ export const metadata: Metadata = {
   description: "SWD Guideline: internal guidelines and tooling.",
   icons: {
     icon: [
-      { url: "/icon.png?v=neon-round", type: "image/png", sizes: "48x48" },
+      { url: "/icon.png?v=wine", type: "image/png", sizes: "48x48" },
       {
-        url: "/brand/logo-192.png?v=neon-round",
+        url: "/brand/logo-192-wine.png?v=wine",
         type: "image/png",
         sizes: "192x192",
       },
     ],
     apple: [
       {
-        url: "/apple-icon.png?v=neon-round",
+        url: "/apple-icon.png?v=wine",
         type: "image/png",
         sizes: "180x180",
       },
     ],
-    shortcut: ["/icon.png?v=neon-round"],
+    shortcut: ["/icon.png?v=wine"],
   },
 };
 
@@ -47,7 +47,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           enableSystem
           disableTransitionOnChange
         >
-          <NextTopLoader color="#00FF87" height={2} showSpinner={false} />
+          <NextTopLoader
+            color="var(--primary)"
+            height={2}
+            showSpinner={false}
+          />
           <TooltipProvider>{children}</TooltipProvider>
           <Toaster />
         </ThemeProvider>

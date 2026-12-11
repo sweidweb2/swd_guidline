@@ -262,7 +262,7 @@ function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
       id={`phase-editor-${value}`}
       value={value}
       className={cn(
-        "scroll-mt-36 overflow-hidden rounded-xl border bg-card/80 last:border-b dark:bg-[#1a1a1a]",
+        "scroll-mt-36 overflow-hidden rounded-xl border bg-card/80 last:border-b dark:bg-card",
         hasErrors
           ? "border-destructive/60"
           : isDraft

@@ -24,7 +24,7 @@ function QuoteSheet({ pricing }: { pricing: MyPricing }) {
     >
       <div className="w-[70%] rounded-t-[4px] bg-white px-[7%] pt-[7%] pb-[10%] text-[#1a1a1a] shadow-[0_2px_6px_rgba(0,0,0,0.08),0_24px_48px_-16px_rgba(0,0,0,0.35)] transition-transform duration-500 ease-out group-hover:-translate-y-1 [mask-image:linear-gradient(to_bottom,black_88%,transparent)]">
         <div className="flex items-center justify-between">
-          <span className="text-[0.55rem] font-semibold tracking-[0.2em] text-[#0f9f62]">
+          <span className="text-[0.55rem] font-semibold tracking-[0.2em] text-[#843054]">
             QUOTE
           </span>
           <span className="h-1.5 w-8 rounded-full bg-[#e5e7eb]" />
@@ -59,7 +59,7 @@ export function PricingCard({
   actions?: ReactNode;
 }) {
   return (
-    <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 p-2.5 pb-4 transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_16px_32px_-20px_rgba(18,18,18,0.3)] dark:border-white/[0.08] dark:bg-[#1a1a1a]">
+    <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 p-2.5 pb-4 transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_16px_32px_-20px_rgba(18,18,18,0.3)] dark:border-white/[0.08] dark:bg-card">
       <div className="relative aspect-[16/11] overflow-hidden rounded-lg">
         <QuoteSheet pricing={pricing} />
         {actions ? (

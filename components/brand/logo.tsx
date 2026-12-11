@@ -2,8 +2,8 @@ import Image from "next/image";
 
 import { cn } from "@/lib/utils";
 
-/** Brand-palette glyph (neon / dark / light). Purple archive: logo-legacy-purple.png */
-const LOGO_SRC = "/brand/logo-glyph-v3.png";
+/** Brand-palette glyph (wine / dark / light). Earlier neon version: logo-glyph-v3.png */
+const LOGO_SRC = "/brand/logo-glyph-wine.png";
 
 type BrandLogoProps = {
   className?: string;

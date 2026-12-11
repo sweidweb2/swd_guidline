@@ -566,26 +566,26 @@ export function IllustSetup({ className }: IllustProps) {
         {/* Terminal */}
         <path
           d="M70 76 L86 67"
-          stroke="#00FF87"
+          stroke="var(--primary)"
           strokeWidth="1.8"
           strokeLinecap="round"
           opacity="0.95"
         />
         <path
           d="M68 82 L100 64"
-          stroke="#00FF87"
+          stroke="var(--primary)"
           strokeWidth="1.4"
           strokeLinecap="round"
           opacity="0.7"
         />
         <path
           d="M72 88 L94 76"
-          stroke="#00FF87"
+          stroke="var(--primary)"
           strokeWidth="1.4"
           strokeLinecap="round"
           opacity="0.45"
         />
-        <path d="M76 90 L82 87 L84 90 L78 93 Z" fill="#00FF87" />
+        <path d="M76 90 L82 87 L84 90 L78 93 Z" fill="var(--primary)" />
         {/* Keyboard hints */}
         <path
           d="M70 100 L90 110 L110 100"
@@ -795,7 +795,7 @@ export function IllustDeployment({ className }: IllustProps) {
         />
         <path
           d="M88 50 L96 34 L104 50 L96 56 Z"
-          fill="#00E676"
+          fill="#4FA87A"
           stroke="#1F6B45"
           strokeWidth="1.3"
           strokeLinejoin="round"

@@ -117,10 +117,11 @@ export function recolorSvg(svg: string, map: ColorMap): string {
 
 /** Site palette offered as one-click picks (mirrors app/globals.css). */
 export const THEME_SWATCHES = [
-  { hex: "#00ff87", label: "Neon" },
-  { hex: "#121212", label: "Dark" },
-  { hex: "#1a1a1a", label: "Dark raised" },
-  { hex: "#242424", label: "Dark soft" },
+  { hex: "#843054", label: "Wine" },
+  { hex: "#d77fa5", label: "Rose" },
+  { hex: "#161114", label: "Dark" },
+  { hex: "#1f181c", label: "Dark raised" },
+  { hex: "#2a2126", label: "Dark soft" },
   { hex: "#525252", label: "Muted text" },
   { hex: "#e3e7fb", label: "Mist" },
   { hex: "#f0f3ff", label: "Light" },
@@ -142,7 +143,7 @@ function hsl(hex: string): { s: number; l: number } {
 
 /**
  * "Apply my theme": neutrals map to the site's darks / greys / lights by
- * lightness, and the most used accent color becomes the neon. Other accents
+ * lightness, and the most used accent color becomes the wine. Other accents
  * (status greens, etc.) and pure white stay as they are.
  */
 export function themeColorMap(colors: SvgColor[]): ColorMap {
@@ -157,10 +158,10 @@ export function themeColorMap(colors: SvgColor[]): ColorMap {
       else if (l >= 0.92) next = "#f0f3ff";
       else if (l >= 0.75) next = "#e3e7fb";
       else if (l >= 0.2) next = "#525252";
-      else next = "#121212";
+      else next = "#161114";
     } else if (!accentDone) {
       accentDone = true;
-      next = "#00ff87";
+      next = "#843054";
     }
     if (next && next !== hex) map[hex] = next;
   }

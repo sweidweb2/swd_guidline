@@ -63,7 +63,7 @@ export function PhasesAccordion({
           id={phase.sectionId}
           value={phase.sectionId}
           className={cn(
-            "overflow-hidden rounded-xl border border-border/80 bg-card/80 last:border-b dark:border-white/[0.08] dark:bg-[#1a1a1a]",
+            "overflow-hidden rounded-xl border border-border/80 bg-card/80 last:border-b dark:border-white/[0.08] dark:bg-card",
             scrollMarginClass,
           )}
         >

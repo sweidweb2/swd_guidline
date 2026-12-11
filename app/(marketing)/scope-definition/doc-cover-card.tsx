@@ -18,7 +18,7 @@ export function DocCoverCard({
 }) {
   return (
     <article
-      className="group relative flex h-full flex-col rounded-xl border border-border/80 bg-card/80 p-2.5 pb-5 [&>:not(.doc-cover-art)]:px-2.5 transition-[transform,box-shadow,border-color] duration-300 ease-out focus-within:ring-3 focus-within:ring-ring/50 hover:-translate-y-0.5 hover:border-[color:var(--lc-accent)]/50 hover:shadow-[0_16px_32px_-20px_rgba(18,18,18,0.3)] dark:border-white/[0.08] dark:bg-[#1a1a1a]"
+      className="group relative flex h-full flex-col rounded-xl border border-border/80 bg-card/80 p-2.5 pb-5 [&>:not(.doc-cover-art)]:px-2.5 transition-[transform,box-shadow,border-color] duration-300 ease-out focus-within:ring-3 focus-within:ring-ring/50 hover:-translate-y-0.5 hover:border-[color:var(--lc-accent)]/50 hover:shadow-[0_16px_32px_-20px_rgba(18,18,18,0.3)] dark:border-white/[0.08] dark:bg-card"
       style={{ "--lc-accent": SCOPE_DEFINITION_ACCENT } as CSSProperties}
     >
       <DocCoverArt docId={doc.id} coverName={doc.coverName} className="mb-4" />
