@@ -99,7 +99,7 @@ export function HomeCta() {
           "relative mx-auto w-full max-w-5xl overflow-hidden rounded-3xl px-6 py-10 sm:py-12",
           "border border-[color:var(--primary)]/15 dark:border-white/[0.08]",
           "bg-[linear-gradient(180deg,color-mix(in_srgb,var(--primary)_10%,white)_0%,color-mix(in_srgb,var(--primary)_4%,white)_55%,color-mix(in_srgb,var(--primary)_14%,white)_100%)]",
-          "dark:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--primary)_7%,#181818)_0%,#161616_55%,color-mix(in_srgb,var(--primary)_10%,#181818)_100%)]",
+          "dark:bg-[linear-gradient(180deg,color-mix(in_srgb,var(--primary)_7%,var(--brand-dark-raised))_0%,var(--brand-dark)_55%,color-mix(in_srgb,var(--primary)_10%,var(--brand-dark-raised))_100%)]",
           "shadow-[0_1px_2px_rgba(18,18,18,0.04),0_24px_48px_-32px_rgba(18,18,18,0.25)]",
         )}
       >

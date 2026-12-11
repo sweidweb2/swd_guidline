@@ -17,7 +17,8 @@
   --color-brand-dark-deep: var(--brand-dark-deep);
   --color-brand-dark-raised: var(--brand-dark-raised);
   --color-brand-dark-soft: var(--brand-dark-soft);
-  --color-brand-neon: var(--brand-neon);
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-rose: var(--brand-rose);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -61,19 +62,22 @@
    * 60-30-10 palette
    * 60% light surfaces  → --brand-light
    * 30% dark structure  → --brand-dark (+ levels)
-   * 10% neon accent     → --brand-neon
+   * 10% wine accent     → --brand-primary (#843054; dark mode: --brand-rose)
    *
    * Dark scale (no pure black):
-   *   deep  #0e0e0e  | base #121212 | raised #1a1a1a | soft #242424
+   *   deep  #100c0f  | base #161114 | raised #1f181c | soft #2a2126 (plum-tinted)
    */
   --brand-light: #f0f3ff;
   /* Deeper shade of the lavender background, for muted surfaces/chips. */
   --brand-mist: #e3e7fb;
-  --brand-dark: #121212;
-  --brand-dark-deep: #0e0e0e;
-  --brand-dark-raised: #1a1a1a;
-  --brand-dark-soft: #242424;
-  --brand-neon: #00ff87;
+  /* Near-blacks with a faint plum tint (pairs with the wine). */
+  --brand-dark: #161114;
+  --brand-dark-deep: #100c0f;
+  --brand-dark-raised: #1f181c;
+  --brand-dark-soft: #2a2126;
+  /* Wine brand colour; --brand-rose is its light tint for dark surfaces. */
+  --brand-primary: #843054;
+  --brand-rose: #d77fa5;
 
   --background: var(--brand-light);
   --foreground: var(--brand-dark);
@@ -84,9 +88,9 @@
   --popover: var(--brand-light);
   --popover-foreground: var(--brand-dark);
 
-  /* 10% — neon for primary actions */
-  --primary: var(--brand-neon);
-  --primary-foreground: var(--brand-dark);
+  /* 10% — wine for primary actions */
+  --primary: var(--brand-primary);
+  --primary-foreground: #ffffff;
 
   /* 30% — dark for secondary chrome */
   --secondary: var(--brand-dark);
@@ -94,42 +98,57 @@
 
   --muted: var(--brand-mist);
   --muted-foreground: #525252;
-  --accent: color-mix(in srgb, var(--brand-light) 90%, var(--brand-neon) 10%);
+  --accent: color-mix(
+    in srgb,
+    var(--brand-light) 90%,
+    var(--brand-primary) 10%
+  );
   --accent-foreground: var(--brand-dark);
 
   --destructive: oklch(0.577 0.245 27.325);
   --border: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
   --input: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
-  --ring: var(--brand-neon);
+  --ring: var(--brand-primary);
 
-  --chart-1: var(--brand-neon);
+  --chart-1: var(--brand-primary);
   --chart-2: var(--brand-dark);
-  --chart-3: color-mix(in srgb, var(--brand-neon) 55%, var(--brand-dark) 45%);
-  --chart-4: color-mix(in srgb, var(--brand-neon) 35%, var(--brand-light) 65%);
+  --chart-3: color-mix(
+    in srgb,
+    var(--brand-primary) 55%,
+    var(--brand-dark) 45%
+  );
+  --chart-4: color-mix(
+    in srgb,
+    var(--brand-primary) 35%,
+    var(--brand-light) 65%
+  );
   --chart-5: var(--brand-dark-soft);
 
   --radius: 0.625rem;
 
-  /* Dark chrome (30%) with neon accents (10%) */
+  /* Dark chrome (30%) with rose accents (10%) */
   --sidebar: var(--brand-dark);
   --sidebar-foreground: #f5f5f5;
-  --sidebar-primary: var(--brand-neon);
+  --sidebar-primary: var(--brand-rose);
   --sidebar-primary-foreground: var(--brand-dark);
   --sidebar-accent: var(--brand-dark-raised);
   --sidebar-accent-foreground: #f5f5f5;
   --sidebar-border: color-mix(in srgb, #f5f5f5 14%, var(--brand-dark) 86%);
-  --sidebar-ring: var(--brand-neon);
+  --sidebar-ring: var(--brand-rose);
 }
 
 .dark {
   --brand-light: #f0f3ff;
   /* Deeper shade of the lavender background, for muted surfaces/chips. */
   --brand-mist: #e3e7fb;
-  --brand-dark: #121212;
-  --brand-dark-deep: #0e0e0e;
-  --brand-dark-raised: #1a1a1a;
-  --brand-dark-soft: #242424;
-  --brand-neon: #00ff87;
+  /* Near-blacks with a faint plum tint (pairs with the wine). */
+  --brand-dark: #161114;
+  --brand-dark-deep: #100c0f;
+  --brand-dark-raised: #1f181c;
+  --brand-dark-soft: #2a2126;
+  /* Wine brand colour; --brand-rose is its light tint for dark surfaces. */
+  --brand-primary: #843054;
+  --brand-rose: #d77fa5;
 
   /* Invert 60/30: dark dominates surfaces in dark mode */
   --background: var(--brand-dark);
@@ -141,7 +160,7 @@
   --popover: var(--brand-dark-raised);
   --popover-foreground: #f5f5f5;
 
-  --primary: var(--brand-neon);
+  --primary: var(--brand-rose);
   --primary-foreground: var(--brand-dark);
 
   --secondary: var(--brand-dark-soft);
@@ -149,36 +168,42 @@
 
   --muted: var(--brand-dark-raised);
   --muted-foreground: #a3a3a3;
-  --accent: color-mix(in srgb, var(--brand-neon) 18%, var(--brand-dark) 82%);
-  --accent-foreground: var(--brand-neon);
+  --accent: color-mix(in srgb, var(--brand-rose) 16%, var(--brand-dark) 84%);
+  --accent-foreground: var(--brand-rose);
 
   --destructive: oklch(0.704 0.191 22.216);
   --border: color-mix(in srgb, #f5f5f5 12%, transparent);
   --input: color-mix(in srgb, #f5f5f5 14%, transparent);
-  --ring: var(--brand-neon);
+  --ring: var(--brand-rose);
 
-  --chart-1: var(--brand-neon);
+  --chart-1: var(--brand-rose);
   --chart-2: #f5f5f5;
-  --chart-3: color-mix(in srgb, var(--brand-neon) 50%, #f5f5f5 50%);
+  --chart-3: color-mix(in srgb, var(--brand-rose) 50%, #f5f5f5 50%);
   --chart-4: #525252;
   --chart-5: var(--brand-dark-soft);
 
   --sidebar: var(--brand-dark-deep);
   --sidebar-foreground: #f5f5f5;
-  --sidebar-primary: var(--brand-neon);
+  --sidebar-primary: var(--brand-rose);
   --sidebar-primary-foreground: var(--brand-dark);
   --sidebar-accent: var(--brand-dark-raised);
   --sidebar-accent-foreground: #f5f5f5;
   --sidebar-border: color-mix(in srgb, #f5f5f5 12%, transparent);
-  --sidebar-ring: var(--brand-neon);
+  --sidebar-ring: var(--brand-rose);
 }
 
 /* Portal-only themes (avatar menu). Scoped to dashboard shell. */
+/* Portal themes set their own --foreground; apply it so text that inherits
+   its colour (headings, mono labels…) follows the theme, not the page body. */
+[data-portal-theme] {
+  color: var(--foreground);
+}
+
 [data-portal-theme="white"] {
   --sidebar: var(--brand-light);
   --sidebar-foreground: var(--brand-dark);
-  --sidebar-primary: var(--brand-neon);
-  --sidebar-primary-foreground: var(--brand-dark);
+  --sidebar-primary: var(--brand-primary);
+  --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: color-mix(
     in srgb,
     var(--brand-light) 92%,
@@ -190,7 +215,7 @@
     var(--brand-dark) 12%,
     var(--brand-light) 88%
   );
-  --sidebar-ring: var(--brand-neon);
+  --sidebar-ring: var(--brand-primary);
 
   --background: var(--brand-light);
   --background-dot: color-mix(in srgb, var(--brand-dark) 10%, transparent);
@@ -211,12 +236,12 @@
   /* Dark sidebar only — page / inset stay light */
   --sidebar: var(--brand-dark);
   --sidebar-foreground: #f5f5f5;
-  --sidebar-primary: var(--brand-neon);
+  --sidebar-primary: var(--brand-rose);
   --sidebar-primary-foreground: var(--brand-dark);
   --sidebar-accent: var(--brand-dark-raised);
   --sidebar-accent-foreground: #f5f5f5;
   --sidebar-border: color-mix(in srgb, #f5f5f5 14%, var(--brand-dark) 86%);
-  --sidebar-ring: var(--brand-neon);
+  --sidebar-ring: var(--brand-rose);
 
   --background: var(--brand-light);
   --background-dot: color-mix(in srgb, var(--brand-dark) 10%, transparent);
@@ -236,12 +261,12 @@
 [data-portal-theme="black"] {
   --sidebar: var(--brand-dark-deep);
   --sidebar-foreground: #f5f5f5;
-  --sidebar-primary: var(--brand-neon);
+  --sidebar-primary: var(--brand-rose);
   --sidebar-primary-foreground: var(--brand-dark);
   --sidebar-accent: var(--brand-dark-raised);
   --sidebar-accent-foreground: #f5f5f5;
   --sidebar-border: color-mix(in srgb, #f5f5f5 10%, transparent);
-  --sidebar-ring: var(--brand-neon);
+  --sidebar-ring: var(--brand-rose);
 
   --background: var(--brand-dark);
   --background-dot: color-mix(in srgb, var(--brand-light) 12%, transparent);
@@ -252,10 +277,13 @@
   --popover-foreground: #f5f5f5;
   --muted: var(--brand-dark-soft);
   --muted-foreground: #a3a3a3;
-  --accent: color-mix(in srgb, var(--brand-neon) 16%, var(--brand-dark) 84%);
-  --accent-foreground: var(--brand-neon);
+  --accent: color-mix(in srgb, var(--brand-rose) 16%, var(--brand-dark) 84%);
+  --accent-foreground: var(--brand-rose);
   --border: color-mix(in srgb, #f5f5f5 10%, transparent);
   --input: color-mix(in srgb, #f5f5f5 12%, transparent);
+  --primary: var(--brand-rose);
+  --primary-foreground: var(--brand-dark);
+  --ring: var(--brand-rose);
 }
 
 @layer base {
@@ -385,8 +413,8 @@
 .dark .lifecycle-art {
   background: linear-gradient(
     160deg,
-    color-mix(in srgb, var(--lc-accent) 22%, #232323) 0%,
-    color-mix(in srgb, var(--lc-accent) 10%, #1c1c1c) 100%
+    color-mix(in srgb, var(--lc-accent) 22%, var(--brand-dark-soft)) 0%,
+    color-mix(in srgb, var(--lc-accent) 10%, var(--brand-dark-raised)) 100%
   );
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
@@ -508,19 +536,19 @@
 .dark .doc-cover-art {
   background: linear-gradient(
     160deg,
-    color-mix(in srgb, var(--doc-accent) 24%, #232323) 0%,
-    color-mix(in srgb, var(--doc-accent) 10%, #1c1c1c) 100%
+    color-mix(in srgb, var(--doc-accent) 24%, var(--brand-dark-soft)) 0%,
+    color-mix(in srgb, var(--doc-accent) 10%, var(--brand-dark-raised)) 100%
   );
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
-/* Home "Why it works" art panels: the neon brand color is far brighter than
-   the lifecycle pastels, so keep the dark-mode tint subtle. */
+/* Home "Why it works" art panels: keep the dark-mode brand tint subtle next
+   to the lifecycle pastels. */
 .dark .principle-art {
   background: linear-gradient(
     160deg,
-    color-mix(in srgb, var(--primary) 9%, #242424) 0%,
-    color-mix(in srgb, var(--primary) 4%, #1c1c1c) 100%
+    color-mix(in srgb, var(--primary) 9%, var(--brand-dark-soft)) 0%,
+    color-mix(in srgb, var(--primary) 4%, var(--brand-dark-raised)) 100%
   );
 }
 

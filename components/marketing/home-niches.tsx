@@ -98,7 +98,7 @@ export function HomeNiches() {
             {RESOURCES.map(({ icon: Icon, title, text }) => (
               <li
                 key={title}
-                className="flex items-start gap-3 rounded-xl border border-border/70 bg-card/70 p-3.5 dark:border-white/[0.08] dark:bg-[#1a1a1a]"
+                className="flex items-start gap-3 rounded-xl border border-border/70 bg-card/70 p-3.5 dark:border-white/[0.08] dark:bg-card"
               >
                 <span
                   aria-hidden

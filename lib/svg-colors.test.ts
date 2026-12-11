@@ -31,11 +31,11 @@ describe("extractSvgColors", () => {
 
 describe("recolorSvg", () => {
   it("swaps every use of a color and keeps alpha", () => {
-    const out = recolorSvg(SVG, { "#e32526": "#00ff87" });
+    const out = recolorSvg(SVG, { "#e32526": "#843054" });
     expect(out).not.toMatch(/e32526|E32526|227, 37, 38/);
-    expect(out).toContain('fill="#00ff8780"');
-    expect(out).toContain("stroke: #00ff87");
-    expect(extractSvgColors(out).find((c) => c.hex === "#00ff87")?.count).toBe(
+    expect(out).toContain('fill="#84305480"');
+    expect(out).toContain("stroke: #843054");
+    expect(extractSvgColors(out).find((c) => c.hex === "#843054")?.count).toBe(
       5,
     );
   });
@@ -48,17 +48,17 @@ describe("recolorSvg", () => {
   it("keeps a safe SVG safe", () => {
     const svg = '<svg><rect fill="#e32526"/></svg>';
     expect(
-      findSvgProblem(recolorSvg(svg, { "#e32526": "#121212" })),
+      findSvgProblem(recolorSvg(svg, { "#e32526": "#161114" })),
     ).toBeNull();
   });
 });
 
 describe("themeColorMap", () => {
-  it("maps neutrals by lightness and the main accent to the neon", () => {
+  it("maps neutrals by lightness and the main accent to the wine", () => {
     const map = themeColorMap(extractSvgColors(SVG));
     expect(map).toEqual({
-      "#e32526": "#00ff87",
-      "#171717": "#121212",
+      "#e32526": "#843054",
+      "#171717": "#161114",
       "#dededa": "#e3e7fb",
     });
   });

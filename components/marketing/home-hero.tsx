@@ -29,7 +29,7 @@ function HeroDoodles() {
       <path
         className="hero-draw"
         pathLength={1}
-        stroke="var(--brand-neon)"
+        stroke="var(--primary)"
         d="
           M128 -8
           C118 -26 132 -40 162 -40
@@ -42,17 +42,17 @@ function HeroDoodles() {
         "
       />
 
-      {/* Double underline under "stick" — deeper mint; second stroke scribbles up to meet the first */}
+      {/* Double underline under "stick" — brand colour; second stroke scribbles up to meet the first */}
       <path
         className="hero-draw-delay"
         pathLength={1}
-        stroke="#00E676"
+        stroke="var(--primary)"
         d="M440 170 C510 160 560 162 605 170"
       />
       <path
         className="hero-draw-delay"
         pathLength={1}
-        stroke="#00E676"
+        stroke="var(--primary)"
         d="M475 195 C535 178 580 172 605 170"
       />
 

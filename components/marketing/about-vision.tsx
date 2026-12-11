@@ -27,7 +27,7 @@ export function AboutVision() {
         <div
           className={cn(
             CARD,
-            "flex flex-col justify-center bg-white/90 p-7 sm:p-10 lg:p-12 dark:bg-[#1a1a1a]",
+            "flex flex-col justify-center bg-white/90 p-7 sm:p-10 lg:p-12 dark:bg-card",
           )}
         >
           <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
@@ -83,7 +83,7 @@ export function AboutVision() {
             aria-hidden
             className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-t from-black/25 to-transparent dark:from-black/45"
           />
-          <div className="rounded-2xl border border-white/50 bg-white/70 p-3.5 shadow-[0_10px_30px_-12px_rgba(18,18,18,0.35)] backdrop-blur-md sm:p-4 dark:border-white/10 dark:bg-[#121212]/70">
+          <div className="rounded-2xl border border-white/50 bg-white/70 p-3.5 shadow-[0_10px_30px_-12px_rgba(18,18,18,0.35)] backdrop-blur-md sm:p-4 dark:border-white/10 dark:bg-background/70">
             <p className="text-sm font-semibold text-foreground">
               Start building with clarity
             </p>

@@ -19,7 +19,7 @@ export function CvCard({ cv }: { cv: CvSummary }) {
   return (
     <Link
       href={cvPath(cv.id)}
-      className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 p-2.5 pb-4 transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_16px_32px_-20px_rgba(18,18,18,0.3)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:border-white/[0.08] dark:bg-[#1a1a1a]"
+      className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 p-2.5 pb-4 transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_16px_32px_-20px_rgba(18,18,18,0.3)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:border-white/[0.08] dark:bg-card"
     >
       <div className="relative aspect-[16/11] overflow-hidden rounded-lg">
         {empty ? <CvEmptyIllustration /> : <CvMiniPreview cv={cv.preview} />}
