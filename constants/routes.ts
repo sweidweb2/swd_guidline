@@ -28,3 +28,8 @@ export function scopeDefinitionDocPath(id: string): string {
 export function cvPath(id: string): string {
   return `/cv/${id}`;
 }
+
+/** Details page of a pricing (its files). */
+export function pricingPath(id: string): string {
+  return `/pricings/${id}`;
+}

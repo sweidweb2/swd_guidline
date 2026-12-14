@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 
 import { formatAmount } from "@/constants/pricings";
+import { pricingPath } from "@/constants/routes";
 import type { MyPricing } from "@/types/my-pricing";
 
 const updatedFormat = new Intl.DateTimeFormat("en-US", {
@@ -68,7 +70,13 @@ export function PricingCard({
       </div>
       <div className="flex flex-1 flex-col px-2.5 pt-4">
         <h2 className="line-clamp-2 font-heading text-lg leading-snug font-semibold break-words text-foreground">
-          {pricing.projectName}
+          {/* Stretched link: the whole card opens the details page. */}
+          <Link
+            href={pricingPath(pricing.id)}
+            className="rounded-sm after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+          >
+            {pricing.projectName}
+          </Link>
         </h2>
         <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
           {formatAmount(pricing.totalAmount)}
@@ -85,6 +93,9 @@ export function PricingCard({
           </p>
         ) : null}
         <p className="mt-auto pt-4 text-xs text-muted-foreground">
+          {pricing.fileCount > 0
+            ? `${pricing.fileCount} ${pricing.fileCount === 1 ? "file" : "files"} · `
+            : ""}
           Updated {updatedFormat.format(new Date(pricing.updatedAt))}
         </p>
       </div>

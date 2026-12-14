@@ -6,4 +6,6 @@ export type MyPricing = {
   /** Optional hourly rate, same currency. */
   hourPrice: number | null;
   updatedAt: string;
+  /** Files attached on the details page. */
+  fileCount: number;
 };

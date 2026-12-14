@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { PRICING_LIMITS } from "@/constants/pricings";
 import { publicPath } from "@/constants/routes";
 import { getAuthUser } from "@/data/auth";
@@ -117,6 +118,12 @@ export async function deletePricing(id: string): Promise<PricingActionResult> {
   if (!parsedId.success) return { status: "error", message: "Invalid pricing" };
 
   const supabase = await createClient();
+  // Its files' rows go with the pricing (cascade); their objects don't.
+  const { data: files } = await supabase
+    .from("pricing_project_files")
+    .select("path")
+    .eq("pricing_id", parsedId.data);
+
   const { data, error } = await supabase
     .from("pricings")
     .delete()
@@ -129,6 +136,13 @@ export async function deletePricing(id: string): Promise<PricingActionResult> {
       message: dbErrorMessage("actions.pricings", error),
     };
   if (!data) return { status: "error", message: "Pricing not found" };
+
+  if (files && files.length > 0) {
+    const { error: removeError } = await supabase.storage
+      .from(PRICING_FILES_BUCKET)
+      .remove(files.map((f) => f.path));
+    if (removeError) console.error("[actions.pricings.files]", removeError);
+  }
 
   revalidatePricings();
   return { status: "success", id: data.id };

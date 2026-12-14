@@ -1,0 +1,106 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { ModeSwitch } from "@/components/content/mode-switch";
+import { PricingFileUploader } from "@/components/pricing-files/pricing-file-uploader";
+import { PricingFilesList } from "@/components/pricing-files/pricing-files-list";
+import { formatBytes, PRICING_FILE_LIMITS } from "@/constants/pricing-files";
+import { formatAmount } from "@/constants/pricings";
+import { publicPath } from "@/constants/routes";
+import { getCurrentPortalUser } from "@/data/auth";
+import { getPricing, getPricingFiles } from "@/data/pricings";
+import type { MyPricing } from "@/types/my-pricing";
+import type { PricingFile } from "@/types/pricing-file";
+import { pricingIdSchema } from "@/validations/my-pricing";
+
+// Private page: never indexed.
+const PRIVATE = { robots: { index: false, follow: false } } as const;
+
+async function loadPricing(pricingId: string) {
+  // Malformed ids are a 404, not a database error.
+  if (!pricingIdSchema.safeParse(pricingId).success) return null;
+  // Signed out → RLS returns nothing anyway; skip the query.
+  if (!(await getCurrentPortalUser())) return null;
+  return getPricing(pricingId);
+}
+
+export async function generateMetadata(
+  props: PageProps<"/pricings/[pricingId]">,
+): Promise<Metadata> {
+  const { pricingId } = await props.params;
+  const pricing = await loadPricing(pricingId);
+  return {
+    ...PRIVATE,
+    title: pricing ? `${pricing.projectName} — Pricing` : "Pricing not found",
+  };
+}
+
+function PricingHeader({
+  pricing,
+  files,
+}: {
+  pricing: MyPricing;
+  files: PricingFile[];
+}) {
+  const bytes = files.reduce((sum, f) => sum + f.size, 0);
+  return (
+    <header className="mb-6">
+      <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+        Pricing
+      </p>
+      <h1 className="mt-1 font-heading text-3xl font-semibold tracking-tight break-words text-foreground sm:text-4xl">
+        {pricing.projectName}
+      </h1>
+      <p className="mt-2 text-sm text-muted-foreground tabular-nums sm:text-base">
+        {formatAmount(pricing.totalAmount)}
+        {pricing.hourPrice !== null
+          ? ` · ${formatAmount(pricing.hourPrice)} / hour`
+          : ""}
+      </p>
+      <div className="mt-8 flex items-baseline justify-between gap-3 border-b pb-3">
+        <h2 className="font-heading text-lg font-semibold text-foreground">
+          Files
+        </h2>
+        <span className="text-sm text-muted-foreground tabular-nums">
+          {files.length}/{PRICING_FILE_LIMITS.maxFiles}
+          {files.length > 0 ? ` · ${formatBytes(bytes)}` : ""}
+        </span>
+      </div>
+    </header>
+  );
+}
+
+export default async function PricingDetailsPage(
+  props: PageProps<"/pricings/[pricingId]">,
+) {
+  const { pricingId } = await props.params;
+  const pricing = await loadPricing(pricingId);
+  if (!pricing) notFound();
+  const files = await getPricingFiles(pricing.id);
+
+  return (
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
+      <ModeSwitch
+        back={{ href: publicPath("pricings"), label: "Pricings" }}
+        edit={
+          <div className="mt-6">
+            <PricingHeader pricing={pricing} files={files} />
+            <div className="grid gap-5">
+              <PricingFileUploader
+                pricingId={pricing.id}
+                fileCount={files.length}
+              />
+              <PricingFilesList files={files} editable />
+            </div>
+          </div>
+        }
+        preview={
+          <div className="mt-6">
+            <PricingHeader pricing={pricing} files={files} />
+            <PricingFilesList files={files} />
+          </div>
+        }
+      />
+    </main>
+  );
+}
