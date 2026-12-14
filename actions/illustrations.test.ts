@@ -62,7 +62,9 @@ describe("illustration actions", () => {
       status: "success",
     });
     expect(insert).toHaveBeenCalledWith({ ...VALID, created_by: ADMIN.id });
-    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/media");
+    expect(revalidatePath).toHaveBeenCalledTimes(2);
+    expect(revalidatePath).toHaveBeenCalledWith("/media/illustrations");
+    expect(revalidatePath).toHaveBeenCalledWith("/media");
   });
 
   it("updates and deletes by id", async () => {
@@ -78,7 +80,7 @@ describe("illustration actions", () => {
     });
     expect(del).toHaveBeenCalled();
     expect(eq).toHaveBeenCalledWith("id", ID);
-    expect(revalidatePath).toHaveBeenCalledTimes(2);
+    expect(revalidatePath).toHaveBeenCalledTimes(4);
   });
 
   it("reports a missing row", async () => {

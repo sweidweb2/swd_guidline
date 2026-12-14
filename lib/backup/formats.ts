@@ -145,5 +145,7 @@ export function buildSqlBackup(data: BackupData, exportedAt: Date): string {
 
 export function backupFileName(format: string, exportedAt: Date): string {
   const stamp = exportedAt.toISOString().slice(0, 16).replace(/[:T]/g, "-");
-  return `swd-backup-${stamp}.${format}`;
+  return format === "images"
+    ? `swd-images-${stamp}.zip`
+    : `swd-backup-${stamp}.${format}`;
 }

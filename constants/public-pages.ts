@@ -11,6 +11,8 @@ export const PUBLIC_PAGE_SLUGS = [
   "pricing-guide",
   "pricings",
   "media",
+  "media/illustrations",
+  "media/images",
 ] as const;
 
 export type PublicPageSlug = (typeof PUBLIC_PAGE_SLUGS)[number];
