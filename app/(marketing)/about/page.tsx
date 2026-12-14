@@ -20,7 +20,7 @@ export default function AboutPage() {
     <main className="flex w-full flex-1 flex-col">
       <section
         aria-labelledby="about-heading"
-        className="relative isolate flex w-full flex-col overflow-hidden bg-[#cfcdf6] dark:bg-none lg:block"
+        className="relative isolate mb-12 flex w-full sm:mb-16 lg:mb-24 flex-col overflow-hidden bg-[#cfcdf6] dark:bg-none lg:block"
       >
         {/* scene: full-bleed on desktop, stacked under the text on small screens */}
         <div className="relative order-2 aspect-[4/3] w-full sm:aspect-[16/9] lg:absolute lg:inset-0 lg:aspect-auto">
