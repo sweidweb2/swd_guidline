@@ -19,8 +19,9 @@ const CARD =
 export function AboutVision() {
   return (
     <section
+      id="our-story"
       aria-labelledby="vision-heading"
-      className="w-full px-4 pb-16 sm:px-6 sm:pb-20 lg:pb-28"
+      className="w-full scroll-mt-20 px-4 pb-16 sm:px-6 sm:pb-20 lg:pb-28"
     >
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-4 sm:gap-5 md:grid-cols-[1.25fr_1fr]">
         {/* Text card */}

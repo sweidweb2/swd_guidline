@@ -4,9 +4,9 @@ import { ArrowRightIcon } from "lucide-react";
 
 import { AboutVision } from "@/components/marketing/about-vision";
 import { Button } from "@/components/ui/button";
-import { publicPath, ROUTES } from "@/constants/routes";
+import { publicPath } from "@/constants/routes";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
-import aboutHero from "@/public/images/about-hero.png";
+import aboutHero from "@/public/images/about-hero-path.webp";
 
 export const metadata = buildMarketingMetadata({
   path: publicPath("about"),
@@ -20,81 +20,67 @@ export default function AboutPage() {
     <main className="flex w-full flex-1 flex-col">
       <section
         aria-labelledby="about-heading"
-        className="relative w-full overflow-hidden px-4 pt-12 pb-10 sm:px-6 sm:pt-16 lg:pt-20"
+        className="relative isolate flex w-full flex-col overflow-hidden bg-[#cfcdf6] dark:bg-none lg:block"
       >
-        {/* brand glow behind the headline */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-[28rem] max-w-4xl bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--primary)_18%,transparent),transparent)] blur-2xl dark:bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--primary)_10%,transparent),transparent)]"
-        />
+        {/* scene: full-bleed on desktop, stacked under the text on small screens */}
+        <div className="relative order-2 aspect-[4/3] w-full sm:aspect-[16/9] lg:absolute lg:inset-0 lg:aspect-auto">
+          <Image
+            src={aboutHero}
+            alt="A marble statue beside a stone path climbing a green hill, with code, team and launch badges along the way, leading to an arch with a green flag"
+            fill
+            priority
+            placeholder="blur"
+            sizes="100vw"
+            className="object-cover object-[78%_50%] lg:object-[70%_50%] dark:brightness-[0.62] dark:saturate-[0.85]"
+          />
+          {/* blend the scene into the page and keep the copy readable */}
+          <div
+            aria-hidden
+            className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#d0cef6] to-transparent lg:hidden dark:from-background"
+          />
+          <div
+            aria-hidden
+            className="absolute inset-0 hidden bg-[linear-gradient(90deg,color-mix(in_srgb,var(--background)_92%,transparent)_0%,color-mix(in_srgb,var(--background)_60%,transparent)_38%,transparent_62%)] lg:dark:block"
+          />
+          <div
+            aria-hidden
+            className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background to-transparent"
+          />
+        </div>
 
-        <div className="relative mx-auto flex max-w-3xl flex-col items-center text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-3 py-1 text-[0.68rem] font-semibold tracking-[0.14em] text-foreground uppercase shadow-sm backdrop-blur dark:border-white/10">
-            <span aria-hidden className="size-1.5 rounded-full bg-primary" />
-            About SWD Guideline
-          </span>
-
-          <h1
-            id="about-heading"
-            className="mt-5 font-heading text-4xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl"
-          >
-            <span className="text-foreground">The complete </span>
-            <span className="relative inline-block whitespace-nowrap text-foreground">
-              freelance guide
-              <svg
-                aria-hidden
-                viewBox="0 0 120 14"
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute -bottom-2 left-0 h-3 w-full overflow-visible"
-                fill="none"
-              >
-                <path
-                  d="M3 9 C 30 3, 62 3, 90 6 S 112 9, 117 5"
-                  stroke="var(--primary)"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                />
-              </svg>
+        <div className="relative z-10 order-1 mx-auto flex w-full max-w-7xl items-center px-4 pt-12 pb-8 sm:px-6 sm:pt-16 lg:min-h-[clamp(560px,52vw,760px)] lg:px-10 lg:py-20">
+          <div className="max-w-xl">
+            <span className="inline-flex items-center gap-3 rounded-full border border-emerald-700/15 bg-white/55 px-4 py-1.5 text-xs font-semibold tracking-[0.12em] text-[#1d8f4e] uppercase shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5 dark:text-primary">
+              <span aria-hidden className="h-px w-6 bg-current" />
+              About us
             </span>
-            <span className="block text-foreground">
-              from first call to final delivery.
-            </span>
-          </h1>
 
-          <div className="mt-10 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <h1
+              id="about-heading"
+              className="mt-6 font-heading text-4xl leading-[1.08] font-bold tracking-tight text-balance text-[#141a2a] sm:text-5xl lg:text-6xl dark:text-foreground"
+            >
+              Building with purpose.
+              <span className="block">Growing through</span>
+              <span className="block text-[#1d9a52] dark:text-primary">
+                experience.
+              </span>
+            </h1>
+
+            <p className="mt-6 max-w-md text-base leading-relaxed text-[#4a5163] sm:text-lg dark:text-muted-foreground">
+              A journey of continuous learning, innovation, and delivering real
+              value.
+            </p>
+
             <Button
               asChild
-              className="min-h-11 w-full sm:min-h-10 sm:w-auto sm:px-5"
+              className="mt-8 min-h-12 rounded-full bg-[#1d9a52] px-7 text-base text-white shadow-[0_10px_30px_-10px_#1d9a52] hover:bg-[#178446] dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
             >
-              <Link href={ROUTES.clientDiscovery}>
-                Start the journey
+              <Link href="#our-story">
+                Our Story
                 <ArrowRightIcon />
               </Link>
             </Button>
-            <Button
-              asChild
-              variant="outline"
-              className="min-h-11 w-full sm:min-h-10 sm:w-auto sm:px-5"
-            >
-              <Link href={`${ROUTES.home}#lifecycle-heading`}>
-                See the 10 steps
-              </Link>
-            </Button>
           </div>
-        </div>
-
-        <div className="relative mx-auto mt-10 w-full max-w-6xl sm:mt-12">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-[10%] top-[15%] bottom-[5%] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--primary)_16%,transparent),transparent)] blur-3xl dark:bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--primary)_10%,transparent),transparent)]"
-          />
-          <Image
-            src={aboutHero}
-            alt="Illustrated journey: a marble statue beside Philosophy and Engineering books, a stone path with glowing green plan, code, team and launch steps leading to an arch with a green flag, and the SWD Guideline app showing Plan, Build and Deliver"
-            priority
-            sizes="(min-width: 1152px) 1152px, 100vw"
-            className="relative h-auto w-full mask-b-from-85% dark:brightness-[0.92]"
-          />
         </div>
       </section>
 
