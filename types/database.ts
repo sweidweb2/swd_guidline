@@ -318,6 +318,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      pricing_project_files: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          path: string;
+          pricing_id: string;
+          size: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          path: string;
+          pricing_id: string;
+          size: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          path?: string;
+          pricing_id?: string;
+          size?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pricing_project_files_pricing_id_fkey";
+            columns: ["pricing_id"];
+            isOneToOne: false;
+            referencedRelation: "pricings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
