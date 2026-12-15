@@ -39,6 +39,7 @@ export function siteFooterLabels(): SiteFooterLabels {
       { href: publicPath("portfolio"), label: "My projects" },
       { href: publicPath("cv"), label: "My CV" },
       { href: publicPath("pricings"), label: "Pricings" },
+      { href: publicPath("prompts"), label: "Prompts" },
       { href: publicPath("media"), label: "Media" },
     ],
     programme: [],

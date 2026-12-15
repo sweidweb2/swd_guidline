@@ -24,6 +24,7 @@ Approved stack for this Next.js App Router + Supabase app. Prefer these over alt
 ## Rich text
 
 - **Tiptap** (`@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit`, `@tiptap/extension-text-style`, `@tiptap/extension-table`) — the rich-text editor. Use the shared `components/rich-text/rich-text-editor.tsx` (font size, bold, italic, underline, text color, bullet/numbered lists, undo/redo; tables with max 4 columns when `allowTables` is set). Do not add another editor.
+- **react-markdown** + **remark-gfm** — render markdown (GitHub flavour: tables, task lists, strikethrough) through the shared `components/prompts/markdown-preview.tsx`, used for prompts. Raw HTML is not rendered (no `rehype-raw`) and link URLs are sanitized, so stored text can't inject markup. Use this for markdown instead of adding another renderer.
 - **sanitize-html** — sanitizes editor HTML in `lib/rich-text/sanitize.ts` before saving (actions) and before rendering (Server Components). Server-only: never import it in a Client Component. Always render stored HTML through `sanitizeRichText()`.
 
 ## Files & exports

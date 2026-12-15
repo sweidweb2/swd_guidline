@@ -59,6 +59,8 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-hook-form": "^7.85.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "sanitize-html": "^2.18.2",
     "server-only": "^0.0.1",
     "simple-icons": "^16.39.0",

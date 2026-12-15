@@ -9,6 +9,7 @@ export const PUBLIC_PAGE_SLUGS = [
   "scope-definition",
   "pricing-guide",
   "pricings",
+  "prompts",
   "media",
   "media/illustrations",
   "media/images",
