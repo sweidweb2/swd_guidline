@@ -8,7 +8,6 @@ describe("publicPath", () => {
     expect(publicPath()).toBe(ROUTES.home);
     expect(publicPath("")).toBe("/");
     expect(publicPath("inspirations")).toBe("/inspirations");
-    expect(publicPath("sections")).toBe("/sections");
     expect(publicPath("about")).toBe("/about");
     expect(publicPath("portfolio")).toBe("/portfolio");
     expect(publicPath("client-discovery")).toBe(ROUTES.clientDiscovery);

@@ -74,6 +74,12 @@ const nextConfig: NextConfig = {
     return [
       // The pricing guide moved so it isn't confused with /pricings.
       { source: "/pricing", destination: "/pricing-guide", permanent: true },
+      // Sections moved into the admin portal for now (temporary).
+      {
+        source: "/sections",
+        destination: "/dashboard/sections",
+        permanent: false,
+      },
       // Legacy locale prefixes → same path without locale. The bare prefix
       // needs its own rule: `/:path*` with zero segments yields an empty
       // Location header, which browsers treat as a redirect to itself.

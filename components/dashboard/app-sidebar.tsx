@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   DatabaseBackupIcon,
   FolderTreeIcon,
+  LayoutTemplateIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -31,6 +32,7 @@ const NAV_ICONS: Record<
 > = {
   [ROUTES.backup]: DatabaseBackupIcon,
   [ROUTES.storageMap]: FolderTreeIcon,
+  [ROUTES.sections]: LayoutTemplateIcon,
   [ROUTES.users]: UsersIcon,
 };
 

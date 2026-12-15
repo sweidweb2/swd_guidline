@@ -13,6 +13,8 @@ export const ROUTES = {
   users: "/dashboard/users",
   backup: "/dashboard/backup",
   storageMap: "/dashboard/storage-map",
+  /** UI sections library — admin portal only for now (was /sections). */
+  sections: "/dashboard/sections",
 } as const;
 
 /** Public marketing path. Home slug `""` → `/`. */
