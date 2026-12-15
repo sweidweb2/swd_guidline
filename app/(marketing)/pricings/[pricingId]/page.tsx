@@ -4,6 +4,11 @@ import { notFound } from "next/navigation";
 import { ModeSwitch } from "@/components/content/mode-switch";
 import { PricingFileUploader } from "@/components/pricing-files/pricing-file-uploader";
 import { PricingFilesList } from "@/components/pricing-files/pricing-files-list";
+import {
+  SpoilerGroup,
+  SpoilerText,
+  SpoilerToggle,
+} from "@/components/ui/spoiler";
 import { formatBytes, PRICING_FILE_LIMITS } from "@/constants/pricing-files";
 import { formatAmount } from "@/constants/pricings";
 import { publicPath } from "@/constants/routes";
@@ -55,11 +60,23 @@ function PricingHeader({
       <h1 className="mt-1 font-heading text-3xl font-semibold tracking-tight break-words text-foreground sm:text-4xl">
         {pricing.projectName}
       </h1>
-      <p className="mt-2 text-sm text-muted-foreground tabular-nums sm:text-base">
-        {formatAmount(pricing.totalAmount)}
-        {pricing.hourPrice !== null
-          ? ` · ${formatAmount(pricing.hourPrice)} / hour`
-          : ""}
+      <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground tabular-nums sm:text-base">
+        <SpoilerGroup>
+          <SpoilerText
+            mask={
+              pricing.hourPrice !== null
+                ? "$88,888.88 · $88.88 / hour"
+                : "$88,888.88"
+            }
+            label="Prices hidden"
+          >
+            {formatAmount(pricing.totalAmount)}
+            {pricing.hourPrice !== null
+              ? ` · ${formatAmount(pricing.hourPrice)} / hour`
+              : ""}
+          </SpoilerText>
+          <SpoilerToggle what="prices" className="-my-1" />
+        </SpoilerGroup>
       </p>
       <div className="mt-8 flex items-baseline justify-between gap-3 border-b pb-3">
         <h2 className="font-heading text-lg font-semibold text-foreground">

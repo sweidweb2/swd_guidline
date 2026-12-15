@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
+import {
+  SpoilerGroup,
+  SpoilerText,
+  SpoilerToggle,
+} from "@/components/ui/spoiler";
+
 import { formatAmount } from "@/constants/pricings";
 import { pricingPath } from "@/constants/routes";
 import type { MyPricing } from "@/types/my-pricing";
@@ -43,9 +49,12 @@ function QuoteSheet({ pricing }: { pricing: MyPricing }) {
           <span className="text-[0.55rem] font-medium tracking-wide text-[#6b7280] uppercase">
             Total
           </span>
-          <span className="truncate pl-2 text-[0.8rem] font-bold tabular-nums">
+          <SpoilerText
+            mask="$88,888"
+            className="truncate pl-2 text-[0.8rem] font-bold tabular-nums"
+          >
             {formatAmount(pricing.totalAmount)}
-          </span>
+          </SpoilerText>
         </div>
       </div>
     </div>
@@ -61,44 +70,59 @@ export function PricingCard({
   actions?: ReactNode;
 }) {
   return (
-    <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 p-2.5 pb-4 transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_16px_32px_-20px_rgba(18,18,18,0.3)] dark:border-white/[0.08] dark:bg-[#1a1a1a]">
-      <div className="relative aspect-[16/11] overflow-hidden rounded-lg">
-        <QuoteSheet pricing={pricing} />
-        {actions ? (
-          <div className="absolute top-2 right-2 z-10">{actions}</div>
-        ) : null}
-      </div>
-      <div className="flex flex-1 flex-col px-2.5 pt-4">
-        <h2 className="line-clamp-2 font-heading text-lg leading-snug font-semibold break-words text-foreground">
-          {/* Stretched link: the whole card opens the details page. */}
-          <Link
-            href={pricingPath(pricing.id)}
-            className="rounded-sm after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
-          >
-            {pricing.projectName}
-          </Link>
-        </h2>
-        <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-          {formatAmount(pricing.totalAmount)}
-        </p>
-        {pricing.hourPrice !== null ? (
-          <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-            {formatAmount(pricing.hourPrice)} / hour
-            {pricing.hourPrice > 0 ? (
-              <span>
-                {" "}
-                · ≈ {hoursFor(pricing.totalAmount, pricing.hourPrice)} hours
-              </span>
-            ) : null}
+    <SpoilerGroup>
+      <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 p-2.5 pb-4 transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_16px_32px_-20px_rgba(18,18,18,0.3)] dark:border-white/[0.08] dark:bg-[#1a1a1a]">
+        <div className="relative aspect-[16/11] overflow-hidden rounded-lg">
+          <QuoteSheet pricing={pricing} />
+          {actions ? (
+            <div className="absolute top-2 right-2 z-10">{actions}</div>
+          ) : null}
+        </div>
+        <div className="flex flex-1 flex-col px-2.5 pt-4">
+          <h2 className="line-clamp-2 font-heading text-lg leading-snug font-semibold break-words text-foreground">
+            {/* Stretched link: the whole card opens the details page. */}
+            <Link
+              href={pricingPath(pricing.id)}
+              className="rounded-sm after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+            >
+              {pricing.projectName}
+            </Link>
+          </h2>
+          {/* Prices start hidden on every visit; the eye shows them. */}
+          <div className="mt-1 flex items-center gap-1.5">
+            <SpoilerText
+              mask="$88,888.88"
+              label="Total hidden"
+              className="text-2xl font-semibold tracking-tight text-foreground tabular-nums"
+            >
+              {formatAmount(pricing.totalAmount)}
+            </SpoilerText>
+            <SpoilerToggle what="prices" />
+          </div>
+          {pricing.hourPrice !== null ? (
+            <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+              <SpoilerText
+                mask={`$88.88 / hour${pricing.hourPrice > 0 ? " · ≈ 888 hours" : ""}`}
+                label="Hourly rate hidden"
+              >
+                {formatAmount(pricing.hourPrice)} / hour
+                {pricing.hourPrice > 0 ? (
+                  <span>
+                    {" "}
+                    · ≈ {hoursFor(pricing.totalAmount, pricing.hourPrice)} hours
+                  </span>
+                ) : null}
+              </SpoilerText>
+            </p>
+          ) : null}
+          <p className="mt-auto pt-4 text-xs text-muted-foreground">
+            {pricing.fileCount > 0
+              ? `${pricing.fileCount} ${pricing.fileCount === 1 ? "file" : "files"} · `
+              : ""}
+            Updated {updatedFormat.format(new Date(pricing.updatedAt))}
           </p>
-        ) : null}
-        <p className="mt-auto pt-4 text-xs text-muted-foreground">
-          {pricing.fileCount > 0
-            ? `${pricing.fileCount} ${pricing.fileCount === 1 ? "file" : "files"} · `
-            : ""}
-          Updated {updatedFormat.format(new Date(pricing.updatedAt))}
-        </p>
-      </div>
-    </article>
+        </div>
+      </article>
+    </SpoilerGroup>
   );
 }

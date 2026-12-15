@@ -23,7 +23,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { formatAmount } from "@/constants/pricings";
 import { useActionToast } from "@/hooks/use-action-toast";
 import type { MyPricing } from "@/types/my-pricing";
 
@@ -88,8 +87,7 @@ export function PricingActions({ pricing }: { pricing: MyPricing }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{pricing.projectName}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              This pricing ({formatAmount(pricing.totalAmount)}) is removed for
-              good.
+              This pricing and its files are removed for good.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
