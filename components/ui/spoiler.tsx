@@ -45,25 +45,24 @@ export function SpoilerText({
   children,
   mask,
   label = "Hidden",
+  interactive = true,
   className,
 }: {
   children: ReactNode;
   mask: string;
   /** Announced instead of the hidden text. */
   label?: string;
+  /**
+   * Clicking the text (hidden or shown) toggles the whole group, like the
+   * eye. Turn off for decorative copies (inside aria-hidden art).
+   */
+  interactive?: boolean;
   className?: string;
 }) {
-  const { hidden } = useSpoiler();
-  if (!hidden) return <span className={className}>{children}</span>;
-  return (
-    <span
-      role="img"
-      aria-label={label}
-      className={cn(
-        "relative inline-block overflow-hidden rounded-[0.3em] align-bottom select-none",
-        className,
-      )}
-    >
+  const { hidden, toggle } = useSpoiler();
+
+  const content = hidden ? (
+    <>
       <span aria-hidden className="block opacity-60 blur-[0.35em]">
         {mask}
       </span>
@@ -71,7 +70,47 @@ export function SpoilerText({
         aria-hidden
         className="spoiler-dust absolute inset-0 bg-foreground/[0.06] opacity-70"
       />
-    </span>
+    </>
+  ) : (
+    children
+  );
+  const look = hidden
+    ? "relative inline-block overflow-hidden rounded-[0.3em] align-bottom select-none"
+    : undefined;
+
+  if (!interactive) {
+    return hidden ? (
+      <span role="img" aria-label={label} className={cn(look, className)}>
+        {content}
+      </span>
+    ) : (
+      <span className={className}>{children}</span>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        // Cards are links: toggling must not open the details page.
+        event.preventDefault();
+        event.stopPropagation();
+        toggle();
+      }}
+      aria-pressed={!hidden}
+      // Hidden: the name is the label ("Total hidden"); shown: the price.
+      aria-label={hidden ? label : undefined}
+      title={hidden ? "Click to show" : "Click to hide"}
+      className={cn(
+        "relative z-10 cursor-pointer rounded-[0.3em] text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+        hidden
+          ? "inline-block overflow-hidden align-bottom select-none"
+          : "inline transition-opacity hover:opacity-75",
+        className,
+      )}
+    >
+      {content}
+    </button>
   );
 }
 
