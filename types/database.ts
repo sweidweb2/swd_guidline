@@ -616,6 +616,26 @@ export type Database = {
         Returns: number;
       };
       reset_rate_limit: { Args: { p_key: string }; Returns: undefined };
+      storage_map_buckets: {
+        Args: never;
+        Returns: {
+          allowed_mime_types: string[] | null;
+          created_at: string | null;
+          file_size_limit: number | null;
+          id: string;
+          public: boolean;
+        }[];
+      };
+      storage_map_objects: {
+        Args: never;
+        Returns: {
+          bucket_id: string;
+          created_at: string;
+          in_use: boolean | null;
+          name: string;
+          size: number;
+        }[];
+      };
       storage_usage: {
         Args: never;
         Returns: { bucket_id: string; bytes: number; objects: number }[];

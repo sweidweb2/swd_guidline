@@ -1,0 +1,84 @@
+import { INSPIRATION_IMAGES_BUCKET } from "@/constants/inspiration-images";
+import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
+import { PROJECT_IMAGES_BUCKET } from "@/constants/projects";
+
+type FolderRule = {
+  /** 1 = a folder at the bucket's root. */
+  depth: number;
+  /** Folder name pattern ("*" = any). */
+  match: RegExp | "*";
+  purpose: string;
+};
+
+type BucketInfo = {
+  purpose: string;
+  /** Where in the app its files are used. */
+  usedBy: string;
+  folders: FolderRule[];
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** What each bucket and folder is for (shown beside it on the Storage map). */
+export const STORAGE_BUCKETS_INFO: Record<string, BucketInfo> = {
+  [PROJECT_IMAGES_BUCKET]: {
+    purpose: "Cover images of portfolio projects",
+    usedBy: "My projects page",
+    folders: [
+      {
+        depth: 1,
+        match: /^projects$/,
+        purpose: "One image per project (projects.image_path)",
+      },
+    ],
+  },
+  [INSPIRATION_IMAGES_BUCKET]: {
+    purpose: "Inspirational images in the Media hub",
+    usedBy: "Media page",
+    folders: [
+      {
+        depth: 1,
+        match: /^images$/,
+        purpose: "One image per inspiration (inspiration_images.image_path)",
+      },
+    ],
+  },
+  [PRICING_FILES_BUCKET]: {
+    purpose: "Private files attached to pricings: quotes, contracts, specs…",
+    usedBy: "Pricing details page",
+    folders: [
+      {
+        depth: 1,
+        match: /^pricings$/,
+        purpose: "All pricing files, grouped by owner",
+      },
+      {
+        depth: 2,
+        match: UUID,
+        purpose: "One user's files (folder name = user id)",
+      },
+      {
+        depth: 3,
+        match: UUID,
+        purpose: "One pricing's files (folder name = pricing id)",
+      },
+    ],
+  },
+};
+
+/** Purpose of a folder from its path segments, or null if not described. */
+export function folderPurpose(
+  bucketId: string,
+  segments: string[],
+): string | null {
+  const rules = STORAGE_BUCKETS_INFO[bucketId]?.folders ?? [];
+  const name = segments[segments.length - 1] ?? "";
+  const rule = rules.find(
+    (r) =>
+      r.depth === segments.length && (r.match === "*" || r.match.test(name)),
+  );
+  return rule?.purpose ?? null;
+}
+
+/** Files shown per folder before "Show all". */
+export const STORAGE_MAP_PAGE_SIZE = 100;

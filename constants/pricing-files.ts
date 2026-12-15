@@ -56,18 +56,7 @@ export function isPricingFileExt(ext: string): ext is PricingFileExt {
   return Object.hasOwn(PRICING_FILE_TYPES, ext);
 }
 
-/** 1536 → "1.5 KB". */
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ["KB", "MB", "GB"];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
-}
+export { formatBytes } from "@/lib/format-bytes";
 
 /** Signed download links live this long. */
 export const PRICING_FILE_URL_TTL_SECONDS = 60;
