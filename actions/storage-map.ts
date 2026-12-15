@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { ROUTES } from "@/constants/routes";
 import { INSPIRATION_IMAGES_BUCKET } from "@/constants/inspiration-images";
+import { PRICING_COVERS_FOLDER } from "@/constants/pricing-covers";
 import { PROJECT_IMAGES_BUCKET } from "@/constants/projects";
 import {
   STORAGE_DELETE_MIN_AGE_MS,
@@ -46,12 +47,20 @@ function findReference(
       .limit(1)
       .maybeSingle();
   }
-  return admin
-    .from("pricing_project_files")
-    .select("id")
-    .eq("path", path)
-    .limit(1)
-    .maybeSingle();
+  // pricing-files holds pricing files and pricing covers.
+  return path.startsWith(`${PRICING_COVERS_FOLDER}/`)
+    ? admin
+        .from("pricings")
+        .select("id")
+        .eq("cover_image", path)
+        .limit(1)
+        .maybeSingle()
+    : admin
+        .from("pricing_project_files")
+        .select("id")
+        .eq("path", path)
+        .limit(1)
+        .maybeSingle();
 }
 
 /**

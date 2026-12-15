@@ -11,6 +11,7 @@ import {
   fitWithin,
   formatBytes,
   shouldKeepOriginal,
+  type ImageLimits,
 } from "@/lib/inspiration-images/image-math";
 
 export type OptimizedImage = {
@@ -105,22 +106,34 @@ function toBlob(
 }
 
 /**
- * Makes the upload: scales the longer side down to 2560px (never up) and
- * encodes high-quality WebP (0.9, lowered in small steps only if needed to fit
- * 5 MB). Browsers that can't encode WebP get JPEG on a white background.
+ * Makes the upload: scales the longer side down to `limits.maxDimension`
+ * (2560px by default, never up) and encodes high-quality WebP (0.9, lowered in
+ * small steps only if needed to fit `limits.uploadMaxBytes`, 5 MB by default).
+ * Browsers that can't encode WebP get JPEG on a white background.
  */
-export async function optimizeImage(file: File): Promise<OptimizedImage> {
+export async function optimizeImage(
+  file: File,
+  limits: ImageLimits = INSPIRATION_IMAGE_LIMITS,
+): Promise<OptimizedImage> {
   const decoded = await decode(file);
   try {
-    const dims = checkDimensions(decoded.width, decoded.height);
+    const dims = checkDimensions(
+      decoded.width,
+      decoded.height,
+      limits.minDimension,
+    );
     if (!dims.ok) throw new Error(dims.message);
 
-    const target = fitWithin(decoded.width, decoded.height);
+    const target = fitWithin(
+      decoded.width,
+      decoded.height,
+      limits.maxDimension,
+    );
     const { canvas, ctx } = resize(decoded, target.width, target.height);
 
     let mime: InspirationImageUploadMime = "image/webp";
     let blob: Blob | null = null;
-    for (const quality of INSPIRATION_IMAGE_LIMITS.qualities) {
+    for (const quality of limits.qualities) {
       blob = await toBlob(canvas, mime, quality);
       if (blob && blob.type !== "image/webp" && mime === "image/webp") {
         // No WebP encoder (older Safari): JPEG has no transparency, so
@@ -131,12 +144,12 @@ export async function optimizeImage(file: File): Promise<OptimizedImage> {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         blob = await toBlob(canvas, mime, quality);
       }
-      if (blob && blob.size <= INSPIRATION_IMAGE_LIMITS.uploadMaxBytes) break;
+      if (blob && blob.size <= limits.uploadMaxBytes) break;
     }
     if (!blob) throw new Error("This image could not be converted");
-    if (blob.size > INSPIRATION_IMAGE_LIMITS.uploadMaxBytes) {
+    if (blob.size > limits.uploadMaxBytes) {
       throw new Error(
-        `Even optimized this image is ${formatBytes(blob.size)}; the limit is ${formatBytes(INSPIRATION_IMAGE_LIMITS.uploadMaxBytes)}`,
+        `Even optimized this image is ${formatBytes(blob.size)}; the limit is ${formatBytes(limits.uploadMaxBytes)}`,
       );
     }
 
@@ -148,6 +161,7 @@ export async function optimizeImage(file: File): Promise<OptimizedImage> {
         height: decoded.height,
       },
       blob.size,
+      limits,
     );
     const finalMime: InspirationImageUploadMime = keep ? "image/webp" : mime;
     return {

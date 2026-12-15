@@ -53,6 +53,9 @@ describe("folderPurpose", () => {
       /pricing id/,
     );
     expect(folderPurpose("project-images", ["projects"])).toMatch(/project/);
+    expect(folderPurpose("pricing-files", ["covers"])).toMatch(/cover/);
+    expect(folderPurpose("pricing-files", ["covers", U])).toMatch(/covers/);
+    expect(folderPurpose("pricing-files", ["covers", U, P])).toBeNull();
   });
   it("returns null for unknown folders and buckets", () => {
     expect(folderPurpose("project-images", ["other"])).toBeNull();

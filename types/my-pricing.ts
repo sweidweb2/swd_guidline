@@ -8,4 +8,8 @@ export type MyPricing = {
   updatedAt: string;
   /** Files attached on the details page. */
   fileCount: number;
+  /** Cover image path in the pricing-files bucket, or null. */
+  coverImage: string | null;
+  /** Short-lived signed URL of the cover (private bucket), or null. */
+  coverUrl: string | null;
 };

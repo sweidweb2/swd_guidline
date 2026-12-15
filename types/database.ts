@@ -320,6 +320,7 @@ export type Database = {
       };
       pricings: {
         Row: {
+          cover_image: string | null;
           created_at: string;
           hour_price: number | null;
           id: string;
@@ -330,6 +331,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          cover_image?: string | null;
           created_at?: string;
           hour_price?: number | null;
           id?: string;
@@ -339,6 +341,7 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          cover_image?: string | null;
           created_at?: string;
           hour_price?: number | null;
           id?: string;
