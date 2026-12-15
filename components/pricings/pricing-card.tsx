@@ -50,6 +50,7 @@ function QuoteSheet({ pricing }: { pricing: MyPricing }) {
             Total
           </span>
           <SpoilerText
+            interactive={false}
             mask="$88,888"
             className="truncate pl-2 text-[0.8rem] font-bold tabular-nums"
           >
@@ -101,7 +102,7 @@ export function PricingCard({
               {pricing.projectName}
             </Link>
           </h2>
-          {/* Prices start hidden on every visit; the eye shows them. */}
+          {/* Prices start hidden on every visit; click a price or the eye. */}
           <div className="mt-1 flex items-center gap-1.5">
             <SpoilerText
               mask="$88,888.88"
