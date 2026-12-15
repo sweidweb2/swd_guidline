@@ -2,14 +2,18 @@ import { createClient } from "@/lib/supabase/server";
 import type { MyPricing } from "@/types/my-pricing";
 import type { PricingFile } from "@/types/pricing-file";
 
-/** The signed-in user's pricings, oldest first (RLS returns only theirs). */
-export async function getPricings(): Promise<MyPricing[]> {
+/**
+ * A user's own pricings, oldest first. Filtered by owner here as well as by
+ * RLS, so another person's work never shows even if a policy is widened.
+ */
+export async function getPricings(userId: string): Promise<MyPricing[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("pricings")
     .select(
       "id, project_name, total_amount, hour_price, updated_at, pricing_project_files(count)",
     )
+    .eq("user_id", userId)
     .order("created_at", { ascending: true });
   if (error) throw error;
 
@@ -24,8 +28,11 @@ export async function getPricings(): Promise<MyPricing[]> {
   }));
 }
 
-/** One of the signed-in user's pricings, or null (missing or not theirs). */
-export async function getPricing(id: string): Promise<MyPricing | null> {
+/** One of the user's own pricings, or null (missing or not theirs). */
+export async function getPricing(
+  id: string,
+  userId: string,
+): Promise<MyPricing | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("pricings")
@@ -33,6 +40,7 @@ export async function getPricing(id: string): Promise<MyPricing | null> {
       "id, project_name, total_amount, hour_price, updated_at, pricing_project_files(count)",
     )
     .eq("id", id)
+    .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
@@ -46,15 +54,17 @@ export async function getPricing(id: string): Promise<MyPricing | null> {
   };
 }
 
-/** Files of a pricing, newest first (RLS: owner only). */
+/** Files of one of the user's own pricings, newest first. */
 export async function getPricingFiles(
   pricingId: string,
+  userId: string,
 ): Promise<PricingFile[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("pricing_project_files")
     .select("id, pricing_id, name, path, size, created_at")
     .eq("pricing_id", pricingId)
+    .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (error) throw error;
   return (data ?? []).map((row) => ({
