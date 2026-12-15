@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { formatAmount } from "@/constants/pricings";
-import { pricingFormSchema } from "@/validations/my-pricing";
+import { isOwnCoverPath, pricingFormSchema } from "@/validations/my-pricing";
 
 describe("pricingFormSchema", () => {
   it("parses amounts with commas, $ and spaces", () => {
@@ -71,5 +71,24 @@ describe("hourPrice", () => {
     for (const bad of ["-1", "1.234", "abc", "10000.01"]) {
       expect(parse(bad).success).toBe(false);
     }
+  });
+});
+
+const U = "11111111-1111-1111-1111-111111111111";
+const OTHER = "22222222-2222-2222-2222-222222222222";
+const F = "a1c3e5f7-1234-4abc-9def-0123456789ab";
+
+describe("isOwnCoverPath", () => {
+  it("accepts the user's own webp/jpg cover", () => {
+    expect(isOwnCoverPath(`covers/${U}/${F}.webp`, U)).toBe(true);
+    expect(isOwnCoverPath(`covers/${U}/${F}.jpg`, U)).toBe(true);
+  });
+  it("rejects other users, other folders, types and shapes", () => {
+    expect(isOwnCoverPath(`covers/${OTHER}/${F}.webp`, U)).toBe(false);
+    expect(isOwnCoverPath(`pricings/${U}/${F}.webp`, U)).toBe(false);
+    expect(isOwnCoverPath(`covers/${U}/${F}.png`, U)).toBe(false);
+    expect(isOwnCoverPath(`covers/${U}/x/${F}.webp`, U)).toBe(false);
+    expect(isOwnCoverPath(`covers/${U}/${F}.webp.exe`, U)).toBe(false);
+    expect(isOwnCoverPath(null, U)).toBe(false);
   });
 });

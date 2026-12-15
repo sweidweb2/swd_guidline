@@ -5,6 +5,14 @@ import {
 } from "@/constants/inspiration-images";
 import { sniffImageType } from "@/lib/projects/image-file";
 
+/** Size limits an optimized upload must meet (defaults: inspiration images). */
+export type ImageLimits = {
+  minDimension: number;
+  maxDimension: number;
+  uploadMaxBytes: number;
+  qualities: readonly number[];
+};
+
 /** Scales so the longer side is at most `max`; never upscales. */
 export function fitWithin(
   width: number,
@@ -59,8 +67,11 @@ export function checkSourceImage(
 }
 
 /** Rejects images too small to look good in the grid. */
-export function checkDimensions(width: number, height: number): SourceCheck {
-  const min = INSPIRATION_IMAGE_LIMITS.minDimension;
+export function checkDimensions(
+  width: number,
+  height: number,
+  min: number = INSPIRATION_IMAGE_LIMITS.minDimension,
+): SourceCheck {
   return Math.min(width, height) < min
     ? {
         ok: false,
@@ -77,14 +88,16 @@ export function checkDimensions(width: number, height: number): SourceCheck {
 export function shouldKeepOriginal(
   original: { type: string; size: number; width: number; height: number },
   optimizedSize: number,
+  limits: Pick<
+    ImageLimits,
+    "maxDimension" | "uploadMaxBytes"
+  > = INSPIRATION_IMAGE_LIMITS,
 ): boolean {
-  const fits =
-    Math.max(original.width, original.height) <=
-    INSPIRATION_IMAGE_LIMITS.maxDimension;
+  const fits = Math.max(original.width, original.height) <= limits.maxDimension;
   return (
     original.type === "image/webp" &&
     fits &&
-    original.size <= INSPIRATION_IMAGE_LIMITS.uploadMaxBytes &&
+    original.size <= limits.uploadMaxBytes &&
     original.size <= optimizedSize
   );
 }

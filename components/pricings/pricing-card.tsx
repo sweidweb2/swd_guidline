@@ -73,7 +73,20 @@ export function PricingCard({
     <SpoilerGroup>
       <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-card/80 p-2.5 pb-4 transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_16px_32px_-20px_rgba(18,18,18,0.3)] dark:border-white/[0.08] dark:bg-[#1a1a1a]">
         <div className="relative aspect-[16/11] overflow-hidden rounded-lg">
-          <QuoteSheet pricing={pricing} />
+          {pricing.coverUrl ? (
+            // Private bucket: a short-lived signed URL, already optimized on
+            // upload, so a plain <img> (no image optimizer caching it).
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={pricing.coverUrl}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            />
+          ) : (
+            <QuoteSheet pricing={pricing} />
+          )}
           {actions ? (
             <div className="absolute top-2 right-2 z-10">{actions}</div>
           ) : null}

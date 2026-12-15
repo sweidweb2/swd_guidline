@@ -1,12 +1,21 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "nextjs-toploader/app";
 import { useForm } from "react-hook-form";
 
-import { createPricing, updatePricing } from "@/actions/pricings";
+import {
+  createPricing,
+  createPricingCoverUpload,
+  discardPricingCover,
+  updatePricing,
+} from "@/actions/pricings";
 import { FieldError } from "@/components/forms/field-error";
+import {
+  PricingCoverField,
+  type CoverState,
+} from "@/components/pricings/pricing-cover-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,8 +27,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { PRICING_CURRENCY, PRICING_LIMITS } from "@/constants/pricings";
 import { useActionToast } from "@/hooks/use-action-toast";
+import { createPublicClient } from "@/lib/supabase/public-browser";
 import type { MyPricing } from "@/types/my-pricing";
 import {
   pricingFormSchema,
@@ -38,7 +49,39 @@ function defaultsOf(pricing?: MyPricing): PricingFormInput {
   };
 }
 
-/** Create or edit a pricing (project name + total amount). */
+function coverOf(pricing?: MyPricing): CoverState {
+  return pricing?.coverImage
+    ? { kind: "existing", path: pricing.coverImage, url: pricing.coverUrl }
+    : { kind: "none" };
+}
+
+/** Uploads a new cover; returns its path, the kept one, or null. */
+async function saveCover(
+  cover: CoverState,
+): Promise<
+  | { ok: true; path: string | null; uploaded: string | null }
+  | { ok: false; message: string }
+> {
+  if (cover.kind === "none") return { ok: true, path: null, uploaded: null };
+  if (cover.kind === "existing")
+    return { ok: true, path: cover.path, uploaded: null };
+
+  const upload = await createPricingCoverUpload(cover.ext);
+  if (upload.status !== "success")
+    return { ok: false, message: upload.message };
+  const { error } = await createPublicClient()
+    .storage.from(PRICING_FILES_BUCKET)
+    .uploadToSignedUrl(upload.path, upload.token, cover.blob, {
+      contentType: cover.mime,
+      cacheControl: "31536000",
+    });
+  if (error) {
+    return { ok: false, message: `Image upload failed: ${error.message}` };
+  }
+  return { ok: true, path: upload.path, uploaded: upload.path };
+}
+
+/** Create or edit a pricing (project name, amounts, optional cover). */
 export function PricingFormDialog({
   open,
   onOpenChange,
@@ -52,6 +95,8 @@ export function PricingFormDialog({
   const ids = useId();
   const router = useRouter();
   const { pending, run } = useActionToast();
+  const [cover, setCover] = useState<CoverState>(() => coverOf(pricing));
+  const [optimizing, setOptimizing] = useState(false);
   const {
     register,
     handleSubmit,
@@ -66,13 +111,28 @@ export function PricingFormDialog({
 
   function onSubmit(values: PricingFormValues) {
     run(
-      () =>
-        pricing ? updatePricing(pricing.id, values) : createPricing(values),
+      async () => {
+        const saved = await saveCover(cover);
+        if (!saved.ok) {
+          return { status: "error" as const, message: saved.message };
+        }
+        const result = pricing
+          ? await updatePricing(pricing.id, values, saved.path)
+          : await createPricing(values, saved.path);
+        // The pricing wasn't saved: don't leave the new file behind.
+        if (result.status !== "success" && saved.uploaded) {
+          await discardPricingCover(saved.uploaded);
+        }
+        return result;
+      },
       {
         success: editing ? "Pricing saved" : "Pricing created",
         onSuccess: () => {
           onOpenChange(false);
-          if (!editing) reset(defaultsOf());
+          if (!editing) {
+            reset(defaultsOf());
+            setCover({ kind: "none" });
+          }
           router.refresh();
         },
       },
@@ -85,10 +145,13 @@ export function PricingFormDialog({
       onOpenChange={(next) => {
         if (pending) return;
         onOpenChange(next);
-        if (!next) reset(defaultsOf(pricing));
+        if (!next) {
+          reset(defaultsOf(pricing));
+          setCover(coverOf(pricing));
+        }
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
             {editing ? "Edit pricing" : "Create pricing"}
@@ -187,6 +250,17 @@ export function PricingFormDialog({
             <FieldError message={errors.hourPrice?.message} />
           </div>
 
+          <div className="grid gap-2">
+            <Label htmlFor={`${ids}-cover`}>Cover image</Label>
+            <PricingCoverField
+              id={`${ids}-cover`}
+              value={cover}
+              onChange={setCover}
+              disabled={pending}
+              onBusyChange={setOptimizing}
+            />
+          </div>
+
           <DialogFooter>
             <Button
               type="button"
@@ -196,7 +270,7 @@ export function PricingFormDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" loading={pending}>
+            <Button type="submit" loading={pending} disabled={optimizing}>
               {pending
                 ? editing
                   ? "Saving…"

@@ -7,6 +7,8 @@ type FolderRule = {
   depth: number;
   /** Folder name pattern ("*" = any). */
   match: RegExp | "*";
+  /** Only under this top-level folder (for rules deeper than 1). */
+  under?: string;
   purpose: string;
 };
 
@@ -44,8 +46,9 @@ export const STORAGE_BUCKETS_INFO: Record<string, BucketInfo> = {
     ],
   },
   [PRICING_FILES_BUCKET]: {
-    purpose: "Private files attached to pricings: quotes, contracts, specs…",
-    usedBy: "Pricing details page",
+    purpose:
+      "Private files attached to pricings (quotes, contracts, specs…) and their card covers",
+    usedBy: "Pricings and pricing details pages",
     folders: [
       {
         depth: 1,
@@ -55,12 +58,25 @@ export const STORAGE_BUCKETS_INFO: Record<string, BucketInfo> = {
       {
         depth: 2,
         match: UUID,
+        under: "pricings",
         purpose: "One user's files (folder name = user id)",
       },
       {
         depth: 3,
         match: UUID,
+        under: "pricings",
         purpose: "One pricing's files (folder name = pricing id)",
+      },
+      {
+        depth: 1,
+        match: /^covers$/,
+        purpose: "Pricing card cover images (pricings.cover_image)",
+      },
+      {
+        depth: 2,
+        match: UUID,
+        under: "covers",
+        purpose: "One user's covers (folder name = user id)",
       },
     ],
   },
@@ -75,7 +91,9 @@ export function folderPurpose(
   const name = segments[segments.length - 1] ?? "";
   const rule = rules.find(
     (r) =>
-      r.depth === segments.length && (r.match === "*" || r.match.test(name)),
+      r.depth === segments.length &&
+      (r.under === undefined || r.under === segments[0]) &&
+      (r.match === "*" || r.match.test(name)),
   );
   return rule?.purpose ?? null;
 }

@@ -57,3 +57,14 @@ export const pricingIdSchema = z.uuid("Invalid pricing");
 
 export type PricingFormInput = z.input<typeof pricingFormSchema>;
 export type PricingFormValues = z.output<typeof pricingFormSchema>;
+
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
+/**
+ * A cover image path the user may save: covers/<their id>/<uuid>.<webp|jpg>
+ * (same rule as the pricings_cover_image_path check). null = no cover.
+ */
+export function isOwnCoverPath(path: unknown, userId: string): boolean {
+  if (typeof path !== "string") return false;
+  return new RegExp(`^covers/${userId}/${UUID}\\.(webp|jpg)$`).test(path);
+}

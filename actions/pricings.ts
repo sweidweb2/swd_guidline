@@ -2,6 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
+import {
+  PRICING_COVER_EXTS,
+  PRICING_COVER_LIMITS,
+  PRICING_COVERS_FOLDER,
+  type PricingCoverExt,
+} from "@/constants/pricing-covers";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { PRICING_LIMITS } from "@/constants/pricings";
 import { publicPath } from "@/constants/routes";
@@ -9,6 +15,7 @@ import { getAuthUser } from "@/data/auth";
 import { dbErrorMessage, validationError } from "@/lib/actions";
 import { createClient } from "@/lib/supabase/server";
 import {
+  isOwnCoverPath,
   pricingFormSchema,
   pricingIdSchema,
   type PricingFormInput,
@@ -30,8 +37,105 @@ function revalidatePricings() {
   revalidatePath(publicPath("pricings"));
 }
 
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+const COVER_TYPES = new Set(["image/webp", "image/jpeg"]);
+
+async function removeCover(supabase: Supabase, path: string) {
+  const { error } = await supabase.storage
+    .from(PRICING_FILES_BUCKET)
+    .remove([path]);
+  if (error) console.error("[actions.pricings.cover.remove]", error);
+}
+
+/**
+ * Checks a cover path before saving it: the user's own covers folder, the
+ * object really exists, and it's a small webp/jpg (the browser optimizes it,
+ * but nothing from the browser is trusted).
+ */
+async function checkCover(
+  supabase: Supabase,
+  userId: string,
+  cover: unknown,
+): Promise<{ ok: true; path: string | null } | { ok: false; result: Failure }> {
+  if (cover === null || cover === undefined) return { ok: true, path: null };
+  if (!isOwnCoverPath(cover, userId)) {
+    return {
+      ok: false,
+      result: { status: "error", message: "Invalid cover image" },
+    };
+  }
+  const path = cover as string;
+  const { data, error } = await supabase.storage
+    .from(PRICING_FILES_BUCKET)
+    .info(path);
+  if (error || !data) {
+    return {
+      ok: false,
+      result: { status: "error", message: "The cover image was not found" },
+    };
+  }
+  const size = Number(data.size ?? 0);
+  const type = String(data.contentType ?? "");
+  if (
+    size <= 0 ||
+    size > PRICING_COVER_LIMITS.uploadMaxBytes ||
+    !COVER_TYPES.has(type)
+  ) {
+    await removeCover(supabase, path);
+    return {
+      ok: false,
+      result: { status: "error", message: "The cover image is not allowed" },
+    };
+  }
+  return { ok: true, path };
+}
+
+/**
+ * Step 1 of a cover upload: a one-time signed URL for
+ * covers/<user>/<uuid>.<ext>. The browser optimizes the image, uploads it,
+ * then saves the pricing with the returned path.
+ */
+export async function createPricingCoverUpload(
+  ext: PricingCoverExt,
+): Promise<{ status: "success"; path: string; token: string } | Failure> {
+  const user = await getAuthUser();
+  if (!user) return SIGNED_OUT;
+  if (!(PRICING_COVER_EXTS as readonly string[]).includes(ext)) {
+    return { status: "validation_error", message: "Use a WebP or JPG image" };
+  }
+
+  const path = `${PRICING_COVERS_FOLDER}/${user.id}/${crypto.randomUUID()}.${ext}`;
+  const supabase = await createClient();
+  const { data, error } = await supabase.storage
+    .from(PRICING_FILES_BUCKET)
+    .createSignedUploadUrl(path);
+  if (error || !data) {
+    console.error("[actions.pricings.cover.sign]", error);
+    return { status: "error", message: "Upload is not allowed" };
+  }
+  return { status: "success", path: data.path, token: data.token };
+}
+
+/** Removes an uploaded cover that never got saved (save failed). */
+export async function discardPricingCover(path: string): Promise<void> {
+  const user = await getAuthUser();
+  if (!user || !isOwnCoverPath(path, user.id)) return;
+  const supabase = await createClient();
+  // Never delete a cover a pricing uses.
+  const { data } = await supabase
+    .from("pricings")
+    .select("id")
+    .eq("cover_image", path)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!data) await removeCover(supabase, path);
+}
+
 export async function createPricing(
   input: PricingFormInput,
+  /** Path from createPricingCoverUpload, or null. */
+  coverImage: string | null = null,
 ): Promise<PricingActionResult> {
   const user = await getAuthUser();
   if (!user) return SIGNED_OUT;
@@ -40,6 +144,9 @@ export async function createPricing(
   if (!parsed.success) return validationError(parsed.error);
 
   const supabase = await createClient();
+  const cover = await checkCover(supabase, user.id, coverImage);
+  if (!cover.ok) return cover.result;
+
   const { count, error: countError } = await supabase
     .from("pricings")
     .select("id", { count: "exact", head: true });
@@ -62,6 +169,7 @@ export async function createPricing(
       project_name: parsed.data.projectName,
       total_amount: parsed.data.totalAmount,
       hour_price: parsed.data.hourPrice,
+      cover_image: cover.path,
     })
     .select("id")
     .single();
@@ -78,6 +186,8 @@ export async function createPricing(
 export async function updatePricing(
   id: string,
   input: PricingFormInput,
+  /** The cover to keep or the new one's path; null removes it. */
+  coverImage: string | null,
 ): Promise<PricingActionResult> {
   const user = await getAuthUser();
   if (!user) return SIGNED_OUT;
@@ -89,12 +199,29 @@ export async function updatePricing(
 
   // RLS only lets the owner update; no row back means not found / not yours.
   const supabase = await createClient();
+  const { data: current, error: currentError } = await supabase
+    .from("pricings")
+    .select("cover_image")
+    .eq("id", parsedId.data)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (currentError)
+    return {
+      status: "error",
+      message: dbErrorMessage("actions.pricings", currentError),
+    };
+  if (!current) return { status: "error", message: "Pricing not found" };
+
+  const cover = await checkCover(supabase, user.id, coverImage);
+  if (!cover.ok) return cover.result;
+
   const { data, error } = await supabase
     .from("pricings")
     .update({
       project_name: parsed.data.projectName,
       total_amount: parsed.data.totalAmount,
       hour_price: parsed.data.hourPrice,
+      cover_image: cover.path,
     })
     .eq("id", parsedId.data)
     .eq("user_id", user.id)
@@ -106,6 +233,11 @@ export async function updatePricing(
       message: dbErrorMessage("actions.pricings", error),
     };
   if (!data) return { status: "error", message: "Pricing not found" };
+
+  // The old cover was replaced or removed: delete its file.
+  if (current.cover_image && current.cover_image !== cover.path) {
+    await removeCover(supabase, current.cover_image);
+  }
 
   revalidatePricings();
   return { status: "success", id: data.id };
@@ -131,7 +263,7 @@ export async function deletePricing(id: string): Promise<PricingActionResult> {
     .delete()
     .eq("id", parsedId.data)
     .eq("user_id", user.id)
-    .select("id")
+    .select("id, cover_image")
     .maybeSingle();
   if (error)
     return {
@@ -140,10 +272,14 @@ export async function deletePricing(id: string): Promise<PricingActionResult> {
     };
   if (!data) return { status: "error", message: "Pricing not found" };
 
-  if (files && files.length > 0) {
+  const objects = [
+    ...(files ?? []).map((f) => f.path),
+    ...(data.cover_image ? [data.cover_image] : []),
+  ];
+  if (objects.length > 0) {
     const { error: removeError } = await supabase.storage
       .from(PRICING_FILES_BUCKET)
-      .remove(files.map((f) => f.path));
+      .remove(objects);
     if (removeError) console.error("[actions.pricings.files]", removeError);
   }
 

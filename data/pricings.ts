@@ -1,6 +1,33 @@
+import { PRICING_COVER_URL_TTL_SECONDS } from "@/constants/pricing-covers";
+import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { createClient } from "@/lib/supabase/server";
 import type { MyPricing } from "@/types/my-pricing";
 import type { PricingFile } from "@/types/pricing-file";
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/** Signed URLs for cover paths in one request (the bucket is private). */
+async function signCovers(
+  supabase: Supabase,
+  paths: string[],
+): Promise<Map<string, string>> {
+  const urls = new Map<string, string>();
+  if (paths.length === 0) return urls;
+  const { data, error } = await supabase.storage
+    .from(PRICING_FILES_BUCKET)
+    .createSignedUrls(paths, PRICING_COVER_URL_TTL_SECONDS);
+  // A missing cover just shows the placeholder; never break the page.
+  if (error || !data) {
+    console.error("[data.pricings.covers]", error);
+    return urls;
+  }
+  for (const item of data) {
+    if (item.path && item.signedUrl && !item.error) {
+      urls.set(item.path, item.signedUrl);
+    }
+  }
+  return urls;
+}
 
 /**
  * A user's own pricings, oldest first. Filtered by owner here as well as by
@@ -11,13 +38,19 @@ export async function getPricings(userId: string): Promise<MyPricing[]> {
   const { data, error } = await supabase
     .from("pricings")
     .select(
-      "id, project_name, total_amount, hour_price, updated_at, pricing_project_files(count)",
+      "id, project_name, total_amount, hour_price, updated_at, cover_image, pricing_project_files(count)",
     )
     .eq("user_id", userId)
     .order("created_at", { ascending: true });
   if (error) throw error;
 
-  return (data ?? []).map((row) => ({
+  const rows = data ?? [];
+  const covers = await signCovers(
+    supabase,
+    rows.flatMap((row) => (row.cover_image ? [row.cover_image] : [])),
+  );
+
+  return rows.map((row) => ({
     id: row.id,
     projectName: row.project_name,
     // numeric may come back as a string
@@ -25,6 +58,8 @@ export async function getPricings(userId: string): Promise<MyPricing[]> {
     hourPrice: row.hour_price === null ? null : Number(row.hour_price),
     updatedAt: row.updated_at,
     fileCount: row.pricing_project_files[0]?.count ?? 0,
+    coverImage: row.cover_image,
+    coverUrl: row.cover_image ? (covers.get(row.cover_image) ?? null) : null,
   }));
 }
 
@@ -37,13 +72,17 @@ export async function getPricing(
   const { data, error } = await supabase
     .from("pricings")
     .select(
-      "id, project_name, total_amount, hour_price, updated_at, pricing_project_files(count)",
+      "id, project_name, total_amount, hour_price, updated_at, cover_image, pricing_project_files(count)",
     )
     .eq("id", id)
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
+  const covers = await signCovers(
+    supabase,
+    data.cover_image ? [data.cover_image] : [],
+  );
   return {
     id: data.id,
     projectName: data.project_name,
@@ -51,6 +90,8 @@ export async function getPricing(
     hourPrice: data.hour_price === null ? null : Number(data.hour_price),
     updatedAt: data.updated_at,
     fileCount: data.pricing_project_files[0]?.count ?? 0,
+    coverImage: data.cover_image,
+    coverUrl: data.cover_image ? (covers.get(data.cover_image) ?? null) : null,
   };
 }
 
