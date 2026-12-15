@@ -394,6 +394,37 @@ export type Database = {
           },
         ];
       };
+      prompts: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_starred: boolean;
+          prompt: string;
+          title: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          is_starred?: boolean;
+          prompt: string;
+          title: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_starred?: boolean;
+          prompt?: string;
+          title?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;

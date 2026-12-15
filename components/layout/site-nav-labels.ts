@@ -34,6 +34,7 @@ const NAV: (NavLink | { label: string; items: NavLink[] })[] = [
   { slug: "inspirations", label: "Inspirations" },
   { slug: "sections", label: "Sections" },
   { slug: "pricings", label: "Pricings" },
+  { slug: "prompts", label: "Prompts" },
   { slug: "media", label: "Media" },
   {
     label: "My portfolio",
