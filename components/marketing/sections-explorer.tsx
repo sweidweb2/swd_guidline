@@ -13,7 +13,7 @@ type ShowcaseSection = {
   body: () => ReactNode;
 };
 
-/** Section demos on /sections; numbering follows array order. */
+/** Section demos (admin portal → Sections); numbering follows array order. */
 const SECTIONS: ShowcaseSection[] = [
   {
     id: "inspirations-browser",

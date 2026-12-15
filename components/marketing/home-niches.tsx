@@ -123,8 +123,8 @@ export function HomeNiches() {
               asChild
               className="min-h-11 w-full sm:min-h-10 sm:w-auto sm:px-5"
             >
-              <Link href={publicPath("sections")}>
-                Explore sections
+              <Link href={publicPath("inspirations")}>
+                Explore inspirations
                 <ArrowRightIcon />
               </Link>
             </Button>
