@@ -23,6 +23,7 @@ import {
 
 import { deleteUnusedStorageFile } from "@/actions/storage-map";
 import { StorageMapAbout } from "@/components/storage-map/storage-map-about";
+import { StorageUsageBar } from "@/components/storage-map/storage-usage-bar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,7 +42,7 @@ import {
   isTrackedBucket,
   type StorageTrackedBucket,
 } from "@/constants/storage-map";
-import type { StorageMapBucket } from "@/data/storage";
+import type { StorageMapBucket, StorageUsage } from "@/data/storage";
 import { useActionToast } from "@/hooks/use-action-toast";
 import { formatBytes } from "@/lib/format-bytes";
 import {
@@ -439,9 +440,12 @@ function BucketCard({
 export function StorageMapTree({
   buckets,
   truncated,
+  usage,
 }: {
   buckets: StorageMapBucket[];
   truncated: boolean;
+  /** Exact per-bucket totals for the usage bar (null if unavailable). */
+  usage: StorageUsage | null;
 }) {
   const trees = useMemo(
     () =>
@@ -532,6 +536,8 @@ export function StorageMapTree({
           </Button>
         </div>
       </div>
+
+      {usage ? <StorageUsageBar usage={usage} /> : null}
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
