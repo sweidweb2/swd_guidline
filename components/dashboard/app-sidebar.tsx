@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { DatabaseBackupIcon, UsersIcon, type LucideIcon } from "lucide-react";
+import {
+  DatabaseBackupIcon,
+  FolderTreeIcon,
+  UsersIcon,
+  type LucideIcon,
+} from "lucide-react";
 
 import { BrandLogo } from "@/components/brand/logo";
 import {
@@ -25,6 +30,7 @@ const NAV_ICONS: Record<
   LucideIcon
 > = {
   [ROUTES.backup]: DatabaseBackupIcon,
+  [ROUTES.storageMap]: FolderTreeIcon,
   [ROUTES.users]: UsersIcon,
 };
 

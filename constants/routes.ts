@@ -12,6 +12,7 @@ export const ROUTES = {
   dashboard: "/dashboard",
   users: "/dashboard/users",
   backup: "/dashboard/backup",
+  storageMap: "/dashboard/storage-map",
 } as const;
 
 /** Public marketing path. Home slug `""` → `/`. */
