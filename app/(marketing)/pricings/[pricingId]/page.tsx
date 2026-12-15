@@ -19,19 +19,23 @@ const PRIVATE = { robots: { index: false, follow: false } } as const;
 async function loadPricing(pricingId: string) {
   // Malformed ids are a 404, not a database error.
   if (!pricingIdSchema.safeParse(pricingId).success) return null;
-  // Signed out → RLS returns nothing anyway; skip the query.
-  if (!(await getCurrentPortalUser())) return null;
-  return getPricing(pricingId);
+  // Signed out → nothing to show. Otherwise only the user's own pricing.
+  const user = await getCurrentPortalUser();
+  if (!user) return null;
+  const pricing = await getPricing(pricingId, user.id);
+  return pricing ? { pricing, userId: user.id } : null;
 }
 
 export async function generateMetadata(
   props: PageProps<"/pricings/[pricingId]">,
 ): Promise<Metadata> {
   const { pricingId } = await props.params;
-  const pricing = await loadPricing(pricingId);
+  const found = await loadPricing(pricingId);
   return {
     ...PRIVATE,
-    title: pricing ? `${pricing.projectName} — Pricing` : "Pricing not found",
+    title: found
+      ? `${found.pricing.projectName} — Pricing`
+      : "Pricing not found",
   };
 }
 
@@ -74,9 +78,10 @@ export default async function PricingDetailsPage(
   props: PageProps<"/pricings/[pricingId]">,
 ) {
   const { pricingId } = await props.params;
-  const pricing = await loadPricing(pricingId);
-  if (!pricing) notFound();
-  const files = await getPricingFiles(pricing.id);
+  const found = await loadPricing(pricingId);
+  if (!found) notFound();
+  const { pricing, userId } = found;
+  const files = await getPricingFiles(pricing.id, userId);
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">

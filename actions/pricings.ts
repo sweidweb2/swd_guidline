@@ -97,6 +97,7 @@ export async function updatePricing(
       hour_price: parsed.data.hourPrice,
     })
     .eq("id", parsedId.data)
+    .eq("user_id", user.id)
     .select("id")
     .maybeSingle();
   if (error)
@@ -122,12 +123,14 @@ export async function deletePricing(id: string): Promise<PricingActionResult> {
   const { data: files } = await supabase
     .from("pricing_project_files")
     .select("path")
-    .eq("pricing_id", parsedId.data);
+    .eq("pricing_id", parsedId.data)
+    .eq("user_id", user.id);
 
   const { data, error } = await supabase
     .from("pricings")
     .delete()
     .eq("id", parsedId.data)
+    .eq("user_id", user.id)
     .select("id")
     .maybeSingle();
   if (error)

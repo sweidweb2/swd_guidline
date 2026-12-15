@@ -114,7 +114,7 @@ export default async function PricingsPage() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
       {user ? (
-        <SignedIn />
+        <SignedIn userId={user.id} />
       ) : (
         <>
           <PricingsHeading />
@@ -136,8 +136,9 @@ export default async function PricingsPage() {
   );
 }
 
-async function SignedIn() {
-  const pricings = await getPricings();
+/** Only the signed-in user's own pricings, in both Edit and Preview. */
+async function SignedIn({ userId }: { userId: string }) {
+  const pricings = await getPricings(userId);
   return (
     <ModeSwitch
       edit={

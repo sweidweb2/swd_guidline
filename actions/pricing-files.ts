@@ -78,11 +78,17 @@ export async function createPricingFileUpload(
   const supabase = await createClient();
   // RLS: only the owner sees the pricing.
   const [{ data: pricing, error }, { count }] = await Promise.all([
-    supabase.from("pricings").select("id").eq("id", pricingId).maybeSingle(),
+    supabase
+      .from("pricings")
+      .select("id")
+      .eq("id", pricingId)
+      .eq("user_id", user.id)
+      .maybeSingle(),
     supabase
       .from("pricing_project_files")
       .select("id", { count: "exact", head: true })
-      .eq("pricing_id", pricingId),
+      .eq("pricing_id", pricingId)
+      .eq("user_id", user.id),
   ]);
   if (error) {
     return {
@@ -186,6 +192,7 @@ export async function discardPricingFileUpload(input: {
     .from("pricing_project_files")
     .select("id")
     .eq("path", input.path)
+    .eq("user_id", user.id)
     .maybeSingle();
   if (!data) await removeObject(supabase, input.path);
 }
@@ -208,6 +215,7 @@ export async function renamePricingFile(
     .from("pricing_project_files")
     .update({ name: parsedName.data })
     .eq("id", parsedId.data)
+    .eq("user_id", user.id)
     .select("pricing_id")
     .maybeSingle();
   if (error) {
@@ -236,6 +244,7 @@ export async function deletePricingFile(
     .from("pricing_project_files")
     .delete()
     .eq("id", parsedId.data)
+    .eq("user_id", user.id)
     .select("pricing_id, path")
     .maybeSingle();
   if (error) {
@@ -267,6 +276,7 @@ export async function getPricingFileUrl(
     .from("pricing_project_files")
     .select("name, path")
     .eq("id", parsedId.data)
+    .eq("user_id", user.id)
     .maybeSingle();
   if (error) {
     return {
