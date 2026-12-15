@@ -15,8 +15,7 @@ type InspirationCardProps = {
   onToggleStar?: (item: Inspiration) => void;
 };
 
-const STAR_ON =
-  "fill-amber-400 text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.75)]";
+const STAR_ON = "fill-amber-400 text-amber-400";
 
 export function InspirationCard({
   item,
@@ -48,10 +47,10 @@ export function InspirationCard({
           title={starred ? "Remove from favorites" : "Add to favorites"}
           onClick={() => onToggleStar?.(item)}
           className={cn(
-            "absolute top-4 right-4 z-10 flex size-8 items-center justify-center rounded-full border bg-background transition-[color,border-color,box-shadow,transform] duration-200 active:scale-90",
+            "absolute top-4 right-4 z-10 flex size-8 items-center justify-center rounded-full border bg-background transition-[color,border-color,transform] duration-200 active:scale-90",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             starred
-              ? "border-amber-400/60 shadow-[0_0_14px_-2px_rgba(251,191,36,0.55)]"
+              ? "border-amber-400/60"
               : "border-border text-muted-foreground hover:border-amber-400/60 hover:text-amber-500",
           )}
         >
@@ -67,7 +66,7 @@ export function InspirationCard({
         <span
           role="img"
           aria-label="Favorite"
-          className="pointer-events-none absolute top-4 right-4 z-10 flex size-8 items-center justify-center rounded-full border border-amber-400/60 bg-background shadow-[0_0_14px_-2px_rgba(251,191,36,0.55)]"
+          className="pointer-events-none absolute top-4 right-4 z-10 flex size-8 items-center justify-center rounded-full border border-amber-400/60 bg-background"
         >
           <StarIcon className={cn("size-4", STAR_ON)} aria-hidden />
         </span>
@@ -94,22 +93,12 @@ function InspirationCardLink({
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "relative flex h-full min-h-[7.5rem] flex-col gap-3 overflow-hidden rounded-xl border border-border/80 bg-white/90 p-4",
-        "shadow-[0_1px_0_rgba(255,255,255,0.7)_inset,0_10px_28px_-18px_rgba(18,18,18,0.16)]",
-        "transition-[box-shadow,border-color] duration-300 ease-out",
-        "group-hover:border-primary/45",
-        "group-hover:shadow-[0_1px_0_rgba(255,255,255,0.85)_inset,0_18px_36px_-16px_rgba(18,18,18,0.22)]",
+        "relative flex h-full min-h-[7.5rem] flex-col gap-3 overflow-hidden rounded-xl border border-border bg-card p-4",
+        "transition-[border-color] duration-300 ease-out",
+        "group-hover:border-foreground/20",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        "dark:border-white/[0.09] dark:bg-brand-dark-raised",
-        "dark:shadow-[0_1px_0_rgba(255,255,255,0.05)_inset,0_16px_36px_-20px_rgba(0,0,0,0.8)]",
-        "dark:group-hover:border-primary/40",
       )}
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-      />
-
       <div
         className={cn(
           "flex items-start justify-between gap-3",

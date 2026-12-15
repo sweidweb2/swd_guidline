@@ -35,10 +35,10 @@ export function CvMiniPreview({ cv }: { cv: Cv }) {
     <div
       ref={frameRef}
       aria-hidden
-      className="pointer-events-none absolute inset-0 overflow-hidden bg-[linear-gradient(160deg,color-mix(in_oklab,var(--primary)_14%,var(--muted)),var(--muted))]"
+      className="pointer-events-none absolute inset-0 overflow-hidden bg-muted"
     >
       <div
-        className="absolute top-[10%] left-1/2 origin-top rounded-[3px] bg-white text-[#1a1a1a] shadow-[0_2px_6px_rgba(0,0,0,0.08),0_24px_48px_-16px_rgba(0,0,0,0.35)] transition-transform duration-500 ease-out group-hover:-translate-y-1"
+        className="absolute top-[10%] left-1/2 origin-top rounded-[3px] bg-white text-[#1a1a1a] shadow-[0_1px_2px_rgba(0,0,0,0.06),0_8px_24px_-12px_rgba(0,0,0,0.2)] transition-transform duration-500 ease-out group-hover:-translate-y-1"
         style={{
           ...SHEET_VARS,
           width: A4.widthPx,

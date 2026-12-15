@@ -117,13 +117,13 @@ export function recolorSvg(svg: string, map: ColorMap): string {
 
 /** Site palette offered as one-click picks (mirrors app/globals.css). */
 export const THEME_SWATCHES = [
-  { hex: "#00ff87", label: "Neon" },
-  { hex: "#121212", label: "Dark" },
-  { hex: "#1a1a1a", label: "Dark raised" },
-  { hex: "#242424", label: "Dark soft" },
-  { hex: "#525252", label: "Muted text" },
-  { hex: "#e3e7fb", label: "Mist" },
-  { hex: "#f0f3ff", label: "Light" },
+  { hex: "#0b8457", label: "Accent" },
+  { hex: "#111111", label: "Dark" },
+  { hex: "#191919", label: "Dark raised" },
+  { hex: "#222222", label: "Dark soft" },
+  { hex: "#52525b", label: "Muted text" },
+  { hex: "#e4e4e7", label: "Light gray" },
+  { hex: "#fafafa", label: "Off-white" },
   { hex: "#ffffff", label: "White" },
 ] as const;
 
@@ -142,7 +142,7 @@ function hsl(hex: string): { s: number; l: number } {
 
 /**
  * "Apply my theme": neutrals map to the site's darks / greys / lights by
- * lightness, and the most used accent color becomes the neon. Other accents
+ * lightness, and the most used accent color becomes the accent green. Other accents
  * (status greens, etc.) and pure white stay as they are.
  */
 export function themeColorMap(colors: SvgColor[]): ColorMap {
@@ -154,13 +154,13 @@ export function themeColorMap(colors: SvgColor[]): ColorMap {
     let next: string | null = null;
     if (neutral) {
       if (l >= 0.985) next = null;
-      else if (l >= 0.92) next = "#f0f3ff";
-      else if (l >= 0.75) next = "#e3e7fb";
-      else if (l >= 0.2) next = "#525252";
-      else next = "#121212";
+      else if (l >= 0.92) next = "#fafafa";
+      else if (l >= 0.75) next = "#e4e4e7";
+      else if (l >= 0.2) next = "#52525b";
+      else next = "#111111";
     } else if (!accentDone) {
       accentDone = true;
-      next = "#00ff87";
+      next = "#0b8457";
     }
     if (next && next !== hex) map[hex] = next;
   }

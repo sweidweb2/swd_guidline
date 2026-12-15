@@ -264,7 +264,7 @@ export function PromptsWorkspace({
       <section
         ref={panel}
         aria-label="Selected prompt"
-        className="min-w-0 scroll-mt-20 rounded-xl border border-border/80 bg-card shadow-xs dark:border-white/[0.08]"
+        className="min-w-0 scroll-mt-20 rounded-xl border border-border bg-card shadow-xs"
       >
         {selected ? (
           <>

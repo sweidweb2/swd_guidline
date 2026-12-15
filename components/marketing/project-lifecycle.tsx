@@ -130,14 +130,9 @@ function LifecycleCard({
       className={cn(
         "lifecycle-card group relative flex items-center gap-3.5 rounded-2xl p-2.5",
         "sm:flex-col sm:items-stretch sm:gap-0",
-        "border border-border/70 bg-white/90",
-        "shadow-[0_1px_2px_rgba(18,18,18,0.04),0_10px_28px_-18px_rgba(18,18,18,0.18)]",
-        "dark:border-white/[0.08] dark:bg-[#1a1a1a]",
-        "dark:shadow-[0_1px_0_rgba(255,255,255,0.04)_inset,0_18px_40px_-22px_rgba(0,0,0,0.8)]",
-        "transition-[transform,box-shadow,border-color] duration-300 ease-out",
-        "hover:-translate-y-1 hover:border-[color:var(--lc-accent)]/40",
-        "hover:shadow-[0_1px_2px_rgba(18,18,18,0.04),0_22px_40px_-20px_rgba(18,18,18,0.28)]",
-        "dark:hover:border-white/[0.16]",
+        "border border-border bg-card",
+        "transition-[transform,border-color] duration-300 ease-out",
+        "hover:-translate-y-1 hover:border-foreground/20",
         href && "cursor-pointer focus-within:ring-3 focus-within:ring-ring/50",
       )}
       style={
@@ -155,23 +150,12 @@ function LifecycleCard({
         )}
       >
         <div className="lifecycle-art-grid pointer-events-none absolute inset-0" />
-        {/* Soft glow via a radial gradient: same look as filter blur, no per-card blur pass. */}
-        <div
-          className="pointer-events-none absolute -top-14 -right-14 size-40 opacity-30 dark:opacity-25"
-          style={{
-            background: `radial-gradient(closest-side, ${accent}, transparent)`,
-          }}
-        />
         <Illustration className="lifecycle-illust relative z-[1] h-[86%] w-[86%] transition-transform duration-500 ease-out group-hover:-translate-y-0.5 group-hover:scale-[1.05] sm:h-[80%] sm:w-[80%]" />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1 py-1 pr-1.5 sm:px-2 sm:pt-3.5 sm:pb-2">
         <span className="lifecycle-step flex items-center gap-2 text-[0.7rem] font-semibold tracking-[0.14em] uppercase">
-          <span
-            aria-hidden
-            className="h-px w-4 rounded-full"
-            style={{ background: accent }}
-          />
+          <span aria-hidden className="h-px w-4 rounded-full bg-current" />
           Step {String(step).padStart(2, "0")}
         </span>
         <h3 className="font-heading text-base leading-snug font-semibold tracking-tight text-foreground">

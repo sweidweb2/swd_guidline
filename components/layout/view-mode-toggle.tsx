@@ -21,7 +21,7 @@ export function ViewModeToggle({ className }: { className?: string }) {
       role="group"
       aria-label="Page mode"
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-lg border border-border/70 bg-muted/60 p-0.5 dark:border-white/10",
+        "inline-flex items-center gap-0.5 rounded-lg border border-border bg-muted/60 p-0.5 dark:border-white/10",
         className,
       )}
     >

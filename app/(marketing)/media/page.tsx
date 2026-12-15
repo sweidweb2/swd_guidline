@@ -108,11 +108,9 @@ function MediaGroupCard({
     <Link
       href={href}
       className={cn(
-        "group flex w-full flex-col gap-4 rounded-2xl border border-border/80 bg-white/90 p-4 sm:p-5",
-        "shadow-[0_1px_0_rgba(255,255,255,0.7)_inset,0_10px_28px_-18px_rgba(18,18,18,0.16)]",
-        "transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/45",
+        "group flex w-full flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5",
+        "transition-[transform,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-foreground/20",
         "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none",
-        "dark:border-white/[0.09] dark:bg-brand-dark-raised dark:hover:border-primary/40",
       )}
     >
       <div className="grid grid-cols-3 gap-2" aria-hidden>

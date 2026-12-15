@@ -50,30 +50,30 @@ export default function AboutPage() {
 
         <div className="relative z-10 order-1 mx-auto flex w-full max-w-7xl items-center px-4 pt-12 pb-8 sm:px-6 sm:pt-16 lg:min-h-[clamp(560px,52vw,760px)] lg:px-10 lg:py-20">
           <div className="max-w-xl">
-            <span className="inline-flex items-center gap-3 rounded-full border border-emerald-700/15 bg-white/55 px-4 py-1.5 text-xs font-semibold tracking-[0.12em] text-[#1d8f4e] uppercase shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/5 dark:text-primary">
+            <span className="inline-flex items-center gap-3 rounded-full border border-border bg-background/70 px-4 py-1.5 text-xs font-semibold tracking-[0.12em] text-[color:var(--link)] uppercase backdrop-blur">
               <span aria-hidden className="h-px w-6 bg-current" />
               About us
             </span>
 
             <h1
               id="about-heading"
-              className="mt-6 font-heading text-4xl leading-[1.08] font-bold tracking-tight text-balance text-[#141a2a] sm:text-5xl lg:text-6xl dark:text-foreground"
+              className="mt-6 font-heading text-4xl leading-[1.08] font-bold tracking-tight text-balance text-foreground sm:text-5xl lg:text-6xl"
             >
               Building with purpose.
               <span className="block">Growing through</span>
-              <span className="block text-[#1d9a52] dark:text-primary">
+              <span className="block text-[color:var(--link)]">
                 experience.
               </span>
             </h1>
 
-            <p className="mt-6 max-w-md text-base leading-relaxed text-[#4a5163] sm:text-lg dark:text-muted-foreground">
+            <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
               A journey of continuous learning, innovation, and delivering real
               value.
             </p>
 
             <Button
               asChild
-              className="mt-8 min-h-12 rounded-full bg-[#1d9a52] px-7 text-base text-white shadow-[0_10px_30px_-10px_#1d9a52] hover:bg-[#178446] dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90"
+              className="mt-8 min-h-12 rounded-full px-7 text-base"
             >
               <Link href="#our-story">
                 Our Story

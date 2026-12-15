@@ -54,10 +54,6 @@ export function HomeNiches() {
     >
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 md:grid-cols-2 md:gap-10 lg:gap-16">
         <div className="relative mx-auto w-full max-w-md md:order-last md:max-w-none">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-[6%] top-[12%] bottom-0 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--primary)_20%,transparent),transparent)] blur-2xl dark:bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--primary)_13%,transparent),transparent)]"
-          />
           <FadeInImage
             src={marbleProfessionals}
             alt="Three marble statues in discussion: a doctor with a stethoscope, an engineer with blueprints and a businessman"
@@ -84,7 +80,7 @@ export function HomeNiches() {
             {NICHES.map((niche) => (
               <li
                 key={niche}
-                className="rounded-full border border-border/80 bg-background/70 px-3 py-1 text-sm text-foreground dark:border-white/10"
+                className="rounded-full border border-border bg-background/70 px-3 py-1 text-sm text-foreground dark:border-white/10"
               >
                 {niche}
               </li>
@@ -98,7 +94,7 @@ export function HomeNiches() {
             {RESOURCES.map(({ icon: Icon, title, text }) => (
               <li
                 key={title}
-                className="flex items-start gap-3 rounded-xl border border-border/70 bg-card/70 p-3.5 dark:border-white/[0.08] dark:bg-[#1a1a1a]"
+                className="flex items-start gap-3 rounded-xl border border-border bg-card p-3.5"
               >
                 <span
                   aria-hidden

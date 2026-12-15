@@ -108,7 +108,7 @@ export function SectionOutline({
                 "-ml-px flex min-h-11 items-start gap-2 border-l-2 py-2 pr-2 pl-4 text-sm leading-snug transition-colors lg:min-h-0 lg:py-1.5",
                 "focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
                 isActive
-                  ? "border-[#4FA8C0] font-medium text-foreground"
+                  ? "border-primary font-medium text-foreground"
                   : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
               )}
             >

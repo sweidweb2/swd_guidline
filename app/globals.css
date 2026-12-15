@@ -18,6 +18,9 @@
   --color-brand-dark-raised: var(--brand-dark-raised);
   --color-brand-dark-soft: var(--brand-dark-soft);
   --color-brand-neon: var(--brand-neon);
+  --color-brand-green: var(--brand-green);
+  --color-surface: var(--surface);
+  --color-link: var(--link);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -56,206 +59,215 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * Theme: minimalist neutral, light + dark (Mobbin-like).
+ *
+ * Light — 60% white / off-white backgrounds, 30% light-gray surfaces, borders
+ * and secondary elements, 10% near-black type. Dark — deep charcoal (never
+ * pure black), slightly lighter charcoal surfaces, soft white type, subtle
+ * gray borders. One accent in both modes: calm brand green.
+ *
+ * Everything below is the single source of truth: components use the
+ * semantic tokens (bg-background, bg-card, text-muted-foreground,
+ * bg-primary, ring…) and never raw colors.
+ */
 :root {
-  /*
-   * 60-30-10 palette
-   * 60% light surfaces  → --brand-light
-   * 30% dark structure  → --brand-dark (+ levels)
-   * 10% neon accent     → --brand-neon
-   *
-   * Dark scale (no pure black):
-   *   deep  #0e0e0e  | base #121212 | raised #1a1a1a | soft #242424
-   */
-  --brand-light: #f0f3ff;
-  /* Deeper shade of the lavender background, for muted surfaces/chips. */
-  --brand-mist: #e3e7fb;
-  --brand-dark: #121212;
-  --brand-dark-deep: #0e0e0e;
-  --brand-dark-raised: #1a1a1a;
-  --brand-dark-soft: #242424;
-  --brand-neon: #00ff87;
+  /* Raw palette */
+  --brand-green: #0b8457; /* accent — 4.7:1 with white, 4.7:1 on white */
+  --brand-green-light: #3ccb8a; /* same hue, for text on charcoal */
+  --brand-light: #ffffff;
+  --brand-off-white: #fafafa;
+  --brand-mist: #f4f4f5;
+  --brand-gray-200: #e4e4e7;
+  --brand-dark: #111111;
+  --brand-dark-deep: #0c0c0c;
+  --brand-dark-raised: #191919;
+  --brand-dark-soft: #222222;
+  /* Legacy alias (old neon) → the accent. */
+  --brand-neon: var(--brand-green);
 
+  /* 60% — backgrounds */
   --background: var(--brand-light);
-  --foreground: var(--brand-dark);
-  --background-dot: color-mix(in srgb, var(--brand-dark) 10%, transparent);
+  --foreground: #18181b;
 
+  /* 30% — surfaces, borders, secondary */
   --card: var(--brand-light);
-  --card-foreground: var(--brand-dark);
+  --card-foreground: #18181b;
   --popover: var(--brand-light);
-  --popover-foreground: var(--brand-dark);
-
-  /* 10% — neon for primary actions */
-  --primary: var(--brand-neon);
-  --primary-foreground: var(--brand-dark);
-
-  /* 30% — dark for secondary chrome */
-  --secondary: var(--brand-dark);
-  --secondary-foreground: #f5f5f5;
-
+  --popover-foreground: #18181b;
+  --surface: var(--brand-off-white);
+  --secondary: var(--brand-mist);
+  --secondary-foreground: #18181b;
   --muted: var(--brand-mist);
-  --muted-foreground: #525252;
-  --accent: color-mix(in srgb, var(--brand-light) 90%, var(--brand-neon) 10%);
-  --accent-foreground: var(--brand-dark);
+  --muted-foreground: #52525b; /* 7.7:1 on white */
+  --accent: var(--brand-mist); /* hover / selected background */
+  --accent-foreground: #18181b;
+  --border: var(--brand-gray-200);
+  --input: #d9d9de;
+
+  /* 10% — the accent */
+  --primary: var(--brand-green);
+  --primary-foreground: #ffffff;
+  --link: var(--brand-green);
+  --ring: var(--brand-green);
+  --selection: color-mix(in srgb, var(--brand-green) 18%, transparent);
 
   --destructive: oklch(0.577 0.245 27.325);
-  --border: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
-  --input: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
-  --ring: var(--brand-neon);
 
-  --chart-1: var(--brand-neon);
-  --chart-2: var(--brand-dark);
-  --chart-3: color-mix(in srgb, var(--brand-neon) 55%, var(--brand-dark) 45%);
-  --chart-4: color-mix(in srgb, var(--brand-neon) 35%, var(--brand-light) 65%);
-  --chart-5: var(--brand-dark-soft);
+  --chart-1: var(--brand-green);
+  --chart-2: #18181b;
+  --chart-3: #71717a;
+  --chart-4: #a1a1aa;
+  --chart-5: #d4d4d8;
 
   --radius: 0.625rem;
 
-  /* Dark chrome (30%) with neon accents (10%) */
-  --sidebar: var(--brand-dark);
-  --sidebar-foreground: #f5f5f5;
-  --sidebar-primary: var(--brand-neon);
-  --sidebar-primary-foreground: var(--brand-dark);
-  --sidebar-accent: var(--brand-dark-raised);
-  --sidebar-accent-foreground: #f5f5f5;
-  --sidebar-border: color-mix(in srgb, #f5f5f5 14%, var(--brand-dark) 86%);
-  --sidebar-ring: var(--brand-neon);
+  /* Admin sidebar */
+  --sidebar: var(--brand-off-white);
+  --sidebar-foreground: #18181b;
+  --sidebar-primary: var(--brand-green);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #efeff1;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: var(--brand-gray-200);
+  --sidebar-ring: var(--brand-green);
 }
 
 .dark {
-  --brand-light: #f0f3ff;
-  /* Deeper shade of the lavender background, for muted surfaces/chips. */
-  --brand-mist: #e3e7fb;
-  --brand-dark: #121212;
-  --brand-dark-deep: #0e0e0e;
-  --brand-dark-raised: #1a1a1a;
-  --brand-dark-soft: #242424;
-  --brand-neon: #00ff87;
-
-  /* Invert 60/30: dark dominates surfaces in dark mode */
+  /* 60% — deep charcoal backgrounds */
   --background: var(--brand-dark);
-  --background-dot: color-mix(in srgb, var(--brand-light) 12%, transparent);
-  --foreground: #f5f5f5;
+  --foreground: #ededed;
 
+  /* 30% — lighter charcoal surfaces, subtle gray borders */
   --card: var(--brand-dark-raised);
-  --card-foreground: #f5f5f5;
-  --popover: var(--brand-dark-raised);
-  --popover-foreground: #f5f5f5;
-
-  --primary: var(--brand-neon);
-  --primary-foreground: var(--brand-dark);
-
+  --card-foreground: #ededed;
+  --popover: #1c1c1c;
+  --popover-foreground: #ededed;
+  --surface: #151515;
   --secondary: var(--brand-dark-soft);
-  --secondary-foreground: #f5f5f5;
+  --secondary-foreground: #ededed;
+  --muted: #1f1f1f;
+  --muted-foreground: #a1a1aa; /* 7.4:1 on the background */
+  --accent: var(--brand-dark-soft);
+  --accent-foreground: #ededed;
+  --border: #2a2a2a;
+  --input: #333333;
 
-  --muted: var(--brand-dark-raised);
-  --muted-foreground: #a3a3a3;
-  --accent: color-mix(in srgb, var(--brand-neon) 18%, var(--brand-dark) 82%);
-  --accent-foreground: var(--brand-neon);
+  /* 10% — same accent; links use its lighter tint for contrast */
+  --primary: var(--brand-green);
+  --primary-foreground: #ffffff;
+  --link: var(--brand-green-light);
+  --ring: var(--brand-green);
+  --selection: color-mix(in srgb, var(--brand-green) 35%, transparent);
 
   --destructive: oklch(0.704 0.191 22.216);
-  --border: color-mix(in srgb, #f5f5f5 12%, transparent);
-  --input: color-mix(in srgb, #f5f5f5 14%, transparent);
-  --ring: var(--brand-neon);
 
-  --chart-1: var(--brand-neon);
-  --chart-2: #f5f5f5;
-  --chart-3: color-mix(in srgb, var(--brand-neon) 50%, #f5f5f5 50%);
-  --chart-4: #525252;
-  --chart-5: var(--brand-dark-soft);
+  --chart-1: var(--brand-green);
+  --chart-2: #ededed;
+  --chart-3: #a1a1aa;
+  --chart-4: #52525b;
+  --chart-5: #2a2a2a;
 
-  --sidebar: var(--brand-dark-deep);
-  --sidebar-foreground: #f5f5f5;
-  --sidebar-primary: var(--brand-neon);
-  --sidebar-primary-foreground: var(--brand-dark);
-  --sidebar-accent: var(--brand-dark-raised);
-  --sidebar-accent-foreground: #f5f5f5;
-  --sidebar-border: color-mix(in srgb, #f5f5f5 12%, transparent);
-  --sidebar-ring: var(--brand-neon);
+  --sidebar: #141414;
+  --sidebar-foreground: #ededed;
+  --sidebar-primary: var(--brand-green);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--brand-dark-soft);
+  --sidebar-accent-foreground: #ededed;
+  --sidebar-border: #262626;
+  --sidebar-ring: var(--brand-green);
 }
 
-/* Portal-only themes (avatar menu). Scoped to dashboard shell. */
+/* Portal-only themes (avatar menu), scoped to the dashboard shell. Same
+   palette: all light, dark sidebar only, or all dark. */
 [data-portal-theme="white"] {
-  --sidebar: var(--brand-light);
-  --sidebar-foreground: var(--brand-dark);
-  --sidebar-primary: var(--brand-neon);
-  --sidebar-primary-foreground: var(--brand-dark);
-  --sidebar-accent: color-mix(
-    in srgb,
-    var(--brand-light) 92%,
-    var(--brand-dark) 8%
-  );
-  --sidebar-accent-foreground: var(--brand-dark);
-  --sidebar-border: color-mix(
-    in srgb,
-    var(--brand-dark) 12%,
-    var(--brand-light) 88%
-  );
-  --sidebar-ring: var(--brand-neon);
+  --sidebar: var(--brand-off-white);
+  --sidebar-foreground: #18181b;
+  --sidebar-primary: var(--brand-green);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #efeff1;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: var(--brand-gray-200);
+  --sidebar-ring: var(--brand-green);
 
   --background: var(--brand-light);
-  --background-dot: color-mix(in srgb, var(--brand-dark) 10%, transparent);
-  --foreground: var(--brand-dark);
+  --foreground: #18181b;
   --card: var(--brand-light);
-  --card-foreground: var(--brand-dark);
+  --card-foreground: #18181b;
   --popover: var(--brand-light);
-  --popover-foreground: var(--brand-dark);
+  --popover-foreground: #18181b;
+  --surface: var(--brand-off-white);
+  --secondary: var(--brand-mist);
+  --secondary-foreground: #18181b;
   --muted: var(--brand-mist);
-  --muted-foreground: #737373;
+  --muted-foreground: #52525b;
   --accent: var(--brand-mist);
-  --accent-foreground: var(--brand-dark);
-  --border: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
-  --input: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
+  --accent-foreground: #18181b;
+  --border: var(--brand-gray-200);
+  --input: #d9d9de;
+  --link: var(--brand-green);
 }
 
 [data-portal-theme="half"] {
   /* Dark sidebar only — page / inset stay light */
-  --sidebar: var(--brand-dark);
-  --sidebar-foreground: #f5f5f5;
-  --sidebar-primary: var(--brand-neon);
-  --sidebar-primary-foreground: var(--brand-dark);
-  --sidebar-accent: var(--brand-dark-raised);
-  --sidebar-accent-foreground: #f5f5f5;
-  --sidebar-border: color-mix(in srgb, #f5f5f5 14%, var(--brand-dark) 86%);
-  --sidebar-ring: var(--brand-neon);
+  --sidebar: #141414;
+  --sidebar-foreground: #ededed;
+  --sidebar-primary: var(--brand-green);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--brand-dark-soft);
+  --sidebar-accent-foreground: #ededed;
+  --sidebar-border: #262626;
+  --sidebar-ring: var(--brand-green);
 
   --background: var(--brand-light);
-  --background-dot: color-mix(in srgb, var(--brand-dark) 10%, transparent);
-  --foreground: var(--brand-dark);
-  --card: #ffffff;
-  --card-foreground: var(--brand-dark);
-  --popover: #ffffff;
-  --popover-foreground: var(--brand-dark);
+  --foreground: #18181b;
+  --card: var(--brand-light);
+  --card-foreground: #18181b;
+  --popover: var(--brand-light);
+  --popover-foreground: #18181b;
+  --surface: var(--brand-off-white);
+  --secondary: var(--brand-mist);
+  --secondary-foreground: #18181b;
   --muted: var(--brand-mist);
-  --muted-foreground: #737373;
+  --muted-foreground: #52525b;
   --accent: var(--brand-mist);
-  --accent-foreground: var(--brand-dark);
-  --border: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
-  --input: color-mix(in srgb, var(--brand-dark) 12%, var(--brand-light) 88%);
+  --accent-foreground: #18181b;
+  --border: var(--brand-gray-200);
+  --input: #d9d9de;
+  --link: var(--brand-green);
 }
 
 [data-portal-theme="black"] {
-  --sidebar: var(--brand-dark-deep);
-  --sidebar-foreground: #f5f5f5;
-  --sidebar-primary: var(--brand-neon);
-  --sidebar-primary-foreground: var(--brand-dark);
-  --sidebar-accent: var(--brand-dark-raised);
-  --sidebar-accent-foreground: #f5f5f5;
-  --sidebar-border: color-mix(in srgb, #f5f5f5 10%, transparent);
-  --sidebar-ring: var(--brand-neon);
+  --sidebar: #141414;
+  --sidebar-foreground: #ededed;
+  --sidebar-primary: var(--brand-green);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--brand-dark-soft);
+  --sidebar-accent-foreground: #ededed;
+  --sidebar-border: #262626;
+  --sidebar-ring: var(--brand-green);
 
   --background: var(--brand-dark);
-  --background-dot: color-mix(in srgb, var(--brand-light) 12%, transparent);
-  --foreground: #f5f5f5;
+  --foreground: #ededed;
   --card: var(--brand-dark-raised);
-  --card-foreground: #f5f5f5;
-  --popover: var(--brand-dark-raised);
-  --popover-foreground: #f5f5f5;
-  --muted: var(--brand-dark-soft);
-  --muted-foreground: #a3a3a3;
-  --accent: color-mix(in srgb, var(--brand-neon) 16%, var(--brand-dark) 84%);
-  --accent-foreground: var(--brand-neon);
-  --border: color-mix(in srgb, #f5f5f5 10%, transparent);
-  --input: color-mix(in srgb, #f5f5f5 12%, transparent);
+  --card-foreground: #ededed;
+  --popover: #1c1c1c;
+  --popover-foreground: #ededed;
+  --surface: #151515;
+  --secondary: var(--brand-dark-soft);
+  --secondary-foreground: #ededed;
+  --muted: #1f1f1f;
+  --muted-foreground: #a1a1aa;
+  --accent: var(--brand-dark-soft);
+  --accent-foreground: #ededed;
+  --border: #2a2a2a;
+  --input: #333333;
+  --link: var(--brand-green-light);
+}
+
+/* Readable text inside portal themes (their tokens don't follow .dark). */
+[data-portal-theme] {
+  color: var(--foreground);
 }
 
 @layer base {
@@ -264,13 +276,9 @@
   }
   body {
     @apply bg-background text-foreground;
-    background-image: radial-gradient(
-      circle,
-      var(--background-dot) 1px,
-      transparent 1px
-    );
-    background-size: 18px 18px;
-    background-attachment: fixed;
+  }
+  ::selection {
+    background-color: var(--selection);
   }
   html {
     @apply font-sans;
@@ -278,15 +286,9 @@
 }
 
 @layer utilities {
+  /* Kept for existing markup: now a plain page background (no dot grid). */
   .bg-dotted {
     background-color: var(--background);
-    background-image: radial-gradient(
-      circle,
-      var(--background-dot) 1px,
-      transparent 1px
-    );
-    background-size: 18px 18px;
-    background-attachment: fixed;
   }
 }
 
@@ -352,60 +354,19 @@
   width: 100%;
 }
 
+/* Illustration panels: flat neutral surface + hairline border (the
+   illustrations keep their own colours). */
 .lifecycle-art {
-  background: linear-gradient(
-    160deg,
-    var(--lc-pastel) 0%,
-    color-mix(in srgb, var(--lc-pastel) 60%, white) 100%
-  );
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--lc-accent) 12%, transparent);
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 .lifecycle-art-grid {
-  opacity: 0.22;
-  background-image:
-    linear-gradient(
-      30deg,
-      color-mix(in srgb, var(--lc-accent) 14%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      150deg,
-      color-mix(in srgb, var(--lc-accent) 10%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 18px 18px;
+  display: none;
 }
 
 .lifecycle-step {
-  color: color-mix(in srgb, var(--lc-accent) 72%, #111);
-}
-
-.dark .lifecycle-art {
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--lc-accent) 22%, #232323) 0%,
-    color-mix(in srgb, var(--lc-accent) 10%, #1c1c1c) 100%
-  );
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
-}
-
-.dark .lifecycle-art-grid {
-  opacity: 0.12;
-}
-
-.dark .lifecycle-step {
-  color: color-mix(in srgb, var(--lc-accent) 70%, white);
-}
-
-.lifecycle-illust {
-  filter: drop-shadow(0 6px 10px rgba(18, 18, 18, 0.12));
-}
-
-.dark .lifecycle-illust {
-  filter: saturate(1.08) contrast(1.04)
-    drop-shadow(0 8px 14px rgba(0, 0, 0, 0.4));
+  color: var(--muted-foreground);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -637,33 +598,12 @@
   }
 }
 
-/* Scope definition doc card art panel (per-doc pastel; tinted in dark). */
-.doc-cover-art {
-  background: linear-gradient(
-    160deg,
-    var(--doc-pastel) 0%,
-    color-mix(in srgb, var(--doc-pastel) 60%, white) 100%
-  );
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--doc-accent) 14%, transparent);
-}
-.dark .doc-cover-art {
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--doc-accent) 24%, #232323) 0%,
-    color-mix(in srgb, var(--doc-accent) 10%, #1c1c1c) 100%
-  );
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
-}
-
-/* Home "Why it works" art panels: the neon brand color is far brighter than
-   the lifecycle pastels, so keep the dark-mode tint subtle. */
-.dark .principle-art {
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--primary) 9%, #242424) 0%,
-    color-mix(in srgb, var(--primary) 4%, #1c1c1c) 100%
-  );
+/* Scope definition doc card art panel and home "Why it works" art panels:
+   same flat neutral surface as the lifecycle cards. */
+.doc-cover-art,
+.principle-art {
+  background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 /* Rich-text tables (max 4 columns): fixed layout so they fit any width. */
