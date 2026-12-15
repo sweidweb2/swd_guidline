@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { StorageMapTree } from "@/components/storage-map/storage-map-tree";
-import { getStorageMap } from "@/data/storage";
+import { getStorageMap, getStorageUsage } from "@/data/storage";
 
 export const metadata: Metadata = { title: "Storage map" };
 
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Storage map" };
 export const dynamic = "force-dynamic";
 
 export default async function StorageMapPage() {
-  const map = await getStorageMap();
+  const [map, usage] = await Promise.all([getStorageMap(), getStorageUsage()]);
 
   if (map.status === "error") {
     return (
@@ -19,5 +19,11 @@ export default async function StorageMapPage() {
     );
   }
 
-  return <StorageMapTree buckets={map.buckets} truncated={map.truncated} />;
+  return (
+    <StorageMapTree
+      buckets={map.buckets}
+      truncated={map.truncated}
+      usage={usage}
+    />
+  );
 }

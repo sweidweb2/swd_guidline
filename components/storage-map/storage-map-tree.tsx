@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "nextjs-toploader/app";
 import {
   ChevronRightIcon,
   ChevronsDownUpIcon,
@@ -17,15 +18,32 @@ import {
   HardDriveIcon,
   LockIcon,
   PresentationIcon,
+  Trash2Icon,
 } from "lucide-react";
 
+import { deleteUnusedStorageFile } from "@/actions/storage-map";
+import { StorageMapAbout } from "@/components/storage-map/storage-map-about";
+import { StorageUsageBar } from "@/components/storage-map/storage-usage-bar";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   folderPurpose,
   STORAGE_BUCKETS_INFO,
   STORAGE_MAP_PAGE_SIZE,
+  isTrackedBucket,
+  type StorageTrackedBucket,
 } from "@/constants/storage-map";
-import type { StorageMapBucket } from "@/data/storage";
+import type { StorageMapBucket, StorageUsage } from "@/data/storage";
+import { useActionToast } from "@/hooks/use-action-toast";
 import { formatBytes } from "@/lib/format-bytes";
 import {
   allFolderPaths,
@@ -106,7 +124,79 @@ type TreeState = {
   setShowAll: (key: string) => void;
 };
 
-function FileRow({ file }: { file: StorageFile }) {
+/** Trash button (unused files only) with a confirmation. */
+function DeleteFileButton({
+  bucketId,
+  file,
+}: {
+  bucketId: StorageTrackedBucket;
+  file: StorageFile;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const { pending, run } = useActionToast();
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="size-7 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        aria-label={`Delete unused file ${file.name}`}
+        title="Delete from storage"
+        onClick={() => setOpen(true)}
+      >
+        <Trash2Icon className="size-3.5" />
+      </Button>
+      <AlertDialog
+        open={open}
+        onOpenChange={(next) => !pending && setOpen(next)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this unused file?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="grid gap-2">
+                <p>
+                  No database row points at it. It&apos;s removed from Storage
+                  for good.
+                </p>
+                <p className="rounded-md bg-muted px-3 py-2 font-mono text-xs break-all text-foreground">
+                  {bucketId}/{file.path}
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              loading={pending}
+              onClick={(event) => {
+                event.preventDefault();
+                run(
+                  () => deleteUnusedStorageFile({ bucketId, path: file.path }),
+                  {
+                    success: "File deleted from storage",
+                    onSuccess: () => {
+                      setOpen(false);
+                      router.refresh();
+                    },
+                  },
+                );
+              }}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              {pending ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+function FileRow({ bucketId, file }: { bucketId: string; file: StorageFile }) {
   const { Icon, tone } = fileIcon(file.name);
   return (
     <li className="flex items-center gap-2.5 rounded-md py-1.5 pr-2 pl-1 hover:bg-muted/50">
@@ -118,6 +208,9 @@ function FileRow({ file }: { file: StorageFile }) {
         {file.name}
       </span>
       {file.inUse === false ? <UnusedBadge /> : null}
+      {file.inUse === false && isTrackedBucket(bucketId) ? (
+        <DeleteFileButton bucketId={bucketId} file={file} />
+      ) : null}
       <span className="hidden shrink-0 text-xs text-muted-foreground tabular-nums sm:inline">
         {dateFormat.format(new Date(file.createdAt))}
       </span>
@@ -161,7 +254,7 @@ function FolderContents({
         />
       ))}
       {files.map((file) => (
-        <FileRow key={file.path} file={file} />
+        <FileRow key={file.path} bucketId={bucketId} file={file} />
       ))}
       {!all && folder.files.length > STORAGE_MAP_PAGE_SIZE ? (
         <li>
@@ -283,6 +376,10 @@ function BucketCard({
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase">
+              <HardDriveIcon className="size-3" />
+              Bucket
+            </span>
             <span className="font-mono text-sm font-semibold text-foreground sm:text-base">
               {bucket.id}
             </span>
@@ -343,9 +440,12 @@ function BucketCard({
 export function StorageMapTree({
   buckets,
   truncated,
+  usage,
 }: {
   buckets: StorageMapBucket[];
   truncated: boolean;
+  /** Exact per-bucket totals for the usage bar (null if unavailable). */
+  usage: StorageUsage | null;
 }) {
   const trees = useMemo(
     () =>
@@ -404,9 +504,12 @@ export function StorageMapTree({
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground">
-            Storage map
-          </h1>
+          <div className="flex items-center gap-1.5">
+            <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground">
+              Storage map
+            </h1>
+            <StorageMapAbout />
+          </div>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             Live view of your Supabase Storage. Files are listed by name only —
             nothing is downloaded or previewed.
@@ -433,6 +536,8 @@ export function StorageMapTree({
           </Button>
         </div>
       </div>
+
+      {usage ? <StorageUsageBar usage={usage} /> : null}
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[

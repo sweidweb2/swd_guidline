@@ -80,5 +80,25 @@ export function folderPurpose(
   return rule?.purpose ?? null;
 }
 
+/**
+ * Buckets whose files are checked against a table column (see
+ * storage_map_objects() in 20261215100000_storage_map.sql). Only their files
+ * can be marked unused, so only they can be deleted from the Storage map.
+ */
+export const STORAGE_TRACKED_BUCKETS = [
+  PROJECT_IMAGES_BUCKET,
+  INSPIRATION_IMAGES_BUCKET,
+  PRICING_FILES_BUCKET,
+] as const;
+
+export type StorageTrackedBucket = (typeof STORAGE_TRACKED_BUCKETS)[number];
+
+export function isTrackedBucket(id: string): id is StorageTrackedBucket {
+  return (STORAGE_TRACKED_BUCKETS as readonly string[]).includes(id);
+}
+
+/** Files younger than this are never deleted (an upload may be finishing). */
+export const STORAGE_DELETE_MIN_AGE_MS = 10 * 60 * 1000;
+
 /** Files shown per folder before "Show all". */
 export const STORAGE_MAP_PAGE_SIZE = 100;
