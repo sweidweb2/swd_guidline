@@ -9,6 +9,11 @@ import {
 import { ModeSwitch } from "@/components/content/mode-switch";
 import { PricingCard } from "@/components/pricings/pricing-card";
 import { PricingsEditGrid } from "@/components/pricings/pricings-edit-grid";
+import {
+  SpoilerGroup,
+  SpoilerText,
+  SpoilerToggle,
+} from "@/components/ui/spoiler";
 import { formatAmount } from "@/constants/pricings";
 import { publicPath, ROUTES } from "@/constants/routes";
 import { getCurrentPortalUser } from "@/data/auth";
@@ -37,10 +42,24 @@ function PricingsHeading({
         <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
           Pricings
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-          {pricings && pricings.length > 0
-            ? `${pricings.length} ${pricings.length === 1 ? "project" : "projects"} · ${formatAmount(total)} in total`
-            : "Price quotes for each project."}
+        <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground sm:text-base">
+          {pricings && pricings.length > 0 ? (
+            <SpoilerGroup>
+              {pricings.length} {pricings.length === 1 ? "project" : "projects"}{" "}
+              ·{" "}
+              <SpoilerText
+                mask="$888,888.88"
+                label="Total hidden"
+                className="tabular-nums"
+              >
+                {formatAmount(total)}
+              </SpoilerText>{" "}
+              in total
+              <SpoilerToggle what="total" className="-my-1" />
+            </SpoilerGroup>
+          ) : (
+            "Price quotes for each project."
+          )}
         </p>
       </div>
       {showStandards ? (

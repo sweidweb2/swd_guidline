@@ -420,6 +420,34 @@
   }
 }
 
+/* Spoiler (Telegram-style): drifting dust over blurred placeholder text.
+   Used by components/ui/spoiler.tsx to hide prices until revealed. */
+.spoiler-dust {
+  background-image:
+    radial-gradient(circle, currentColor 0.55px, transparent 0.9px),
+    radial-gradient(circle, currentColor 0.45px, transparent 0.8px);
+  background-size:
+    5px 5px,
+    7px 7px;
+  background-position:
+    0 0,
+    2px 3px;
+  animation: spoiler-drift 2.4s linear infinite;
+}
+@keyframes spoiler-drift {
+  to {
+    background-position:
+      10px -5px,
+      -12px 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spoiler-dust {
+    animation: none;
+  }
+}
+
 /* Rich text — shared by the editor (ProseMirror) and the public page. */
 .rich-text {
   font-size: 1rem;
