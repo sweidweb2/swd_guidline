@@ -66,6 +66,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
     remotePatterns: supabaseImagePatterns(),
+    // 75 is the default; 90 is for large hero / scene artwork (About vision).
+    qualities: [75, 90],
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
