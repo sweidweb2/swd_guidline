@@ -1,6 +1,6 @@
 import { type NextRequest } from "next/server";
 
-import { ROUTES } from "@/constants/routes";
+import { isSignedInOnlyPath, ROUTES } from "@/constants/routes";
 import { redirectWithSession, updateSession } from "@/lib/supabase/middleware";
 
 /**
@@ -18,7 +18,7 @@ export async function proxy(request: NextRequest) {
   const isLogin =
     pathname === ROUTES.login || pathname.startsWith(`${ROUTES.login}/`);
 
-  if (isDashboard && !user) {
+  if ((isDashboard || isSignedInOnlyPath(pathname)) && !user) {
     return redirectWithSession(request, ROUTES.login, cookiesToSet);
   }
 
@@ -33,6 +33,7 @@ export async function proxy(request: NextRequest) {
 // refresh an expired token and persist the rotated cookies (Server
 // Components can't set cookies). The content pages below handle access
 // themselves (admin tools / notFound), so they only get the refresh.
+// Sign-in-only pages (SIGNED_IN_ONLY_PATHS) also redirect visitors to /login.
 // Static pages (/, /sections, /inspirations, /about) resolve auth in the
 // browser via /api/session and skip the proxy entirely.
 export const config = {
@@ -45,6 +46,7 @@ export const config = {
     "/portfolio/:path*",
     "/pricing-guide/:path*",
     "/pricings/:path*",
+    "/prompts/:path*",
     "/scope-definition/:path*",
     "/standards/:path*",
   ],
