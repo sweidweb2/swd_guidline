@@ -262,12 +262,12 @@ function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
       id={`phase-editor-${value}`}
       value={value}
       className={cn(
-        "scroll-mt-36 overflow-hidden rounded-xl border bg-card/80 last:border-b dark:bg-[#1a1a1a]",
+        "scroll-mt-36 overflow-hidden rounded-xl border bg-card last:border-b",
         hasErrors
           ? "border-destructive/60"
           : isDraft
             ? "border-dashed border-primary/60"
-            : "border-border/80 dark:border-white/[0.08]",
+            : "border-border",
       )}
     >
       <AccordionTrigger className="min-h-14 items-center gap-3 px-4 py-3 text-base hover:no-underline sm:px-5 [&>svg]:size-5">

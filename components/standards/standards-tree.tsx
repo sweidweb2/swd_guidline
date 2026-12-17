@@ -96,7 +96,7 @@ export function StandardsTree({
         <li key={node.id}>
           <div
             className={cn(
-              "relative border-b border-border/70 px-4 py-3 transition-colors hover:bg-muted/40",
+              "relative border-b border-border px-4 py-3 transition-colors hover:bg-muted/40",
               COLUMNS,
               node.depth === 1 && "bg-card",
             )}
@@ -246,8 +246,8 @@ export function StandardsTree({
           ) : null}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border/80 bg-card/60">
-          <div className="flex items-center justify-between gap-3 border-b border-border/80 px-4 py-2">
+        <div className="overflow-hidden rounded-xl border border-border bg-card/60">
+          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2">
             <span className="text-xs text-muted-foreground">
               {standards.length}{" "}
               {standards.length === 1 ? "standard" : "standards"}
@@ -276,7 +276,7 @@ export function StandardsTree({
           <div
             aria-hidden
             className={cn(
-              "hidden border-b border-border/80 bg-muted/50 px-4 py-2 text-xs font-medium tracking-wide text-muted-foreground uppercase",
+              "hidden border-b border-border bg-muted/50 px-4 py-2 text-xs font-medium tracking-wide text-muted-foreground uppercase",
               COLUMNS,
             )}
           >

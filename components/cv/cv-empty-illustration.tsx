@@ -9,7 +9,7 @@ export function CvEmptyIllustration() {
   return (
     <div
       aria-hidden
-      className="absolute inset-0 flex items-center justify-center bg-[linear-gradient(160deg,color-mix(in_oklab,var(--primary)_10%,var(--muted)),var(--muted))]"
+      className="absolute inset-0 flex items-center justify-center bg-muted"
     >
       <svg
         viewBox="0 0 320 210"

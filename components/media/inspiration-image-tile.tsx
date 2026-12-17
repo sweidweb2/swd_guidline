@@ -36,8 +36,7 @@ export function InspirationImageTile({
   return (
     <figure
       className={cn(
-        "group relative w-full overflow-hidden rounded-xl border border-border/80 bg-muted",
-        "shadow-[0_10px_28px_-18px_rgba(18,18,18,0.25)] dark:border-white/[0.09]",
+        "group relative w-full overflow-hidden rounded-xl border border-border bg-muted",
       )}
       style={{ aspectRatio: IMAGE_ORIENTATION_RATIOS[image.orientation] }}
     >

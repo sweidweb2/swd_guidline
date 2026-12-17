@@ -49,7 +49,7 @@ export function OutlineMobile({
 }) {
   if (items.length < 2) return null;
   return (
-    <details className="group mb-6 rounded-xl border border-border/80 bg-card/60 lg:hidden">
+    <details className="group mb-6 rounded-xl border border-border bg-card/60 lg:hidden">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
         On this page
         <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />

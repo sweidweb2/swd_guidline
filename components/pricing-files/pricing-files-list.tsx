@@ -186,7 +186,7 @@ export function PricingFilesList({
   }
 
   return (
-    <ul className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/80 bg-card dark:border-white/[0.08]">
+    <ul className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card">
       {files.map((file) => (
         <li
           key={file.id}

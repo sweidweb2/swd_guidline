@@ -20,9 +20,7 @@ export function IllustrationCard({
   return (
     <article
       className={cn(
-        "relative flex w-full flex-col gap-3 rounded-xl border border-border/80 bg-white/90 p-3",
-        "shadow-[0_1px_0_rgba(255,255,255,0.7)_inset,0_10px_28px_-18px_rgba(18,18,18,0.16)]",
-        "dark:border-white/[0.09] dark:bg-brand-dark-raised",
+        "relative flex w-full flex-col gap-3 rounded-xl border border-border bg-card p-3",
       )}
     >
       <IllustrationPreview svg={illustration.svg} name={illustration.name} />

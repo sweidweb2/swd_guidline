@@ -36,7 +36,7 @@ export function DocView({
       ) : null}
       {bodyHtml ? (
         <>
-          <hr className="my-8 border-border/70 sm:my-10" />
+          <hr className="my-8 border-border sm:my-10" />
           <div
             className="rich-text text-foreground"
             dangerouslySetInnerHTML={{ __html: bodyHtml }}

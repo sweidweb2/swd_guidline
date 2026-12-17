@@ -327,7 +327,7 @@ function FolderNode({
         <Totals folder={folder} />
       </button>
       {open ? (
-        <div className="ml-[1.1rem] min-w-0 border-l border-border/70 pl-2 sm:pl-3">
+        <div className="ml-[1.1rem] min-w-0 border-l border-border pl-2 sm:pl-3">
           <FolderContents bucketId={bucketId} folder={folder} state={state} />
         </div>
       ) : null}
@@ -349,7 +349,7 @@ function BucketCard({
   const info = STORAGE_BUCKETS_INFO[bucket.id];
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border/80 bg-card shadow-xs">
+    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
       <button
         type="button"
         aria-expanded={open}
@@ -428,7 +428,7 @@ function BucketCard({
         </span>
       </button>
       {open ? (
-        <div className="border-t border-border/70 bg-muted/20 px-3 py-3 sm:px-5">
+        <div className="border-t border-border bg-muted/20 px-3 py-3 sm:px-5">
           <FolderContents bucketId={bucket.id} folder={tree} state={state} />
         </div>
       ) : null}
@@ -562,7 +562,7 @@ export function StorageMapTree({
           <div
             key={stat.label}
             className={cn(
-              "rounded-xl border border-border/80 bg-card p-4",
+              "rounded-xl border border-border bg-card p-4",
               stat.warn && "border-amber-500/40 bg-amber-500/5",
             )}
           >

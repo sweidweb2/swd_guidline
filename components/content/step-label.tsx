@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** "— STEP 01" label in the lifecycle step's accent color. */
+/** "— STEP 01" label (neutral; `accent` is kept for the step's illustration). */
 export function StepLabel({
   step,
   accent,
@@ -20,11 +20,7 @@ export function StepLabel({
       )}
       style={{ "--lc-accent": accent } as CSSProperties}
     >
-      <span
-        aria-hidden
-        className="h-px w-5 rounded-full"
-        style={{ background: accent }}
-      />
+      <span aria-hidden className="h-px w-5 rounded-full bg-current" />
       Step {String(step).padStart(2, "0")}
     </p>
   );

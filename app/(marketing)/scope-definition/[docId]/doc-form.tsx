@@ -196,7 +196,7 @@ export function DocForm({ doc }: { doc: ScopeDefinitionDoc }) {
         </Field>
       </FormSection>
 
-      <div className="flex border-t border-border/70 pt-5">
+      <div className="flex border-t border-border pt-5">
         <DeleteDocButton
           name={doc.name}
           disabled={pending}

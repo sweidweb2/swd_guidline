@@ -320,7 +320,7 @@ export function PricingFileUploader({
 
       {items.length > 0 ? (
         <div
-          className="rounded-xl border border-border/80 bg-card p-3 sm:p-4 dark:border-white/[0.08]"
+          className="rounded-xl border border-border bg-card p-3 sm:p-4"
           aria-live="polite"
         >
           <div className="mb-3 flex items-center justify-between gap-3 text-sm">

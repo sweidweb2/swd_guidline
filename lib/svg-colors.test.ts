@@ -54,12 +54,12 @@ describe("recolorSvg", () => {
 });
 
 describe("themeColorMap", () => {
-  it("maps neutrals by lightness and the main accent to the neon", () => {
+  it("maps neutrals by lightness and the main accent to the accent green", () => {
     const map = themeColorMap(extractSvgColors(SVG));
     expect(map).toEqual({
-      "#e32526": "#00ff87",
-      "#171717": "#121212",
-      "#dededa": "#e3e7fb",
+      "#e32526": "#0b8457",
+      "#171717": "#111111",
+      "#dededa": "#e4e4e7",
     });
   });
 });

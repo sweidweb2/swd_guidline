@@ -22,11 +22,6 @@ export function HomeMindset() {
     >
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-8 md:grid-cols-2 md:gap-10 lg:gap-16">
         <div className="relative mx-auto w-full max-w-md md:max-w-none">
-          {/* soft glow so the marble sits on the page instead of floating */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-[8%] top-[10%] bottom-0 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--primary)_22%,transparent),transparent)] blur-2xl dark:bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--primary)_14%,transparent),transparent)]"
-          />
           <FadeInImage
             src={marbleCoder}
             alt="Marble statue of a philosopher thinking while coding on a laptop, with headphones around his neck"
