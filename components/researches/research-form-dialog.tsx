@@ -287,7 +287,6 @@ export function ResearchFormDialog({
                   disabled={pending}
                   invalid={Boolean(errors.body)}
                   aria-labelledby={`${ids}-body-label`}
-                  allowHighlight
                   contentClassName="[&_.ProseMirror]:min-h-56"
                 />
               )}
@@ -353,7 +352,9 @@ export function ResearchFormDialog({
             <FieldError message={errors.markdown?.message} />
           </div>
 
-          <DialogFooter>
+          {/* Pinned to the bottom of the dialog: the form can be tall, so
+              Save stays in reach while scrolling. */}
+          <DialogFooter className="sticky bottom-0 z-10 bg-muted/95 backdrop-blur supports-[backdrop-filter]:bg-muted/80">
             <Button
               type="button"
               variant="outline"
