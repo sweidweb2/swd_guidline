@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon } from "lucide-react";
 
+import { AboutMission } from "@/components/marketing/about-mission";
 import { AboutVision } from "@/components/marketing/about-vision";
 import { Button } from "@/components/ui/button";
 import { publicPath } from "@/constants/routes";
@@ -85,6 +86,7 @@ export default function AboutPage() {
       </section>
 
       <AboutVision />
+      <AboutMission />
     </main>
   );
 }
