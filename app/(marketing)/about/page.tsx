@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon } from "lucide-react";
 
+import { AboutFooterLandscape } from "@/components/marketing/about-footer-landscape";
 import { AboutMission } from "@/components/marketing/about-mission";
 import { AboutVision } from "@/components/marketing/about-vision";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,8 @@ export default function AboutPage() {
 
       <AboutVision />
       <AboutMission />
+      {/* Last element: sits on top of the footer. */}
+      <AboutFooterLandscape />
     </main>
   );
 }
