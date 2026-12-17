@@ -1,6 +1,6 @@
 import sanitizeHtml from "sanitize-html";
 
-import { toPaletteHex } from "@/lib/rich-text/colors";
+import { toHighlightHex, toPaletteHex } from "@/lib/rich-text/colors";
 import { RICH_TEXT_SIZE_VALUES } from "@/lib/rich-text/font-sizes";
 
 /**
@@ -9,7 +9,7 @@ import { RICH_TEXT_SIZE_VALUES } from "@/lib/rich-text/font-sizes";
  */
 const SIZES = new Set<string>(RICH_TEXT_SIZE_VALUES);
 
-/** Keep allowed span styles; colors normalized to palette hex. */
+/** Keep allowed span styles; colors normalized to palette hex (highlights to the highlighter set). */
 function cleanSpanStyle(style: string | undefined): string {
   if (!style) return "";
   const kept: string[] = [];
@@ -26,6 +26,9 @@ function cleanSpanStyle(style: string | undefined): string {
     } else if (property === "color") {
       const hex = toPaletteHex(value);
       if (hex) kept.push(`color:${hex}`);
+    } else if (property === "background-color") {
+      const hex = toHighlightHex(value);
+      if (hex) kept.push(`background-color:${hex}`);
     }
   }
   return kept.join(";");

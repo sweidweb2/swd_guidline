@@ -572,6 +572,25 @@
   color: var(--foreground) !important;
 }
 
+/* Highlighted text (soft backgrounds): always dark text so it stays readable
+   in dark mode, with a little breathing room like a real highlighter. */
+.rich-text [style*="background-color"] {
+  color: #18181b !important;
+  border-radius: 0.2em;
+  padding: 0.05em 0.15em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Search hits (research search dropdown). */
+mark.search-hit {
+  background: color-mix(in srgb, var(--brand-green) 22%, transparent);
+  color: var(--foreground);
+  border-radius: 0.2em;
+  padding: 0 0.1em;
+  font-weight: 600;
+}
+
 /* Very thin scrollbar in the theme color (e.g. the page outline).
    Chrome/Safari/Edge use the ::-webkit-scrollbar rules (3px); setting the
    standard properties there would override them, so those are only applied

@@ -88,3 +88,21 @@ describe("isRichTextEmpty", () => {
     expect(isRichTextEmpty("<p>Hello</p>")).toBe(false);
   });
 });
+
+describe("highlights", () => {
+  it("keeps highlighter colours as background-color", () => {
+    expect(
+      sanitizeRichText(
+        '<p><span style="background-color: rgb(255, 229, 153)">key</span></p>',
+      ),
+    ).toBe('<p><span style="background-color:#ffe599">key</span></p>');
+  });
+
+  it("drops other background colours and unsafe values", () => {
+    expect(
+      sanitizeRichText(
+        '<p><span style="background-color:#000000">a</span><span style="background-color:url(x)">b</span></p>',
+      ),
+    ).toBe("<p><span>a</span><span>b</span></p>");
+  });
+});

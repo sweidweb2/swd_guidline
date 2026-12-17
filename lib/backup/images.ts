@@ -1,6 +1,7 @@
 import { INSPIRATION_IMAGES_BUCKET } from "@/constants/inspiration-images";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { PROJECT_IMAGES_BUCKET } from "@/constants/projects";
+import { RESEARCH_IMAGES_BUCKET } from "@/constants/researches";
 import type { BackupData, BackupRow } from "@/lib/backup/types";
 
 export type BackupImage = { bucket: string; path: string };
@@ -33,6 +34,12 @@ export const IMAGE_SOURCES = [
     source: "public.pricing_project_files",
     column: "path",
     bucket: PRICING_FILES_BUCKET,
+    private: true,
+  },
+  {
+    source: "public.researches",
+    column: "image_path",
+    bucket: RESEARCH_IMAGES_BUCKET,
     private: true,
   },
 ] as const;

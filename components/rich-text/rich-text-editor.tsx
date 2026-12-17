@@ -7,7 +7,12 @@ import {
   TableHeader,
   TableRow,
 } from "@tiptap/extension-table";
-import { Color, FontSize, TextStyle } from "@tiptap/extension-text-style";
+import {
+  BackgroundColor,
+  Color,
+  FontSize,
+  TextStyle,
+} from "@tiptap/extension-text-style";
 import {
   EditorContent,
   useEditor,
@@ -19,6 +24,7 @@ import {
   BanIcon,
   BoldIcon,
   CheckIcon,
+  HighlighterIcon,
   ItalicIcon,
   ListIcon,
   ListOrderedIcon,
@@ -50,7 +56,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
-import { TEXT_COLOR_ROWS, toPaletteHex } from "@/lib/rich-text/colors";
+import {
+  HIGHLIGHT_COLORS,
+  TEXT_COLOR_ROWS,
+  toHighlightHex,
+  toPaletteHex,
+} from "@/lib/rich-text/colors";
 import { RICH_TEXT_FONT_SIZES } from "@/lib/rich-text/font-sizes";
 import { MAX_TABLE_COLUMNS } from "@/lib/rich-text/tables";
 import { cn } from "@/lib/utils";
@@ -70,6 +81,8 @@ type RichTextEditorProps = {
   contentClassName?: string;
   /** Adds a table tool (max MAX_TABLE_COLUMNS columns). */
   allowTables?: boolean;
+  /** Adds a highlighter (text background) from HIGHLIGHT_COLORS. */
+  allowHighlight?: boolean;
 };
 
 /** Basic rich-text editor: font size, bold, italic, underline, text color, lists. */
@@ -84,6 +97,7 @@ export function RichTextEditor({
   "aria-describedby": ariaDescribedBy,
   contentClassName,
   allowTables = false,
+  allowHighlight = false,
 }: RichTextEditorProps) {
   const tableExtensions = useMemo(
     () =>
@@ -113,6 +127,7 @@ export function RichTextEditor({
       TextStyle,
       FontSize,
       Color,
+      ...(allowHighlight ? [BackgroundColor] : []),
       ...tableExtensions,
     ],
     content: value,
@@ -141,7 +156,12 @@ export function RichTextEditor({
         disabled && "opacity-60",
       )}
     >
-      <Toolbar editor={editor} disabled={disabled} allowTables={allowTables} />
+      <Toolbar
+        editor={editor}
+        disabled={disabled}
+        allowTables={allowTables}
+        allowHighlight={allowHighlight}
+      />
       <div
         className={cn(
           "rich-text px-3 py-3 text-foreground sm:px-4",
@@ -158,10 +178,12 @@ function Toolbar({
   editor,
   disabled,
   allowTables,
+  allowHighlight,
 }: {
   editor: Editor | null;
   disabled: boolean;
   allowTables: boolean;
+  allowHighlight: boolean;
 }) {
   const state = useEditorState({
     editor,
@@ -178,6 +200,12 @@ function Toolbar({
         color: toPaletteHex(
           e.getAttributes("textStyle").color as string | undefined,
         ),
+        highlight: allowHighlight
+          ? toHighlightHex(
+              e.getAttributes("textStyle").backgroundColor as
+                string | undefined,
+            )
+          : null,
         canUndo: e.can().undo(),
         canRedo: e.can().redo(),
         inTable: allowTables && e.isActive("table"),
@@ -255,6 +283,18 @@ function Toolbar({
           else chain.unsetColor().run();
         }}
       />
+      {allowHighlight ? (
+        <HighlightPicker
+          value={state?.highlight ?? null}
+          disabled={off}
+          onChange={(hex) => {
+            if (!editor) return;
+            const chain = editor.chain().focus();
+            if (hex) chain.setBackgroundColor(hex).run();
+            else chain.unsetBackgroundColor().run();
+          }}
+        />
+      ) : null}
 
       <Separator orientation="vertical" className="mx-1 hidden h-6 sm:block" />
 
@@ -332,6 +372,88 @@ function ToolButton({
     >
       <Icon />
     </Button>
+  );
+}
+
+/** Highlighter: a few soft background colors for marking key text. */
+function HighlightPicker({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: string | null;
+  disabled?: boolean;
+  onChange: (hex: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const pick = (hex: string | null) => {
+    onChange(hex);
+    setOpen(false);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          title="Highlight"
+          aria-label="Highlight"
+          disabled={disabled}
+          onMouseDown={(event) => event.preventDefault()}
+          className={cn(
+            "size-11 flex-col gap-0 sm:size-8",
+            value && "bg-primary/15 text-foreground",
+          )}
+        >
+          <HighlighterIcon className="size-4" />
+          <span
+            aria-hidden
+            className="mt-0.5 h-[3px] w-4 rounded-full border border-border/60"
+            style={{ background: value ?? "transparent" }}
+          />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-auto p-3"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+      >
+        <button
+          type="button"
+          onClick={() => pick(null)}
+          className="mb-2 flex min-h-10 w-full items-center gap-3 rounded-md px-2 text-sm hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <BanIcon className="size-4 text-muted-foreground" />
+          No highlight
+        </button>
+        <div role="group" aria-label="Highlight colors" className="flex gap-2">
+          {HIGHLIGHT_COLORS.map((color) => {
+            const selected = value === color.hex;
+            return (
+              <button
+                key={color.hex}
+                type="button"
+                title={`${color.name} highlight`}
+                aria-label={`${color.name} highlight`}
+                aria-pressed={selected}
+                onClick={() => pick(color.hex)}
+                className={cn(
+                  "flex size-9 items-center justify-center rounded-md border border-black/10 text-sm font-semibold text-[#18181b] transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none sm:size-8",
+                  selected &&
+                    "ring-2 ring-foreground ring-offset-2 ring-offset-popover",
+                )}
+                style={{ background: color.hex }}
+              >
+                {selected ? <CheckIcon className="size-3.5" /> : "A"}
+              </button>
+            );
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

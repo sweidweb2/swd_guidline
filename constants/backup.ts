@@ -30,6 +30,7 @@ const PUBLIC_TABLE_ORDER = {
   illustrations: 14,
   inspiration_images: 15,
   prompts: 16,
+  researches: 17,
 } as const satisfies Record<PublicTable, number>;
 
 export const BACKUP_PUBLIC_TABLES = (
@@ -68,7 +69,7 @@ export const BACKUP_FORMATS = [
     value: "images",
     label: "Files (.zip)",
     description:
-      "Every stored file: project & media images, pricing covers and pricing files",
+      "Every stored file: project & media images, pricing covers & files, research covers",
   },
 ] as const;
 

@@ -32,6 +32,11 @@ export function cvPath(id: string): string {
   return `/cv/${id}`;
 }
 
+/** Details page of a research. */
+export function researchPath(id: string): string {
+  return `/researches/${id}`;
+}
+
 /** Details page of a pricing (its files). */
 export function pricingPath(id: string): string {
   return `/pricings/${id}`;
@@ -46,6 +51,7 @@ export const SIGNED_IN_ONLY_PATHS = [
   "/pricings",
   "/standards",
   "/prompts",
+  "/researches",
   "/media",
 ] as const;
 
