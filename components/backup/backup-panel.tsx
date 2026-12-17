@@ -193,8 +193,9 @@ export function BackupPanel() {
             Backup
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Export a full copy of every table and your Supabase users, plus the
-            project and inspiration image files.
+            Export a full copy of every table and your Supabase users, plus
+            every stored file: project and media images, pricing covers and
+            pricing files.
           </p>
         </div>
         <DropdownMenu>

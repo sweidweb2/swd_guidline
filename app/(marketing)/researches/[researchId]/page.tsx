@@ -1,0 +1,147 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeftIcon } from "lucide-react";
+
+import { ModeSwitch } from "@/components/content/mode-switch";
+import { MarkdownPreview } from "@/components/prompts/markdown-preview";
+import { ResearchCover } from "@/components/researches/research-cover";
+import { ResearchDetailActions } from "@/components/researches/research-detail-actions";
+import { publicPath } from "@/constants/routes";
+import { getCurrentPortalUser } from "@/data/auth";
+import { getResearch, getResearches } from "@/data/researches";
+import { researchCategories } from "@/lib/researches/text";
+import type { Research } from "@/types/research";
+import { researchIdSchema } from "@/validations/research";
+
+// Private page: never indexed.
+const PRIVATE = { robots: { index: false, follow: false } } as const;
+
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+async function loadResearch(researchId: string) {
+  // Malformed ids are a 404, not a database error.
+  if (!researchIdSchema.safeParse(researchId).success) return null;
+  // Signed out → nothing to show. Otherwise only the user's own research.
+  const user = await getCurrentPortalUser();
+  if (!user) return null;
+  const research = await getResearch(researchId, user.id);
+  return research ? { research, userId: user.id } : null;
+}
+
+export async function generateMetadata(
+  props: PageProps<"/researches/[researchId]">,
+): Promise<Metadata> {
+  const { researchId } = await props.params;
+  const found = await loadResearch(researchId);
+  return {
+    ...PRIVATE,
+    title: found ? `${found.research.title} — Research` : "Research not found",
+  };
+}
+
+function ResearchArticle({
+  research,
+  actions,
+}: {
+  research: Research;
+  actions: React.ReactNode;
+}) {
+  const edited = research.updatedAt !== research.createdAt;
+  return (
+    <article className="mx-auto w-full max-w-3xl">
+      <Link
+        href={publicPath("researches")}
+        className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
+        <ArrowLeftIcon className="size-4" />
+        All researches
+      </Link>
+
+      <header className="mt-5">
+        <p className="text-xs font-semibold tracking-[0.14em] text-[color:var(--link)] uppercase">
+          {research.category}
+        </p>
+        <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <h1 className="min-w-0 font-heading text-3xl font-semibold tracking-tight break-words text-foreground sm:text-4xl">
+            {research.title}
+          </h1>
+          <div className="shrink-0">{actions}</div>
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {edited ? "Updated" : "Created"}{" "}
+          {dateFormat.format(
+            new Date(edited ? research.updatedAt : research.createdAt),
+          )}
+        </p>
+      </header>
+
+      {research.imageUrl ? (
+        <ResearchCover
+          url={research.imageUrl}
+          category={research.category}
+          className="mt-6 aspect-[16/9] rounded-xl border"
+        />
+      ) : null}
+
+      {research.body ? (
+        <div
+          className="rich-text mt-8 text-foreground"
+          // Sanitized in getResearch() with sanitizeRichText().
+          dangerouslySetInnerHTML={{ __html: research.body }}
+        />
+      ) : null}
+
+      {research.markdown ? (
+        <section
+          aria-label="Markdown"
+          className={research.body ? "mt-10 border-t pt-8" : "mt-8"}
+        >
+          <MarkdownPreview source={research.markdown} />
+        </section>
+      ) : null}
+    </article>
+  );
+}
+
+export default async function ResearchPage(
+  props: PageProps<"/researches/[researchId]">,
+) {
+  const { researchId } = await props.params;
+  const found = await loadResearch(researchId);
+  if (!found) notFound();
+  const { research, userId } = found;
+  const categories = researchCategories(await getResearches(userId));
+
+  const actions = (editable: boolean) => (
+    // useSearchParams (?edit=1) needs a Suspense boundary.
+    <Suspense fallback={null}>
+      <ResearchDetailActions
+        research={research}
+        categories={categories}
+        editable={editable}
+      />
+    </Suspense>
+  );
+
+  return (
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
+      <ModeSwitch
+        edit={
+          <div className="mt-6">
+            <ResearchArticle research={research} actions={actions(true)} />
+          </div>
+        }
+        preview={
+          <ResearchArticle research={research} actions={actions(false)} />
+        }
+      />
+    </main>
+  );
+}

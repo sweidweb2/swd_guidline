@@ -182,3 +182,26 @@ export function toPaletteHex(value: string | null | undefined): string | null {
 export function isPaletteColor(value: string): boolean {
   return toPaletteHex(value) !== null;
 }
+
+/**
+ * Highlighter colors (text background) — soft palette tones that keep dark
+ * text readable. Only these survive sanitizing as `background-color`.
+ */
+export const HIGHLIGHT_COLORS: PaletteColor[] = [
+  { hex: "#ffe599", name: "yellow" },
+  { hex: "#b6d7a8", name: "green" },
+  { hex: "#9fc5e8", name: "blue" },
+  { hex: "#b4a7d6", name: "purple" },
+  { hex: "#ea9999", name: "red" },
+  { hex: "#f9cb9c", name: "orange" },
+];
+
+const HIGHLIGHTS = new Set(HIGHLIGHT_COLORS.map((c) => c.hex));
+
+/** Normalized highlight hex, or null when it isn't one of HIGHLIGHT_COLORS. */
+export function toHighlightHex(
+  value: string | null | undefined,
+): string | null {
+  const hex = toPaletteHex(value);
+  return hex && HIGHLIGHTS.has(hex) ? hex : null;
+}

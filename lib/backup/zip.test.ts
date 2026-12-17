@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { imagesReferencedBy, isSafeImagePath } from "@/lib/backup/images";
+import {
+  IMAGE_SOURCES,
+  imagesReferencedBy,
+  isPrivateBackupBucket,
+  isSafeImagePath,
+} from "@/lib/backup/images";
 import { buildZip, crc32 } from "@/lib/backup/zip";
 
 const at = new Date("2026-12-10T10:30:00");
@@ -57,16 +62,48 @@ describe("image references", () => {
         source: "public.inspiration_images",
         rows: [{ image_path: `images/${UUID}.webp` }],
       },
+      {
+        source: "public.pricings",
+        rows: [
+          { cover_image: `covers/${UUID}/${UUID}.webp` },
+          { cover_image: null },
+        ],
+      },
+      {
+        source: "public.pricing_project_files",
+        rows: [{ path: `pricings/${UUID}/${UUID}/${UUID}.pdf` }],
+      },
       { source: "public.cvs", rows: [{ image_path: "ignored" }] },
     ]);
     expect(images).toEqual([
       { bucket: "project-images", path: `projects/${UUID}.jpg` },
       { bucket: "inspiration-images", path: `images/${UUID}.webp` },
+      { bucket: "pricing-files", path: `covers/${UUID}/${UUID}.webp` },
+      { bucket: "pricing-files", path: `pricings/${UUID}/${UUID}/${UUID}.pdf` },
     ]);
   });
 
-  it("only accepts folder/uuid.ext paths", () => {
+  it("covers every bucket that holds files", async () => {
+    const { STORAGE_TRACKED_BUCKETS } = await import("@/constants/storage-map");
+    const backedUp = new Set(IMAGE_SOURCES.map((s) => s.bucket));
+    for (const bucket of STORAGE_TRACKED_BUCKETS)
+      expect(backedUp).toContain(bucket);
+  });
+
+  it("only signs files in private buckets", () => {
+    expect(isPrivateBackupBucket("pricing-files")).toBe(true);
+    expect(isPrivateBackupBucket("project-images")).toBe(false);
+    expect(isPrivateBackupBucket("anything-else")).toBe(false);
+  });
+
+  it("only accepts folder/[uuid/…]uuid.ext paths", () => {
     expect(isSafeImagePath(`images/${UUID}.webp`)).toBe(true);
+    expect(isSafeImagePath(`covers/${UUID}/${UUID}.webp`)).toBe(true);
+    expect(isSafeImagePath(`pricings/${UUID}/${UUID}/${UUID}.pdf`)).toBe(true);
+    expect(isSafeImagePath(`pricings/${UUID}/../${UUID}.pdf`)).toBe(false);
+    expect(isSafeImagePath(`a/${UUID}/${UUID}/${UUID}/${UUID}.pdf`)).toBe(
+      false,
+    );
     expect(isSafeImagePath(`../images/${UUID}.webp`)).toBe(false);
     expect(isSafeImagePath("images/../../x.webp")).toBe(false);
   });

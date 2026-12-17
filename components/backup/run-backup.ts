@@ -12,6 +12,7 @@ import {
   IMAGE_SOURCES,
   imagesReferencedBy,
   imageZipName,
+  isPrivateBackupBucket,
   isSafeImagePath,
   type BackupImage,
 } from "@/lib/backup/images";
@@ -116,10 +117,56 @@ function publicImageUrl(image: BackupImage) {
   return `${base.replace(/\/$/, "")}/storage/v1/object/public/${image.bucket}/${image.path}`;
 }
 
+const SIGN_BATCH = 100;
+
 /**
- * Downloads every image straight from the public buckets. A file the database
- * lists but storage no longer has (404) is recorded, not fatal; any other
- * failure stops the export so a backup is never silently incomplete.
+ * Signed links for files in private buckets, keyed by `<bucket>/<path>`.
+ * A file storage no longer has maps to null.
+ */
+async function signPrivateFiles(
+  images: BackupImage[],
+  signal: AbortSignal,
+): Promise<Map<string, string | null>> {
+  const byBucket = new Map<string, string[]>();
+  for (const image of images) {
+    if (!isPrivateBackupBucket(image.bucket) || !isSafeImagePath(image.path)) {
+      continue;
+    }
+    byBucket.set(image.bucket, [
+      ...(byBucket.get(image.bucket) ?? []),
+      image.path,
+    ]);
+  }
+
+  const out = new Map<string, string | null>();
+  for (const [bucket, paths] of byBucket) {
+    for (let i = 0; i < paths.length; i += SIGN_BATCH) {
+      const res = await fetch("/api/backup/signed-urls", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bucket, paths: paths.slice(i, i + SIGN_BATCH) }),
+        cache: "no-store",
+        signal,
+      });
+      if (!res.ok) {
+        throw new Error(`Could not prepare private files (${res.status}).`);
+      }
+      const { urls } = (await res.json()) as {
+        urls: Record<string, string | null>;
+      };
+      for (const [path, url] of Object.entries(urls)) {
+        out.set(`${bucket}/${path}`, url);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Downloads every stored file: public buckets straight from their public
+ * URLs, private ones through short-lived signed links. A file the database
+ * lists but storage no longer has is recorded, not fatal; any other failure
+ * stops the export so a backup is never silently incomplete.
  */
 async function downloadImages(
   images: BackupImage[],
@@ -135,25 +182,33 @@ async function downloadImages(
     onProgress({
       rowsDone: done,
       rowsTotal: images.length,
-      step: "Downloading images",
+      step: "Downloading files",
       unit: "files",
     });
   report();
 
+  const signed = await signPrivateFiles(images, signal);
+
   async function worker() {
     while (next < images.length) {
       const image = images[next++]!;
+      const isPrivate = isPrivateBackupBucket(image.bucket);
+      const url = isPrivate
+        ? signed.get(imageZipName(image))
+        : publicImageUrl(image);
       if (!isSafeImagePath(image.path)) {
         missing.push({ ...image, reason: "unexpected path" });
+      } else if (!url) {
+        missing.push({ ...image, reason: "not found in storage" });
       } else {
-        const res = await fetch(publicImageUrl(image), {
+        const res = await fetch(url, {
           cache: "no-store",
           signal,
         });
         if (res.status === 404 || res.status === 400) {
           missing.push({ ...image, reason: "not found in storage" });
         } else if (!res.ok) {
-          throw new Error(`Could not download an image (${res.status}).`);
+          throw new Error(`Could not download a file (${res.status}).`);
         } else {
           files.push({
             name: imageZipName(image),
@@ -188,7 +243,7 @@ async function runImagesBackup(
 
   const manifest = {
     format: "swd-guideline-images-backup",
-    version: 1,
+    version: 2,
     exported_at: exportedAt.toISOString(),
     note: "Files sit at <bucket>/<path>; upload each to that bucket and path to restore.",
     files: files.map((f) => ({

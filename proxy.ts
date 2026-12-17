@@ -47,6 +47,7 @@ export const config = {
     "/pricing-guide/:path*",
     "/pricings/:path*",
     "/prompts/:path*",
+    "/researches/:path*",
     "/scope-definition/:path*",
     "/standards/:path*",
   ],

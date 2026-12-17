@@ -10,6 +10,7 @@ export const PUBLIC_PAGE_SLUGS = [
   "pricing-guide",
   "pricings",
   "prompts",
+  "researches",
   "media",
   "media/illustrations",
   "media/images",

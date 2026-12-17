@@ -1,0 +1,186 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { BookOpenTextIcon, PlusIcon, SearchXIcon } from "lucide-react";
+
+import {
+  ALL_CATEGORIES,
+  CategoryTabs,
+  countByCategory,
+} from "@/components/media/category-tabs";
+import { ResearchCard } from "@/components/researches/research-card";
+import { ResearchCardActions } from "@/components/researches/research-card-actions";
+import { ResearchFormDialog } from "@/components/researches/research-form-dialog";
+import { ResearchSearch } from "@/components/researches/research-search";
+import { ResearchStarButton } from "@/components/researches/research-star-button";
+import { Button } from "@/components/ui/button";
+import { RESEARCH_LIMITS } from "@/constants/researches";
+import {
+  matchesTitleOrCategory,
+  researchCategories,
+} from "@/lib/researches/text";
+import type { ResearchSearchResponse, ResearchSummary } from "@/types/research";
+
+/**
+ * The researches grid: search (with the results dropdown), category tabs and
+ * cards. Typing filters the cards by title / category; when nothing matches
+ * there, the cards found by the full-text search are shown instead.
+ * `editable` adds "New research" and the card menus.
+ */
+export function ResearchesWorkspace({
+  researches,
+  editable = false,
+}: {
+  researches: ResearchSummary[];
+  editable?: boolean;
+}) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState(ALL_CATEGORIES);
+  const [deep, setDeep] = useState<ResearchSearchResponse | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  // Optimistic stars so starred cards jump to the front at once.
+  const [stars, setStars] = useState<Record<string, boolean>>({});
+
+  const all = useMemo(
+    () =>
+      researches
+        .map((r) => ({ ...r, isStarred: stars[r.id] ?? r.isStarred }))
+        .sort(
+          (a, b) =>
+            Number(b.isStarred) - Number(a.isStarred) ||
+            b.updatedAt.localeCompare(a.updatedAt),
+        ),
+    [researches, stars],
+  );
+  const categories = useMemo(
+    () => researchCategories(researches),
+    [researches],
+  );
+  const active = categories.includes(category) ? category : ALL_CATEGORIES;
+  const inCategory =
+    active === ALL_CATEGORIES
+      ? all
+      : all.filter((r) => r.category.trim() === active);
+
+  const q = query.trim();
+  const byTitle = q
+    ? inCategory.filter((r) => matchesTitleOrCategory(r, q))
+    : inCategory;
+  // Nothing in titles / categories: fall back to the full-text matches.
+  const deepIds =
+    q && byTitle.length === 0 && deep?.mode === "text" && deep.query === q
+      ? new Set(deep.results.map((r) => r.id))
+      : null;
+  const shown = deepIds ? inCategory.filter((r) => deepIds.has(r.id)) : byTitle;
+
+  const atLimit = researches.length >= RESEARCH_LIMITS.maxResearches;
+
+  if (researches.length === 0) {
+    return (
+      <>
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
+          <BookOpenTextIcon className="size-8 text-muted-foreground" />
+          <p className="font-medium text-foreground">No researches yet</p>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            {editable
+              ? "Write down what you learn: formatted notes, highlights, markdown and a cover image."
+              : "Switch to Edit mode to write your first research."}
+          </p>
+          {editable ? (
+            <Button className="mt-2" onClick={() => setCreateOpen(true)}>
+              <PlusIcon />
+              New research
+            </Button>
+          ) : null}
+        </div>
+        {editable ? (
+          <ResearchFormDialog open={createOpen} onOpenChange={setCreateOpen} />
+        ) : null}
+      </>
+    );
+  }
+
+  return (
+    <div className="flex min-w-0 flex-col gap-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <ResearchSearch value={query} onChange={setQuery} onResults={setDeep} />
+        {editable ? (
+          <Button
+            onClick={() => setCreateOpen(true)}
+            disabled={atLimit}
+            title={
+              atLimit
+                ? `You can have at most ${RESEARCH_LIMITS.maxResearches} researches`
+                : undefined
+            }
+            className="min-h-11 sm:min-h-9"
+          >
+            <PlusIcon />
+            New research
+          </Button>
+        ) : null}
+      </div>
+
+      {categories.length > 1 ? (
+        <CategoryTabs
+          categories={categories}
+          counts={countByCategory(researches)}
+          total={researches.length}
+          value={active}
+          onChange={setCategory}
+        />
+      ) : null}
+
+      {q ? (
+        <p className="-mt-1 text-sm text-muted-foreground" aria-live="polite">
+          {deepIds
+            ? `No title or category matches “${q}” — showing ${shown.length} found in the text.`
+            : `${shown.length} ${shown.length === 1 ? "research matches" : "researches match"} “${q}”.`}
+        </p>
+      ) : null}
+
+      {shown.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-12 text-center">
+          <SearchXIcon className="size-7 text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">
+            {q
+              ? "No researches match your search here."
+              : "No researches in this category."}
+          </p>
+        </div>
+      ) : (
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((research) => (
+            <li key={research.id} className="min-w-0">
+              <ResearchCard
+                research={research}
+                query={deepIds ? "" : q}
+                star={
+                  <ResearchStarButton
+                    id={research.id}
+                    title={research.title}
+                    starred={research.isStarred}
+                    onChange={(starred) =>
+                      setStars((s) => ({ ...s, [research.id]: starred }))
+                    }
+                  />
+                }
+                actions={
+                  editable ? <ResearchCardActions research={research} /> : null
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {editable ? (
+        <ResearchFormDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          categories={categories}
+        />
+      ) : null}
+    </div>
+  );
+}

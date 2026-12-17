@@ -30,6 +30,8 @@ describe("isSignedInOnlyPath", () => {
     expect(isSignedInOnlyPath("/pricings/abc")).toBe(true);
     expect(isSignedInOnlyPath("/standards")).toBe(true);
     expect(isSignedInOnlyPath("/prompts")).toBe(true);
+    expect(isSignedInOnlyPath("/researches")).toBe(true);
+    expect(isSignedInOnlyPath(`/researches/${"a".repeat(8)}`)).toBe(true);
     expect(isSignedInOnlyPath("/media/illustrations")).toBe(true);
   });
   it("leaves public pages alone", () => {

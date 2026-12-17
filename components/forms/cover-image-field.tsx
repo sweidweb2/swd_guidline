@@ -7,12 +7,9 @@ import { FieldError } from "@/components/forms/field-error";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
-  PRICING_COVER_LIMITS,
-  type PricingCoverExt,
-} from "@/constants/pricing-covers";
-import {
   checkSourceImage,
   formatBytes,
+  type ImageLimits,
 } from "@/lib/inspiration-images/image-math";
 import { optimizeImage } from "@/lib/inspiration-images/optimize";
 import { cn } from "@/lib/utils";
@@ -25,7 +22,7 @@ export type CoverState =
       /** Optimized image to upload. */
       blob: Blob;
       mime: string;
-      ext: PricingCoverExt;
+      ext: "webp" | "jpg";
       previewUrl: string;
       fileName: string;
       originalSize: number;
@@ -36,20 +33,22 @@ export type CoverState =
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
 
 /**
- * Cover image picker: a file input with a small preview under it. A picked
- * image is checked (real bytes), then resized and converted to WebP in the
- * browser before anything is uploaded.
+ * Cover image picker (pricings, researches): a file input with a small
+ * preview under it. A picked image is checked (real bytes), then resized and
+ * converted to WebP in the browser before anything is uploaded.
  */
-export function PricingCoverField({
+export function CoverImageField({
   id,
   value,
   onChange,
+  limits,
   disabled,
   onBusyChange,
 }: {
   id: string;
   value: CoverState;
   onChange: (next: CoverState) => void;
+  limits: ImageLimits & { sourceMaxBytes: number };
   disabled?: boolean;
   /** True while an image is being optimized (blocks submit). */
   onBusyChange?: (busy: boolean) => void;
@@ -79,7 +78,7 @@ export function PricingCoverField({
     setOptimizing(true);
     onBusyChange?.(true);
     try {
-      const optimized = await optimizeImage(file, PRICING_COVER_LIMITS);
+      const optimized = await optimizeImage(file, limits);
       onChange({
         kind: "new",
         blob: optimized.blob,
@@ -148,8 +147,8 @@ export function PricingCoverField({
       </div>
       <p id={`${id}-hint`} className="text-xs text-muted-foreground">
         Optional · JPG, PNG, WebP or AVIF up to{" "}
-        {PRICING_COVER_LIMITS.sourceMaxBytes / 1024 / 1024} MB. It&apos;s
-        resized and converted to WebP before upload.
+        {limits.sourceMaxBytes / 1024 / 1024} MB. It&apos;s resized and
+        converted to WebP before upload.
       </p>
       <FieldError message={error} />
 

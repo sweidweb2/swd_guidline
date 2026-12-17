@@ -17,6 +17,7 @@ import {
   requireAdminUser,
   type ActionResult,
 } from "@/lib/actions";
+import { RESEARCH_IMAGES_BUCKET } from "@/constants/researches";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   deleteStorageFileSchema,
@@ -42,6 +43,14 @@ function findReference(
   if (bucketId === INSPIRATION_IMAGES_BUCKET) {
     return admin
       .from("inspiration_images")
+      .select("id")
+      .eq("image_path", path)
+      .limit(1)
+      .maybeSingle();
+  }
+  if (bucketId === RESEARCH_IMAGES_BUCKET) {
+    return admin
+      .from("researches")
       .select("id")
       .eq("image_path", path)
       .limit(1)

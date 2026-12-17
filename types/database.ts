@@ -453,6 +453,50 @@ export type Database = {
         };
         Relationships: [];
       };
+      researches: {
+        Row: {
+          body: string;
+          body_text: string;
+          category: string;
+          created_at: string;
+          excerpt: string | null;
+          id: string;
+          image_path: string | null;
+          is_starred: boolean;
+          markdown: string | null;
+          title: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string;
+          body_text?: string;
+          category: string;
+          created_at?: string;
+          id?: string;
+          image_path?: string | null;
+          is_starred?: boolean;
+          markdown?: string | null;
+          title: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          body?: string;
+          body_text?: string;
+          category?: string;
+          created_at?: string;
+          id?: string;
+          image_path?: string | null;
+          is_starred?: boolean;
+          markdown?: string | null;
+          title?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       projects: {
         Row: {
           created_at: string;

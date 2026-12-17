@@ -1,0 +1,41 @@
+/** What a card needs (no full text). */
+export type ResearchSummary = {
+  id: string;
+  title: string;
+  category: string;
+  /** First characters of the text, for the card. */
+  excerpt: string;
+  isStarred: boolean;
+  imagePath: string | null;
+  /** Short-lived signed URL of the cover, or null. */
+  imageUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** One research with everything needed to read or edit it. */
+export type Research = ResearchSummary & {
+  /** Sanitized rich-text HTML ("" when there's none). */
+  body: string;
+  /** Markdown, or null. */
+  markdown: string | null;
+};
+
+export type ResearchSearchResult = {
+  id: string;
+  title: string;
+  category: string;
+  imageUrl: string | null;
+  isStarred: boolean;
+  /** Where the query was found. */
+  matchedIn: "title" | "category" | "text";
+  /** Text around the match (or the start of the text). */
+  snippet: string;
+};
+
+export type ResearchSearchResponse = {
+  query: string;
+  /** "title" = matched titles / categories; "text" = deep search fallback. */
+  mode: "title" | "text";
+  results: ResearchSearchResult[];
+};

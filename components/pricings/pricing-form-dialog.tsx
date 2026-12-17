@@ -13,9 +13,9 @@ import {
 } from "@/actions/pricings";
 import { FieldError } from "@/components/forms/field-error";
 import {
-  PricingCoverField,
+  CoverImageField,
   type CoverState,
-} from "@/components/pricings/pricing-cover-field";
+} from "@/components/forms/cover-image-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PRICING_COVER_LIMITS } from "@/constants/pricing-covers";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { PRICING_CURRENCY, PRICING_LIMITS } from "@/constants/pricings";
 import { useActionToast } from "@/hooks/use-action-toast";
@@ -252,7 +253,8 @@ export function PricingFormDialog({
 
           <div className="grid gap-2">
             <Label htmlFor={`${ids}-cover`}>Cover image</Label>
-            <PricingCoverField
+            <CoverImageField
+              limits={PRICING_COVER_LIMITS}
               id={`${ids}-cover`}
               value={cover}
               onChange={setCover}

@@ -1,6 +1,10 @@
 import { INSPIRATION_IMAGES_BUCKET } from "@/constants/inspiration-images";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { PROJECT_IMAGES_BUCKET } from "@/constants/projects";
+import {
+  RESEARCH_IMAGES_BUCKET,
+  RESEARCH_IMAGES_FOLDER,
+} from "@/constants/researches";
 
 type FolderRule = {
   /** 1 = a folder at the bucket's root. */
@@ -80,6 +84,23 @@ export const STORAGE_BUCKETS_INFO: Record<string, BucketInfo> = {
       },
     ],
   },
+  [RESEARCH_IMAGES_BUCKET]: {
+    purpose: "Private cover images of researches",
+    usedBy: "Researches and research details pages",
+    folders: [
+      {
+        depth: 1,
+        match: new RegExp(`^${RESEARCH_IMAGES_FOLDER}$`),
+        purpose: "Research covers, grouped by owner (researches.image_path)",
+      },
+      {
+        depth: 2,
+        match: UUID,
+        under: RESEARCH_IMAGES_FOLDER,
+        purpose: "One user's research covers (folder name = user id)",
+      },
+    ],
+  },
 };
 
 /** Purpose of a folder from its path segments, or null if not described. */
@@ -107,6 +128,7 @@ export const STORAGE_TRACKED_BUCKETS = [
   PROJECT_IMAGES_BUCKET,
   INSPIRATION_IMAGES_BUCKET,
   PRICING_FILES_BUCKET,
+  RESEARCH_IMAGES_BUCKET,
 ] as const;
 
 export type StorageTrackedBucket = (typeof STORAGE_TRACKED_BUCKETS)[number];

@@ -45,6 +45,11 @@ export function siteFooterLabels(): SiteFooterLabels {
     workspace: [
       { href: publicPath("pricings"), label: "Pricings", signedInOnly: true },
       { href: publicPath("prompts"), label: "Prompts", signedInOnly: true },
+      {
+        href: publicPath("researches"),
+        label: "Researches",
+        signedInOnly: true,
+      },
       { href: publicPath("media"), label: "Media", signedInOnly: true },
     ],
     connect: [],
