@@ -3,6 +3,8 @@ import { publicPath } from "@/constants/routes";
 export type FooterLink = {
   href: string;
   label: string;
+  /** Only shown to signed-in users. */
+  signedInOnly?: boolean;
 };
 
 export type FooterSocialLink = {
@@ -38,9 +40,9 @@ export function siteFooterLabels(): SiteFooterLabels {
       { href: publicPath("inspirations"), label: "Inspirations" },
       { href: publicPath("portfolio"), label: "My projects" },
       { href: publicPath("cv"), label: "My CV" },
-      { href: publicPath("pricings"), label: "Pricings" },
-      { href: publicPath("prompts"), label: "Prompts" },
-      { href: publicPath("media"), label: "Media" },
+      { href: publicPath("pricings"), label: "Pricings", signedInOnly: true },
+      { href: publicPath("prompts"), label: "Prompts", signedInOnly: true },
+      { href: publicPath("media"), label: "Media", signedInOnly: true },
     ],
     programme: [],
     connect: [],

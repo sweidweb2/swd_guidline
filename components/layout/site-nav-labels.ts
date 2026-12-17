@@ -1,9 +1,11 @@
 import type { PublicPageSlug } from "@/constants/public-pages";
-import { publicPath, ROUTES } from "@/constants/routes";
+import { isSignedInOnlyPath, publicPath, ROUTES } from "@/constants/routes";
 
 export type NavItem = {
   href: string;
   label: string;
+  /** Only shown to signed-in users. */
+  signedInOnly?: boolean;
 };
 
 /** A navbar entry that opens a dropdown of links. */
@@ -47,7 +49,21 @@ const NAV: (NavLink | { label: string; items: NavLink[] })[] = [
 const toItem = ({ slug, label }: NavLink): NavItem => ({
   href: publicPath(slug),
   label,
+  signedInOnly: isSignedInOnlyPath(publicPath(slug)),
 });
+
+/** Entries a visitor may see: sign-in-only links (and empty groups) removed. */
+export function visibleNavItems(
+  items: NavEntry[],
+  authenticated: boolean,
+): NavEntry[] {
+  if (authenticated) return items;
+  return items.flatMap<NavEntry>((entry) => {
+    if (!isNavGroup(entry)) return entry.signedInOnly ? [] : [entry];
+    const kept = entry.items.filter((item) => !item.signedInOnly);
+    return kept.length > 0 ? [{ ...entry, items: kept }] : [];
+  });
+}
 
 export function siteNavLabels(): SiteNavLabels {
   return {

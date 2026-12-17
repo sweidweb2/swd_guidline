@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { publicPath, ROUTES } from "@/constants/routes";
+import { isSignedInOnlyPath, publicPath, ROUTES } from "@/constants/routes";
 import { pageAlternates, siteUrl } from "@/lib/seo/alternates";
 
 describe("publicPath", () => {
@@ -21,5 +21,21 @@ describe("siteUrl / pageAlternates", () => {
     expect(siteUrl("/")).toBe("/");
     expect(siteUrl("/docs")).toBe("/docs");
     expect(pageAlternates("/").canonical).toBe("/");
+  });
+});
+
+describe("isSignedInOnlyPath", () => {
+  it("matches the private pages and their subpages", () => {
+    expect(isSignedInOnlyPath("/pricings")).toBe(true);
+    expect(isSignedInOnlyPath("/pricings/abc")).toBe(true);
+    expect(isSignedInOnlyPath("/standards")).toBe(true);
+    expect(isSignedInOnlyPath("/prompts")).toBe(true);
+    expect(isSignedInOnlyPath("/media/illustrations")).toBe(true);
+  });
+  it("leaves public pages alone", () => {
+    expect(isSignedInOnlyPath("/")).toBe(false);
+    expect(isSignedInOnlyPath("/pricing-guide")).toBe(false);
+    expect(isSignedInOnlyPath("/pricingsx")).toBe(false);
+    expect(isSignedInOnlyPath("/about")).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type { ComponentType } from "react";
 
 import type { SiteFooterLabels } from "@/components/layout/site-footer-labels";
+import { FooterLinkList } from "@/components/layout/site-footer-links";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { LinkedInIcon } from "@/components/brand/linkedin-icon";
@@ -40,34 +40,6 @@ const SOCIAL_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   X: XIcon,
   Instagram: InstagramIcon,
 };
-
-function FooterLinkList({
-  heading,
-  links,
-}: {
-  heading: string;
-  links: { href: string; label: string }[];
-}) {
-  return (
-    <div className="space-y-3">
-      <h2 className="font-heading text-sm font-semibold tracking-tight">
-        {heading}
-      </h2>
-      <ul className="space-y-1">
-        {links.map((link) => (
-          <li key={`${link.href}-${link.label}`}>
-            <Link
-              href={link.href}
-              className="inline-flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {link.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 export function SiteFooter({ labels }: SiteFooterProps) {
   return (

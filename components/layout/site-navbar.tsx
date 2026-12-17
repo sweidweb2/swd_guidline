@@ -8,6 +8,7 @@ import { ChevronDownIcon, MenuIcon } from "lucide-react";
 import { BrandLogo } from "@/components/brand/logo";
 import {
   isNavGroup,
+  visibleNavItems,
   type NavItem,
   type SiteNavLabels,
 } from "@/components/layout/site-nav-labels";
@@ -54,6 +55,8 @@ export function SiteNavbar({ labels, anonymous = false }: SiteNavbarProps) {
   // Resolved client-side so marketing pages can be statically rendered.
   const authenticated =
     useSession({ fresh: true, skip: anonymous })?.authenticated === true;
+  // Sign-in-only links stay hidden until the session says signed in.
+  const items = visibleNavItems(labels.items, authenticated);
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const dashboardHref = labels.dashboard?.href ?? ROUTES.dashboard;
@@ -99,7 +102,7 @@ export function SiteNavbar({ labels, anonymous = false }: SiteNavbarProps) {
           className="hidden items-center justify-center gap-1 lg:flex"
           aria-label="Primary"
         >
-          {labels.items.map((entry) =>
+          {items.map((entry) =>
             isNavGroup(entry) ? (
               <NavDropdown
                 key={entry.label}
@@ -152,7 +155,7 @@ export function SiteNavbar({ labels, anonymous = false }: SiteNavbarProps) {
                 className="flex flex-1 flex-col gap-1 overflow-y-auto p-4"
                 aria-label="Primary"
               >
-                {labels.items.map((entry) =>
+                {items.map((entry) =>
                   isNavGroup(entry) ? (
                     <div
                       key={entry.label}
