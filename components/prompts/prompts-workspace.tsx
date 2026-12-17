@@ -56,25 +56,50 @@ function snippetOf(markdown: string) {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
 }
 
-function CopyButton({ text }: { text: string }) {
+/** Copies text; `copied` is true for a moment afterwards. */
+function useCopy() {
   const [copied, setCopied] = useState(false);
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      toast.success("Prompt copied");
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast.error("Couldn't copy — select the text and copy it instead");
+    }
+  }
+  return { copied, copy };
+}
+
+function CopyButton({ text }: { text: string }) {
+  const { copied, copy } = useCopy();
+  return (
+    <Button type="button" size="sm" onClick={() => void copy(text)}>
+      {copied ? <CheckIcon /> : <CopyIcon />}
+      {copied ? "Copied" : "Copy prompt"}
+    </Button>
+  );
+}
+
+/** One-click copy on a list card (sits over the card's right edge). */
+function QuickCopyButton({ title, text }: { title: string; text: string }) {
+  const { copied, copy } = useCopy();
   return (
     <Button
       type="button"
-      size="sm"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          setCopied(true);
-          toast.success("Prompt copied");
-          window.setTimeout(() => setCopied(false), 1800);
-        } catch {
-          toast.error("Couldn't copy — select the text and copy it instead");
-        }
-      }}
+      variant="ghost"
+      size="icon"
+      aria-label={copied ? `Copied ${title}` : `Copy ${title}`}
+      title={copied ? "Copied" : "Copy prompt"}
+      onClick={() => void copy(text)}
+      className="absolute top-1/2 right-1.5 size-8 -translate-y-1/2 text-muted-foreground hover:text-foreground"
     >
-      {copied ? <CheckIcon /> : <CopyIcon />}
-      {copied ? "Copied" : "Copy prompt"}
+      {copied ? (
+        <CheckIcon className="text-[color:var(--link)]" />
+      ) : (
+        <CopyIcon />
+      )}
     </Button>
   );
 }
@@ -222,13 +247,13 @@ export function PromptsWorkspace({
             {visible.map((p) => {
               const active = p.id === selected?.id;
               return (
-                <li key={p.id} className="min-w-0">
+                <li key={p.id} className="relative min-w-0">
                   <button
                     type="button"
                     onClick={() => select(p.id)}
                     aria-current={active ? "true" : undefined}
                     className={cn(
-                      "flex w-full min-w-0 items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                      "flex w-full min-w-0 items-start gap-2.5 rounded-lg border py-2.5 pr-11 pl-3 text-left transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
                       active
                         ? "border-primary/50 bg-primary/10"
                         : "border-transparent bg-card hover:border-border hover:bg-muted/50",
@@ -253,6 +278,7 @@ export function PromptsWorkspace({
                       </span>
                     </span>
                   </button>
+                  <QuickCopyButton title={p.title} text={p.prompt} />
                 </li>
               );
             })}
