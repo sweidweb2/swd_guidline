@@ -125,3 +125,30 @@ export async function readBackupChunk(
   const rows = (data ?? []) as BackupRow[];
   return { rows, hasMore: rows.length === BACKUP_PAGE_SIZE };
 }
+
+/** Signed links stay valid just long enough for the export to fetch them. */
+const SIGNED_URL_SECONDS = 300;
+
+/**
+ * Short-lived download links for files in a private bucket. A path the
+ * bucket no longer has comes back as null so the export can list it as
+ * missing instead of failing.
+ */
+export async function signBackupFiles(
+  bucket: string,
+  paths: string[],
+): Promise<Record<string, string | null>> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.storage
+    .from(bucket)
+    .createSignedUrls(paths, SIGNED_URL_SECONDS);
+  if (error) throw error;
+  const out: Record<string, string | null> = {};
+  for (const path of paths) out[path] = null;
+  for (const item of data ?? []) {
+    if (item.path && item.signedUrl && !item.error) {
+      out[item.path] = item.signedUrl;
+    }
+  }
+  return out;
+}

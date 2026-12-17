@@ -66,8 +66,9 @@ export const BACKUP_FORMATS = [
   { value: "sql", label: "SQL (.sql)", description: "INSERT statements" },
   {
     value: "images",
-    label: "Images (.zip)",
-    description: "Project and inspiration image files",
+    label: "Files (.zip)",
+    description:
+      "Every stored file: project & media images, pricing covers and pricing files",
   },
 ] as const;
 
