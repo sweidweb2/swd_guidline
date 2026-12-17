@@ -45,8 +45,8 @@ export function SiteFooter({ labels }: SiteFooterProps) {
   return (
     <footer className="mt-auto border-t bg-background">
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:py-14">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-          <div className="space-y-4 sm:col-span-2 lg:col-span-1">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4 lg:gap-8">
+          <div className="col-span-2 space-y-4 lg:col-span-1">
             <p className="font-heading text-base font-semibold tracking-tight">
               {labels.brand}
             </p>
@@ -89,10 +89,10 @@ export function SiteFooter({ labels }: SiteFooterProps) {
               links={labels.explore}
             />
           ) : null}
-          {labels.programme.length > 0 ? (
+          {labels.workspace.length > 0 ? (
             <FooterLinkList
-              heading={labels.programmeHeading}
-              links={labels.programme}
+              heading={labels.workspaceHeading}
+              links={labels.workspace}
             />
           ) : null}
           {labels.connect.length > 0 ? (

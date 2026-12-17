@@ -7,7 +7,8 @@ import { useSession } from "@/hooks/use-session";
 
 /**
  * A footer column of links. Sign-in-only links stay hidden until the session
- * (shared with the navbar's request) says the visitor is signed in.
+ * (shared with the navbar's request) says the visitor is signed in; a column
+ * left with no visible links is not rendered at all.
  */
 export function FooterLinkList({
   heading,
@@ -20,6 +21,9 @@ export function FooterLinkList({
   const visible = authenticated
     ? links
     : links.filter((link) => !link.signedInOnly);
+
+  // A column whose links are all private disappears with its heading.
+  if (visible.length === 0) return null;
 
   return (
     <div className="space-y-3">

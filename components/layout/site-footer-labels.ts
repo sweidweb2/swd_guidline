@@ -16,10 +16,11 @@ export type SiteFooterLabels = {
   brand: string;
   tagline: string;
   exploreHeading: string;
-  programmeHeading: string;
+  workspaceHeading: string;
   connectHeading: string;
   explore: FooterLink[];
-  programme: FooterLink[];
+  /** Private tools; the whole column hides for signed-out visitors. */
+  workspace: FooterLink[];
   connect: FooterLink[];
   socialHeading: string;
   social: FooterSocialLink[];
@@ -32,7 +33,7 @@ export function siteFooterLabels(): SiteFooterLabels {
     brand: "SWD Guideline",
     tagline: "SWD Guideline: internal guidelines and tooling.",
     exploreHeading: "Explore",
-    programmeHeading: "Programme",
+    workspaceHeading: "Workspace",
     connectHeading: "Connect",
     explore: [
       { href: publicPath(), label: "Home" },
@@ -40,11 +41,12 @@ export function siteFooterLabels(): SiteFooterLabels {
       { href: publicPath("inspirations"), label: "Inspirations" },
       { href: publicPath("portfolio"), label: "My projects" },
       { href: publicPath("cv"), label: "My CV" },
+    ],
+    workspace: [
       { href: publicPath("pricings"), label: "Pricings", signedInOnly: true },
       { href: publicPath("prompts"), label: "Prompts", signedInOnly: true },
       { href: publicPath("media"), label: "Media", signedInOnly: true },
     ],
-    programme: [],
     connect: [],
     socialHeading: "Follow",
     social: [
