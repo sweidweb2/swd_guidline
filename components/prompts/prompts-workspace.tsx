@@ -164,7 +164,7 @@ export function PromptsWorkspace({
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:items-start">
       {/* List */}
-      <div className="flex flex-col gap-3 lg:sticky lg:top-20">
+      <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-20">
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -218,17 +218,17 @@ export function PromptsWorkspace({
               : "No prompts match."}
           </p>
         ) : (
-          <ul className="grid max-h-[26rem] gap-1.5 overflow-y-auto pr-1 lg:max-h-[calc(100dvh-14rem)]">
+          <ul className="grid max-h-[26rem] min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 overflow-x-hidden overflow-y-auto pr-1 lg:max-h-[calc(100dvh-14rem)]">
             {visible.map((p) => {
               const active = p.id === selected?.id;
               return (
-                <li key={p.id}>
+                <li key={p.id} className="min-w-0">
                   <button
                     type="button"
                     onClick={() => select(p.id)}
                     aria-current={active ? "true" : undefined}
                     className={cn(
-                      "flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                      "flex w-full min-w-0 items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
                       active
                         ? "border-primary/50 bg-primary/10"
                         : "border-transparent bg-card hover:border-border hover:bg-muted/50",
