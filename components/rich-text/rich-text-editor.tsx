@@ -55,6 +55,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SelectionToolbar } from "@/components/rich-text/selection-toolbar";
 import { Separator } from "@/components/ui/separator";
 import {
   HIGHLIGHT_COLORS,
@@ -81,11 +82,15 @@ type RichTextEditorProps = {
   contentClassName?: string;
   /** Adds a table tool (max MAX_TABLE_COLUMNS columns). */
   allowTables?: boolean;
-  /** Adds a highlighter (text background) from HIGHLIGHT_COLORS. */
+  /** Highlighter (text background, HIGHLIGHT_COLORS); on by default. */
   allowHighlight?: boolean;
 };
 
-/** Basic rich-text editor: font size, bold, italic, underline, text color, lists. */
+/**
+ * Basic rich-text editor: font size, bold, italic, underline, text color,
+ * highlight, lists — plus a floating toolbar on any text selection (format,
+ * copy, cut, paste). Every editor in the app uses this one component.
+ */
 export function RichTextEditor({
   id,
   value,
@@ -97,7 +102,7 @@ export function RichTextEditor({
   "aria-describedby": ariaDescribedBy,
   contentClassName,
   allowTables = false,
-  allowHighlight = false,
+  allowHighlight = true,
 }: RichTextEditorProps) {
   const tableExtensions = useMemo(
     () =>
@@ -169,6 +174,9 @@ export function RichTextEditor({
         )}
       >
         <EditorContent editor={editor} />
+        {editor && !disabled ? (
+          <SelectionToolbar editor={editor} allowHighlight={allowHighlight} />
+        ) : null}
       </div>
     </div>
   );
