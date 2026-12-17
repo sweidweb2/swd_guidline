@@ -27,6 +27,7 @@ export default async function InspirationImagesPage() {
     getInspirationImages(),
   ]);
   const storage = user?.isAdmin ? await getStorageUsage() : null;
+  const categories = getInspirationImageCategories(images);
 
   const header = (
     <MediaPageHeader
@@ -47,14 +48,17 @@ export default async function InspirationImagesPage() {
               {header}
               <InspirationImagesEditGrid
                 images={images}
-                categories={getInspirationImageCategories(images)}
+                categories={categories}
               />
             </div>
           }
           preview={
             <>
               {header}
-              <InspirationImagesMasonry images={images} />
+              <InspirationImagesMasonry
+                images={images}
+                categories={categories}
+              />
             </>
           }
         />
@@ -62,7 +66,7 @@ export default async function InspirationImagesPage() {
         <>
           <BackLink href={BACK.href}>{BACK.label}</BackLink>
           {header}
-          <InspirationImagesMasonry images={images} />
+          <InspirationImagesMasonry images={images} categories={categories} />
         </>
       )}
     </main>

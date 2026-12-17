@@ -3,6 +3,11 @@
 import { useState } from "react";
 import { ImagePlusIcon } from "lucide-react";
 
+import {
+  ALL_CATEGORIES,
+  CategoryTabs,
+  countByCategory,
+} from "@/components/media/category-tabs";
 import { InspirationImageActions } from "@/components/media/inspiration-image-actions";
 import { InspirationImageFormDialog } from "@/components/media/inspiration-image-form-dialog";
 import {
@@ -22,11 +27,29 @@ export function InspirationImagesEditGrid({
   categories: string[];
 }) {
   const [createOpen, setCreateOpen] = useState(false);
+  const [category, setCategory] = useState(ALL_CATEGORIES);
   const full = images.length >= INSPIRATION_IMAGE_LIMITS.maxImages;
+  // A category can disappear after an edit/delete: fall back to All.
+  const active = categories.includes(category) ? category : ALL_CATEGORIES;
+  const shown =
+    active === ALL_CATEGORIES
+      ? images
+      : images.filter((image) => image.category.trim() === active);
 
   return (
     <>
+      {categories.length > 1 ? (
+        <CategoryTabs
+          className="mb-5"
+          categories={categories}
+          counts={countByCategory(images)}
+          total={images.length}
+          value={active}
+          onChange={setCategory}
+        />
+      ) : null}
       <Masonry
+        key={active}
         items={[
           {
             key: "add",
@@ -54,7 +77,7 @@ export function InspirationImagesEditGrid({
               </button>
             ),
           },
-          ...images.map((image, index) => ({
+          ...shown.map((image, index) => ({
             key: image.id,
             heightRatio: tileHeightRatio(image),
             node: (
