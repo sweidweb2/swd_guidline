@@ -14,10 +14,13 @@ export const IMAGE_ORIENTATION_LABELS: Record<ImageOrientation, string> = {
   square: "Square",
 };
 
-/** Aspect ratio (width / height) of each frame. */
+/**
+ * Aspect ratio (width / height) of each frame. Wide and tall are pushed apart
+ * (16:9 vs 2:3) so each orientation reads clearly in the masonry.
+ */
 export const IMAGE_ORIENTATION_RATIOS: Record<ImageOrientation, number> = {
-  horizontal: 4 / 3,
-  vertical: 3 / 4,
+  horizontal: 16 / 9,
+  vertical: 2 / 3,
   square: 1,
 };
 
