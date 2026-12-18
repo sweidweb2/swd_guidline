@@ -24,7 +24,7 @@ import {
 } from "@/lib/markdown/edit";
 import { cn } from "@/lib/utils";
 
-type Action = {
+export type MarkdownAction = {
   label: string;
   /** Shown in the tooltip. */
   keys?: string;
@@ -32,7 +32,7 @@ type Action = {
   edit: (value: string, start: number, end: number) => MarkdownEdit;
 };
 
-const ACTIONS: (Action | "divider")[] = [
+const ACTIONS: (MarkdownAction | "divider")[] = [
   {
     label: "Highlight",
     keys: "Ctrl+Shift+H",
@@ -96,25 +96,41 @@ const ACTIONS: (Action | "divider")[] = [
   },
 ];
 
-const byLabel = (label: string) =>
-  ACTIONS.find((a): a is Action => a !== "divider" && a.label === label)!;
+/** A toolbar action by its label (shared with the selection toolbar). */
+export const markdownAction = (label: string) =>
+  ACTIONS.find(
+    (a): a is MarkdownAction => a !== "divider" && a.label === label,
+  )!;
 
 /**
- * Applies an edit through the browser's own text insertion so undo/redo keep
- * working and react-hook-form sees a normal input event.
+ * Replaces `from`–`to` with `text` through the browser's own text insertion,
+ * so undo/redo keep working and react-hook-form sees a normal input event.
  */
-function applyEdit(textarea: HTMLTextAreaElement, action: Action) {
-  const { value, selectionStart, selectionEnd } = textarea;
-  const edit = action.edit(value, selectionStart, selectionEnd);
+export function replaceText(
+  textarea: HTMLTextAreaElement,
+  from: number,
+  to: number,
+  text: string,
+) {
+  const before = textarea.value;
   textarea.focus();
-  textarea.setSelectionRange(edit.from, edit.to);
+  textarea.setSelectionRange(from, to);
   const inserted =
     typeof document.execCommand === "function" &&
-    document.execCommand("insertText", false, edit.insert);
-  if (!inserted || textarea.value === value) {
-    textarea.setRangeText(edit.insert, edit.from, edit.to, "end");
+    document.execCommand("insertText", false, text);
+  if (!inserted || (textarea.value === before && from !== to)) {
+    textarea.setRangeText(text, from, to, "end");
     textarea.dispatchEvent(new Event("input", { bubbles: true }));
   }
+}
+
+export function applyEdit(
+  textarea: HTMLTextAreaElement,
+  action: Pick<MarkdownAction, "edit">,
+) {
+  const { value, selectionStart, selectionEnd } = textarea;
+  const edit = action.edit(value, selectionStart, selectionEnd);
+  replaceText(textarea, edit.from, edit.to, edit.insert);
   textarea.setSelectionRange(edit.selectFrom, edit.selectTo);
 }
 
@@ -140,7 +156,7 @@ export function handleMarkdownShortcut(
           : null;
   if (!label) return false;
   event.preventDefault();
-  applyEdit(event.currentTarget, byLabel(label));
+  applyEdit(event.currentTarget, markdownAction(label));
   return true;
 }
 

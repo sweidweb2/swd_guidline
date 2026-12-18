@@ -154,3 +154,30 @@ export function insertCode(
     selectTo: at + selected.replace(/\n$/, "").length,
   };
 }
+
+/**
+ * Removes inline markdown from the selection: highlight, bold, italic,
+ * strikethrough and code markers. List and heading markers are kept.
+ */
+export function clearInlineFormatting(
+  value: string,
+  start: number,
+  end: number,
+): MarkdownEdit {
+  // Include markers hugging the selection (e.g. "**" just outside it).
+  let from = start;
+  let to = end;
+  while (
+    from > 0 &&
+    /[*_~=`]/.test(value[from - 1]) &&
+    value[from - 1] !== "\n"
+  )
+    from -= 1;
+  while (to < value.length && /[*_~=`]/.test(value[to])) to += 1;
+  const insert = value
+    .slice(from, to)
+    .replace(/==|\*\*|__|~~|`/g, "")
+    .replace(/(^|\s)[*_](?=\S)/gm, "$1")
+    .replace(/(\S)[*_](?=\s|$|[.,;:!?)])/gm, "$1");
+  return { from, to, insert, selectFrom: from, selectTo: from + insert.length };
+}
