@@ -3,11 +3,13 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { remarkHighlight } from "@/lib/markdown/remark-highlight";
+
 import { cn } from "@/lib/utils";
 
 /**
- * Renders a prompt's markdown (GitHub flavour: tables, task lists,
- * strikethrough). Raw HTML in the text is not rendered and link URLs are
+ * Renders markdown for prompts and researches (GitHub flavour: tables, task
+ * lists, strikethrough) plus `==highlight==`. Raw HTML in the text is not rendered and link URLs are
  * sanitized by react-markdown, so a prompt can't inject markup or scripts.
  */
 export function MarkdownPreview({
@@ -20,7 +22,7 @@ export function MarkdownPreview({
   return (
     <div className={cn("markdown", className)}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkHighlight]}
         components={{
           a: ({ href, title, children }) => (
             <a

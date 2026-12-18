@@ -582,6 +582,16 @@
   -webkit-box-decoration-break: clone;
 }
 
+/* ==Highlight== in markdown (components/prompts/markdown-preview.tsx). */
+.markdown mark.md-highlight {
+  background: #ffe599;
+  color: #18181b;
+  border-radius: 0.2em;
+  padding: 0.05em 0.15em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
 /* Search hits (research search dropdown). */
 mark.search-hit {
   background: color-mix(in srgb, var(--brand-green) 22%, transparent);

@@ -45,6 +45,10 @@ describe("markdownToPlain", () => {
       ),
     ).toBe("Title bold item quote link");
   });
+
+  it("drops ==highlight== markers", () => {
+    expect(markdownToPlain("a ==key point== b")).toBe("a key point b");
+  });
 });
 
 describe("makeSnippet", () => {
