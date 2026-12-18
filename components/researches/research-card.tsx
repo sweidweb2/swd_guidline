@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Highlighted } from "@/components/researches/highlighted";
 import { ResearchCover } from "@/components/researches/research-cover";
 import { researchPath } from "@/constants/routes";
+import { cn } from "@/lib/utils";
 import type { ResearchSummary } from "@/types/research";
 
 const updatedFormat = new Intl.DateTimeFormat("en-US", {
@@ -32,19 +33,34 @@ export function ResearchCard({
 }) {
   return (
     <article className="group relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card p-2.5 pb-4 transition-[transform,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-foreground/20">
-      <ResearchCover
-        url={research.imageUrl}
-        category={research.category}
-        className="aspect-[16/10] rounded-lg"
-        imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-      />
-      {star ? (
-        <div className="absolute top-4.5 left-4.5 z-10">{star}</div>
+      {research.imageUrl ? (
+        <>
+          <ResearchCover
+            url={research.imageUrl}
+            category={research.category}
+            className="aspect-[16/10] rounded-lg"
+            imgClassName="transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          />
+          {star ? (
+            <div className="absolute top-4.5 left-4.5 z-10">{star}</div>
+          ) : null}
+          {actions ? (
+            <div className="absolute top-4.5 right-4.5 z-10">{actions}</div>
+          ) : null}
+        </>
+      ) : star || actions ? (
+        // No cover: no empty image space; the buttons sit in a top row.
+        <div className="relative z-10 flex items-center justify-between gap-2 px-1 pt-1">
+          <div>{star}</div>
+          <div>{actions}</div>
+        </div>
       ) : null}
-      {actions ? (
-        <div className="absolute top-4.5 right-4.5 z-10">{actions}</div>
-      ) : null}
-      <div className="flex min-w-0 flex-1 flex-col px-2.5 pt-4">
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col px-2.5",
+          research.imageUrl ? "pt-4" : "pt-2",
+        )}
+      >
         <p className="truncate text-xs font-semibold tracking-[0.12em] text-[color:var(--link)] uppercase">
           <Highlighted text={research.category} query={query} />
         </p>
