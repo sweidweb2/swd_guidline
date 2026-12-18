@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,6 +7,7 @@ import { ModeSwitch } from "@/components/content/mode-switch";
 import { MarkdownPreview } from "@/components/prompts/markdown-preview";
 import { ResearchCover } from "@/components/researches/research-cover";
 import { ResearchDetailActions } from "@/components/researches/research-detail-actions";
+import { ResearchForm } from "@/components/researches/research-form";
 import { publicPath } from "@/constants/routes";
 import { getCurrentPortalUser } from "@/data/auth";
 import { getResearch, getResearches } from "@/data/researches";
@@ -119,27 +119,37 @@ export default async function ResearchPage(
   const { research, userId } = found;
   const categories = researchCategories(await getResearches(userId));
 
-  const actions = (editable: boolean) => (
-    // useSearchParams (?edit=1) needs a Suspense boundary.
-    <Suspense fallback={null}>
-      <ResearchDetailActions
-        research={research}
-        categories={categories}
-        editable={editable}
-      />
-    </Suspense>
-  );
-
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
       <ModeSwitch
         edit={
-          <div className="mt-6">
-            <ResearchArticle research={research} actions={actions(true)} />
+          // Edit mode: the research is shown in its inputs, edited in place.
+          <div className="mx-auto mt-6 w-full max-w-5xl">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <Link
+                href={publicPath("researches")}
+                className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              >
+                <ArrowLeftIcon className="size-4" />
+                All researches
+              </Link>
+              <ResearchDetailActions research={research} editable />
+            </div>
+            {/* Remounts with the saved values after each save. */}
+            <ResearchForm
+              key={research.updatedAt}
+              research={research}
+              categories={categories}
+            />
           </div>
         }
         preview={
-          <ResearchArticle research={research} actions={actions(false)} />
+          <ResearchArticle
+            research={research}
+            actions={
+              <ResearchDetailActions research={research} editable={false} />
+            }
+          />
         }
       />
     </main>

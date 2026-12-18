@@ -34,6 +34,9 @@ export function cvPath(id: string): string {
   return `/cv/${id}`;
 }
 
+/** Full-page form for a new research. */
+export const NEW_RESEARCH_PATH = "/researches/new";
+
 /** Details page of a research. */
 export function researchPath(id: string): string {
   return `/researches/${id}`;

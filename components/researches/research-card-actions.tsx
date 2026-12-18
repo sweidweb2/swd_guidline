@@ -15,7 +15,7 @@ import {
 import { researchPath } from "@/constants/routes";
 import type { ResearchSummary } from "@/types/research";
 
-/** ⋮ menu on a research card in edit mode: edit (on its page) / delete. */
+/** ⋮ menu on a research card in Edit mode: edit (opens its page) / delete. */
 export function ResearchCardActions({
   research,
 }: {
@@ -39,7 +39,7 @@ export function ResearchCardActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild>
-            <Link href={`${researchPath(research.id)}?edit=1`}>
+            <Link href={researchPath(research.id)}>
               <PencilIcon />
               Edit
             </Link>
