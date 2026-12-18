@@ -13,7 +13,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth, from }),
 }));
 
-const { getCurrentPortalUser, getVerifiedAdminUser } =
+const { getCurrentPortalUser, getSessionUserId, getVerifiedAdminUser } =
   await import("@/data/auth");
 
 const USER_ID = "00000000-0000-4000-8000-000000000001";
@@ -101,5 +101,19 @@ describe("getVerifiedAdminUser (server actions: Auth-verified)", () => {
     auth.getUser.mockResolvedValue({ data: { user: null } });
     await expect(getVerifiedAdminUser()).resolves.toBeNull();
     expect(from).not.toHaveBeenCalled();
+  });
+});
+
+describe("getSessionUserId (reads: claims only)", () => {
+  it("returns the claims subject without getUser or a profile query", async () => {
+    auth.getClaims.mockResolvedValue({ data: { claims: { sub: USER_ID } } });
+    await expect(getSessionUserId()).resolves.toBe(USER_ID);
+    expect(auth.getUser).not.toHaveBeenCalled();
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("returns null when signed out", async () => {
+    auth.getClaims.mockResolvedValue({ data: null });
+    await expect(getSessionUserId()).resolves.toBeNull();
   });
 });

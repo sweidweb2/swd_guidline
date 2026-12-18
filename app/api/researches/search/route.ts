@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { getAuthUser } from "@/data/auth";
+import { getSessionUserId } from "@/data/auth";
 import { searchResearches } from "@/data/researches";
 import { researchSearchSchema } from "@/validations/research";
 
@@ -13,8 +13,10 @@ const NO_STORE = { "Cache-Control": "no-store" };
  * then the full text). GET /api/researches/search?q=…
  */
 export async function GET(request: NextRequest) {
-  const user = await getAuthUser();
-  if (!user) {
+  // A read: the session claims are enough (verified locally, no Auth
+  // round-trip per keystroke); RLS still limits rows to this user.
+  const userId = await getSessionUserId();
+  if (!userId) {
     return NextResponse.json(
       { error: "Sign in to search" },
       { status: 401, headers: NO_STORE },
@@ -32,7 +34,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const response = await searchResearches(user.id, parsed.data);
+    const response = await searchResearches(userId, parsed.data);
     return NextResponse.json(response, { headers: NO_STORE });
   } catch (error) {
     // Log details server-side; never echo database internals to the client.

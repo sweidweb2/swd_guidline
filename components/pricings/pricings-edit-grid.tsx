@@ -1,13 +1,22 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { CreatePricingCard } from "@/components/pricings/create-pricing-card";
 import { PricingActions } from "@/components/pricings/pricing-actions";
 import { PricingCard } from "@/components/pricings/pricing-card";
-import { PricingFormDialog } from "@/components/pricings/pricing-form-dialog";
 import { PRICING_LIMITS } from "@/constants/pricings";
 import type { MyPricing } from "@/types/my-pricing";
+
+// Loaded the first time the dialog opens (keeps forms out of the page bundle).
+const PricingFormDialog = dynamic(
+  () =>
+    import("@/components/pricings/pricing-form-dialog").then(
+      (m) => m.PricingFormDialog,
+    ),
+  { loading: () => null },
+);
 
 /** Edit-mode grid: the create placeholder first, then editable cards. */
 export function PricingsEditGrid({ pricings }: { pricings: MyPricing[] }) {
@@ -30,7 +39,7 @@ export function PricingsEditGrid({ pricings }: { pricings: MyPricing[] }) {
           </li>
         ))}
       </ul>
-      <PricingFormDialog open={open} onOpenChange={setOpen} />
+      {open ? <PricingFormDialog open={open} onOpenChange={setOpen} /> : null}
     </>
   );
 }

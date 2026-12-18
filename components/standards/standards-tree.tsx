@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useId, useMemo, useState } from "react";
 import {
   ChevronRightIcon,
@@ -16,7 +17,6 @@ import { useRouter } from "nextjs-toploader/app";
 
 import { deleteStandard } from "@/actions/standards";
 import { BarPortal } from "@/components/content/bar-slot";
-import { StandardFormDialog } from "@/components/standards/standard-form-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -50,6 +50,15 @@ import { useActionToast } from "@/hooks/use-action-toast";
 import { buildTree, descendantIds } from "@/lib/standards/tree";
 import { cn } from "@/lib/utils";
 import type { Standard, StandardNode } from "@/types/standard";
+
+// Loaded the first time the dialog opens (keeps forms out of the page bundle).
+const StandardFormDialog = dynamic(
+  () =>
+    import("@/components/standards/standard-form-dialog").then(
+      (m) => m.StandardFormDialog,
+    ),
+  { loading: () => null },
+);
 
 type Dialog =
   | { kind: "create"; parentId: string | null }

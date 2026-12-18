@@ -28,6 +28,16 @@ const getSessionClaims = cache(async () => {
   return data?.claims ?? null;
 });
 
+/**
+ * Signed-in user's id from the session claims (no Auth server round-trip,
+ * no profile query). For **reads** such as search endpoints, where RLS
+ * still scopes the data; writes keep using `getAuthUser()`.
+ */
+export const getSessionUserId = cache(async (): Promise<string | null> => {
+  const claims = await getSessionClaims();
+  return typeof claims?.sub === "string" && claims.sub ? claims.sub : null;
+});
+
 async function loadPortalUser(
   id: string,
   fallback: { email?: string; fullName?: string },

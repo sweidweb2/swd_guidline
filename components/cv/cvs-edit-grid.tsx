@@ -1,12 +1,18 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { CreateCvCard } from "@/components/cv/create-cv-card";
 import { CvCard } from "@/components/cv/cv-card";
-import { CvFormDialog } from "@/components/cv/cv-form-dialog";
 import { CV_LIMITS } from "@/constants/cv";
 import type { CvSummary } from "@/types/cv";
+
+// Loaded the first time the dialog opens (keeps forms out of the page bundle).
+const CvFormDialog = dynamic(
+  () => import("@/components/cv/cv-form-dialog").then((m) => m.CvFormDialog),
+  { loading: () => null },
+);
 
 /** Edit-mode grid: the create placeholder first, then the CV cards. */
 export function CvsEditGrid({ cvs }: { cvs: CvSummary[] }) {
@@ -26,7 +32,7 @@ export function CvsEditGrid({ cvs }: { cvs: CvSummary[] }) {
           </li>
         ))}
       </ul>
-      <CvFormDialog open={open} onOpenChange={setOpen} />
+      {open ? <CvFormDialog open={open} onOpenChange={setOpen} /> : null}
     </>
   );
 }

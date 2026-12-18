@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { GlobeIcon, ImagePlusIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import {
@@ -14,6 +14,7 @@ import {
   updateProject,
 } from "@/actions/projects";
 import { FieldError } from "@/components/forms/field-error";
+import { CharCount } from "@/components/forms/watched";
 import { GithubMark } from "@/components/portfolio/project-card";
 import { Button } from "@/components/ui/button";
 import {
@@ -106,7 +107,6 @@ export function ProjectFormDialog({
     reValidateMode: "onChange",
     defaultValues: defaultsOf(project, lastPosition),
   });
-  const description = useWatch({ control, name: "description" });
 
   // Free the local preview when it's replaced or the dialog unmounts.
   const previewUrl = image.kind === "new" ? image.previewUrl : null;
@@ -337,7 +337,13 @@ export function ProjectFormDialog({
           <Field
             id={`${ids}-description`}
             label="Description"
-            hint={`${description?.length ?? 0} / ${PROJECT_LIMITS.descriptionMax}`}
+            hint={
+              <CharCount
+                control={control}
+                name="description"
+                max={PROJECT_LIMITS.descriptionMax}
+              />
+            }
             error={errors.description?.message}
           >
             <Textarea
@@ -445,7 +451,7 @@ function Field({
 }: {
   id: string;
   label: string;
-  hint?: string;
+  hint?: React.ReactNode;
   error?: string;
   required?: boolean;
   children: React.ReactNode;

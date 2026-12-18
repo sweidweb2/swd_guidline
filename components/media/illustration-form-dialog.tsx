@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useTransition } from "react";
+import { useDeferredValue, useId, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "nextjs-toploader/app";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, type Control } from "react-hook-form";
 import { toast } from "sonner";
 
 import {
@@ -11,6 +11,7 @@ import {
   updateIllustration,
 } from "@/actions/illustrations";
 import { FieldError } from "@/components/forms/field-error";
+import { CharCount } from "@/components/forms/watched";
 import { IllustrationPreview } from "@/components/media/illustration-preview";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +39,23 @@ function defaultsOf(illustration?: Illustration): IllustrationInput {
 }
 
 /** Create or edit an illustration, with a live preview of the pasted SVG. */
+/** Live preview of the pasted SVG; only this part re-renders while typing. */
+function SvgPreview({ control }: { control: Control<IllustrationInput> }) {
+  const [name, svg] = useWatch({ control, name: ["name", "svg"] });
+  const trimmedSvg = useDeferredValue(svg?.trim() ?? "");
+  return looksLikeSvg(trimmedSvg) ? (
+    <IllustrationPreview
+      svg={trimmedSvg}
+      name={name?.trim() || "Illustration preview"}
+      className="border border-border"
+    />
+  ) : (
+    <div className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-border bg-muted/40 p-4 text-center text-xs text-muted-foreground">
+      Paste SVG code to see it here
+    </div>
+  );
+}
+
 export function IllustrationFormDialog({
   open,
   onOpenChange,
@@ -65,9 +83,6 @@ export function IllustrationFormDialog({
     reValidateMode: "onChange",
     defaultValues: defaultsOf(illustration),
   });
-  const [name, svg] = useWatch({ control, name: ["name", "svg"] });
-  const trimmedSvg = svg?.trim() ?? "";
-  const canPreview = looksLikeSvg(trimmedSvg);
 
   function onSubmit(values: IllustrationValues) {
     startTransition(async () => {
@@ -139,10 +154,11 @@ export function IllustrationFormDialog({
                     *
                   </span>
                 </Label>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {(svg?.length ?? 0).toLocaleString("en")} /{" "}
-                  {ILLUSTRATION_LIMITS.svgMax.toLocaleString("en")}
-                </span>
+                <CharCount
+                  control={control}
+                  name="svg"
+                  max={ILLUSTRATION_LIMITS.svgMax}
+                />
               </div>
               <Textarea
                 id={`${ids}-svg`}
@@ -163,17 +179,7 @@ export function IllustrationFormDialog({
 
             <div className="grid content-start gap-2">
               <span className="text-sm font-medium">Preview</span>
-              {canPreview ? (
-                <IllustrationPreview
-                  svg={trimmedSvg}
-                  name={name?.trim() || "Illustration preview"}
-                  className="border border-border"
-                />
-              ) : (
-                <div className="flex aspect-square items-center justify-center rounded-lg border border-dashed border-border bg-muted/40 p-4 text-center text-xs text-muted-foreground">
-                  Paste SVG code to see it here
-                </div>
-              )}
+              <SvgPreview control={control} />
             </div>
           </div>
 

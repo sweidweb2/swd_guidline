@@ -1,13 +1,22 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { CreateProjectCard } from "@/components/portfolio/create-project-card";
 import { ProjectActions } from "@/components/portfolio/project-actions";
 import { ProjectCard } from "@/components/portfolio/project-card";
-import { ProjectFormDialog } from "@/components/portfolio/project-form-dialog";
 import { PROJECT_LIMITS } from "@/constants/projects";
 import type { Project } from "@/types/project";
+
+// Loaded the first time the dialog opens (keeps forms out of the page bundle).
+const ProjectFormDialog = dynamic(
+  () =>
+    import("@/components/portfolio/project-form-dialog").then(
+      (m) => m.ProjectFormDialog,
+    ),
+  { loading: () => null },
+);
 
 /** Edit-mode grid: the create placeholder first, then editable cards. */
 export function PortfolioEditGrid({ projects }: { projects: Project[] }) {
@@ -38,12 +47,14 @@ export function PortfolioEditGrid({ projects }: { projects: Project[] }) {
           </li>
         ))}
       </ul>
-      <ProjectFormDialog
-        key={createOpen ? `open-${projects.length}` : "closed"}
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        projectCount={projects.length}
-      />
+      {createOpen ? (
+        <ProjectFormDialog
+          key={`open-${projects.length}`}
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          projectCount={projects.length}
+        />
+      ) : null}
     </>
   );
 }

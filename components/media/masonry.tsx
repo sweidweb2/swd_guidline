@@ -2,7 +2,12 @@
 
 import { useSyncExternalStore, type ReactNode } from "react";
 
+import { LoadMore } from "@/components/content/load-more";
+import { useIncrementalList } from "@/hooks/use-incremental-list";
 import { distributeIntoColumns } from "@/lib/inspiration-images/masonry";
+
+/** Tiles rendered per page; more load as the user scrolls. */
+export const MASONRY_PAGE_SIZE = 24;
 
 export type MasonryItem = {
   key: string;
@@ -36,31 +41,59 @@ const getServerColumns = () => 3;
 /**
  * Masonry board: each tile goes to the shortest column, so the order reads
  * left-to-right and every column is used (unlike CSS `columns`).
+ * Long boards render a page of tiles at a time (more load near the bottom),
+ * so hundreds of items don't all sit in the DOM. Placement is greedy, so
+ * earlier tiles never move when the next page arrives. Change `resetKey`
+ * when the filter changes to start again from the first page.
  */
-export function Masonry({ items }: { items: MasonryItem[] }) {
+export function Masonry({
+  items,
+  pageSize = MASONRY_PAGE_SIZE,
+  resetKey,
+  itemLabel,
+}: {
+  items: MasonryItem[];
+  pageSize?: number;
+  resetKey?: string;
+  /** Plural noun for the "Show more" button, e.g. "images". */
+  itemLabel?: string;
+}) {
+  const { shown, remaining, showMore } = useIncrementalList({
+    total: items.length,
+    pageSize,
+    resetKey,
+  });
   const columnCount = useSyncExternalStore(
     subscribe,
     getColumns,
     getServerColumns,
   );
   const columns = distributeIntoColumns(
-    items,
+    items.slice(0, shown),
     columnCount,
     (i) => i.heightRatio,
   );
 
   return (
-    <div className="flex items-start gap-4 sm:gap-5 lg:gap-6">
-      {columns.map((column, index) => (
-        <ul
-          key={index}
-          className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-5 lg:gap-6"
-        >
-          {column.map((item) => (
-            <li key={item.key}>{item.node}</li>
-          ))}
-        </ul>
-      ))}
+    <div className="flex flex-col gap-4 sm:gap-5 lg:gap-6">
+      <div className="flex items-start gap-4 sm:gap-5 lg:gap-6">
+        {columns.map((column, index) => (
+          <ul
+            key={index}
+            className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-5 lg:gap-6"
+          >
+            {column.map((item) => (
+              <li key={item.key}>{item.node}</li>
+            ))}
+          </ul>
+        ))}
+      </div>
+      <LoadMore
+        remaining={remaining}
+        shown={shown}
+        onLoadMore={showMore}
+        label={itemLabel}
+      />
     </div>
   );
 }

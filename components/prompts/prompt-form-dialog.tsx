@@ -2,11 +2,12 @@
 
 import { useId, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 
 import { createPrompt, updatePrompt } from "@/actions/prompts";
 import { FieldError } from "@/components/forms/field-error";
-import { MarkdownPreview } from "@/components/prompts/markdown-preview";
+import { CharCount, Watched } from "@/components/forms/watched";
+import { LazyMarkdownPreview } from "@/components/prompts/lazy-markdown-preview";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -62,7 +63,6 @@ export function PromptFormDialog({
     reValidateMode: "onChange",
     defaultValues: defaultsOf(prompt),
   });
-  const text = useWatch({ control, name: "prompt" }) ?? "";
 
   function onSubmit(values: PromptFormValues) {
     run(
@@ -130,16 +130,11 @@ export function PromptFormDialog({
                   *
                 </span>
               </Label>
-              <span
-                className={
-                  text.length > PROMPT_LIMITS.promptMax
-                    ? "text-xs text-destructive tabular-nums"
-                    : "text-xs text-muted-foreground tabular-nums"
-                }
-              >
-                {text.length.toLocaleString("en-US")} /{" "}
-                {PROMPT_LIMITS.promptMax.toLocaleString("en-US")}
-              </span>
+              <CharCount
+                control={control}
+                name="prompt"
+                max={PROMPT_LIMITS.promptMax}
+              />
             </div>
             <Tabs value={tab} onValueChange={setTab}>
               <TabsList>
@@ -167,13 +162,17 @@ export function PromptFormDialog({
               </TabsContent>
               <TabsContent value="preview">
                 <div className="min-h-64 rounded-md border bg-background p-4">
-                  {text.trim() ? (
-                    <MarkdownPreview source={text} />
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      Nothing to preview yet.
-                    </p>
-                  )}
+                  <Watched control={control} name="prompt">
+                    {(text) =>
+                      text?.trim() ? (
+                        <LazyMarkdownPreview source={text} />
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          Nothing to preview yet.
+                        </p>
+                      )
+                    }
+                  </Watched>
                 </div>
               </TabsContent>
             </Tabs>

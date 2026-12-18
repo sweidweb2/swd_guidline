@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { ImagePlusIcon } from "lucide-react";
 
@@ -9,7 +10,6 @@ import {
   countByCategory,
 } from "@/components/media/category-tabs";
 import { InspirationImageActions } from "@/components/media/inspiration-image-actions";
-import { InspirationImageFormDialog } from "@/components/media/inspiration-image-form-dialog";
 import {
   InspirationImageTile,
   tileHeightRatio,
@@ -17,6 +17,15 @@ import {
 import { Masonry } from "@/components/media/masonry";
 import { INSPIRATION_IMAGE_LIMITS } from "@/constants/inspiration-images";
 import type { InspirationImage } from "@/types/inspiration-image";
+
+// Loaded the first time the dialog opens (keeps forms out of the page bundle).
+const InspirationImageFormDialog = dynamic(
+  () =>
+    import("@/components/media/inspiration-image-form-dialog").then(
+      (m) => m.InspirationImageFormDialog,
+    ),
+  { loading: () => null },
+);
 
 /** Edit-mode masonry: the add tile first, then editable images. */
 export function InspirationImagesEditGrid({
@@ -49,7 +58,8 @@ export function InspirationImagesEditGrid({
         />
       ) : null}
       <Masonry
-        key={active}
+        resetKey={active}
+        itemLabel="images"
         items={[
           {
             key: "add",
@@ -95,13 +105,15 @@ export function InspirationImagesEditGrid({
           })),
         ]}
       />
-      <InspirationImageFormDialog
-        key={createOpen ? `open-${images.length}` : "closed"}
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        categories={categories}
-        remaining={INSPIRATION_IMAGE_LIMITS.maxImages - images.length}
-      />
+      {createOpen ? (
+        <InspirationImageFormDialog
+          key={`open-${images.length}`}
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          categories={categories}
+          remaining={INSPIRATION_IMAGE_LIMITS.maxImages - images.length}
+        />
+      ) : null}
     </>
   );
 }

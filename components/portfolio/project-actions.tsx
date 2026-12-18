@@ -1,11 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { EllipsisIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
 
 import { deleteProject } from "@/actions/projects";
-import { ProjectFormDialog } from "@/components/portfolio/project-form-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +25,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useActionToast } from "@/hooks/use-action-toast";
 import type { Project } from "@/types/project";
+
+// Loaded the first time the dialog opens (keeps forms out of the page bundle).
+const ProjectFormDialog = dynamic(
+  () =>
+    import("@/components/portfolio/project-form-dialog").then(
+      (m) => m.ProjectFormDialog,
+    ),
+  { loading: () => null },
+);
 
 /** Edit / delete menu shown on a project card in edit mode. */
 export function ProjectActions({
@@ -78,13 +87,14 @@ export function ProjectActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ProjectFormDialog
-        key={editOpen ? "open" : "closed"}
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        project={project}
-        projectCount={projectCount}
-      />
+      {editOpen ? (
+        <ProjectFormDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          project={project}
+          projectCount={projectCount}
+        />
+      ) : null}
 
       <AlertDialog
         open={deleteOpen}

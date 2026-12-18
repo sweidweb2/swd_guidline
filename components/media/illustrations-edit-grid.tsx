@@ -1,14 +1,23 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { PlusIcon } from "lucide-react";
 
 import { IllustrationActions } from "@/components/media/illustration-actions";
 import { IllustrationCard } from "@/components/media/illustration-card";
-import { IllustrationFormDialog } from "@/components/media/illustration-form-dialog";
 import { IllustrationRecolorDialog } from "@/components/media/illustration-recolor-dialog";
 import { ILLUSTRATIONS_GRID } from "@/components/media/illustrations-grid";
 import type { Illustration } from "@/types/illustration";
+
+// Loaded the first time the dialog opens (keeps forms out of the page bundle).
+const IllustrationFormDialog = dynamic(
+  () =>
+    import("@/components/media/illustration-form-dialog").then(
+      (m) => m.IllustrationFormDialog,
+    ),
+  { loading: () => null },
+);
 
 /** Edit-mode grid: the add placeholder first, then editable cards. */
 export function IllustrationsEditGrid({
@@ -50,11 +59,13 @@ export function IllustrationsEditGrid({
           </li>
         ))}
       </ul>
-      <IllustrationFormDialog
-        key={createOpen ? `open-${illustrations.length}` : "closed"}
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-      />
+      {createOpen ? (
+        <IllustrationFormDialog
+          key={`open-${illustrations.length}`}
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+        />
+      ) : null}
     </>
   );
 }
