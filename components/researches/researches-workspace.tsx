@@ -1,7 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpenTextIcon, PlusIcon, SearchXIcon } from "lucide-react";
+import {
+  BookOpenTextIcon,
+  ListFilterIcon,
+  PlusIcon,
+  SearchXIcon,
+} from "lucide-react";
 
 import {
   ALL_CATEGORIES,
@@ -14,12 +19,74 @@ import { ResearchFormDialog } from "@/components/researches/research-form-dialog
 import { ResearchSearch } from "@/components/researches/research-search";
 import { ResearchStarButton } from "@/components/researches/research-star-button";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { RESEARCH_LIMITS } from "@/constants/researches";
 import {
   matchesTitleOrCategory,
   researchCategories,
 } from "@/lib/researches/text";
 import type { ResearchSearchResponse, ResearchSummary } from "@/types/research";
+
+/**
+ * Category dropdown beside the search; shares its value with the category
+ * tabs, so either one filters the cards.
+ */
+function CategorySelect({
+  categories,
+  counts,
+  total,
+  value,
+  onChange,
+}: {
+  categories: string[];
+  counts: Record<string, number>;
+  total: number;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger
+        aria-label="Filter by category"
+        className="h-11 w-full shrink-0 *:data-[slot=select-value]:flex-1 sm:h-10 sm:w-52"
+      >
+        <ListFilterIcon className="text-muted-foreground" />
+        {/* Show just the name in the trigger (items also carry counts). */}
+        <SelectValue>
+          <span className="truncate">
+            {value === ALL_CATEGORIES ? "All categories" : value}
+          </span>
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent position="popper" align="start" className="max-h-80">
+        <SelectItem value={ALL_CATEGORIES} className="*:[span]:last:flex-1">
+          All categories
+          <span className="ml-auto pl-3 text-xs text-muted-foreground tabular-nums">
+            {total}
+          </span>
+        </SelectItem>
+        {categories.map((category) => (
+          <SelectItem
+            key={category}
+            value={category}
+            className="*:[span]:last:flex-1"
+          >
+            <span className="truncate">{category}</span>
+            <span className="ml-auto pl-3 text-xs text-muted-foreground tabular-nums">
+              {counts[category] ?? 0}
+            </span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
 
 /**
  * The researches grid: search (with the results dropdown), category tabs and
@@ -103,7 +170,22 @@ export function ResearchesWorkspace({
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <ResearchSearch value={query} onChange={setQuery} onResults={setDeep} />
+        <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+          <ResearchSearch
+            value={query}
+            onChange={setQuery}
+            onResults={setDeep}
+          />
+          {categories.length > 1 ? (
+            <CategorySelect
+              categories={categories}
+              counts={countByCategory(researches)}
+              total={researches.length}
+              value={active}
+              onChange={setCategory}
+            />
+          ) : null}
+        </div>
         {editable ? (
           <Button
             onClick={() => setCreateOpen(true)}
