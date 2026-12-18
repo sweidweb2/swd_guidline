@@ -13,6 +13,7 @@ import {
   CategoryTabs,
   countByCategory,
 } from "@/components/media/category-tabs";
+import { Masonry } from "@/components/media/masonry";
 import { ResearchCard } from "@/components/researches/research-card";
 import { ResearchCardActions } from "@/components/researches/research-card-actions";
 import { ResearchFormDialog } from "@/components/researches/research-form-dialog";
@@ -32,6 +33,19 @@ import {
   researchCategories,
 } from "@/lib/researches/text";
 import type { ResearchSearchResponse, ResearchSummary } from "@/types/research";
+
+/**
+ * Rough height / width of a card, to balance the masonry columns: cover
+ * (16:10) when there is one, plus title, excerpt and footer lines.
+ */
+function estimateHeightRatio(research: ResearchSummary): number {
+  const cover = research.imageUrl ? 0.62 : 0.12;
+  const titleLines = research.title.length > 38 ? 2 : 1;
+  const excerptLines = research.excerpt
+    ? Math.min(3, Math.ceil(research.excerpt.length / 48))
+    : 0;
+  return cover + 0.22 + titleLines * 0.09 + excerptLines * 0.07;
+}
 
 /**
  * Category dropdown beside the search; shares its value with the category
@@ -231,9 +245,12 @@ export function ResearchesWorkspace({
           </p>
         </div>
       ) : (
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((research) => (
-            <li key={research.id} className="min-w-0">
+        <Masonry
+          key={`${active}-${q}`}
+          items={shown.map((research) => ({
+            key: research.id,
+            heightRatio: estimateHeightRatio(research),
+            node: (
               <ResearchCard
                 research={research}
                 query={deepIds ? "" : q}
@@ -251,9 +268,9 @@ export function ResearchesWorkspace({
                   editable ? <ResearchCardActions research={research} /> : null
                 }
               />
-            </li>
-          ))}
-        </ul>
+            ),
+          }))}
+        />
       )}
 
       {editable ? (
