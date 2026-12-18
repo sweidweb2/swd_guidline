@@ -18,8 +18,10 @@ import { createClient } from "@/lib/supabase/server";
 import {
   inspirationImageIdSchema,
   inspirationImageSchema,
+  inspirationImagesBatchSchema,
   inspirationImageUploadExtSchema,
   type InspirationImageInput,
+  type InspirationImagesBatchInput,
 } from "@/validations/inspiration-image";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -39,6 +41,14 @@ async function removeImage(supabase: Supabase, path: string) {
   const { error } = await supabase.storage
     .from(INSPIRATION_IMAGES_BUCKET)
     .remove([path]);
+  if (error) console.error("[inspiration-images.remove]", error);
+}
+
+async function removeImages(supabase: Supabase, paths: string[]) {
+  if (paths.length === 0) return;
+  const { error } = await supabase.storage
+    .from(INSPIRATION_IMAGES_BUCKET)
+    .remove(paths);
   if (error) console.error("[inspiration-images.remove]", error);
 }
 
@@ -110,6 +120,56 @@ export async function createInspirationImage(
     // Nothing references the upload now; don't leave it in the bucket.
     await removeImage(supabase, imagePath);
     return internalError("inspiration-images.create", error);
+  }
+  revalidateMedia();
+  return { status: "success" };
+}
+
+/**
+ * Saves several uploaded images at once, all with the same category and
+ * orientation: one row per image, in a single insert (all or nothing; the
+ * row-limit trigger counts rows added earlier in the same insert). Every
+ * file must already be uploaded; on any failure the uploads are removed so
+ * nothing is left unreferenced in the bucket.
+ */
+export async function createInspirationImages(
+  input: InspirationImagesBatchInput,
+): Promise<ActionResult> {
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+
+  const parsed = parseInput(
+    inspirationImagesBatchSchema,
+    input,
+    "Invalid images",
+  );
+  if (!parsed.ok) return parsed.result;
+  const { category, orientation, imagePaths } = parsed.data;
+
+  const supabase = await createClient();
+  const found = await Promise.all(
+    imagePaths.map((path) => imageExists(supabase, path)),
+  );
+  if (found.some((ok) => !ok)) {
+    await removeImages(
+      supabase,
+      imagePaths.filter((_, i) => found[i]),
+    );
+    return actionError(UPLOAD_MISSING);
+  }
+
+  const { error } = await supabase.from("inspiration_images").insert(
+    imagePaths.map((path) => ({
+      category,
+      orientation,
+      image_path: path,
+      created_by: auth.user.id,
+    })),
+  );
+
+  if (error) {
+    await removeImages(supabase, imagePaths);
+    return internalError("inspiration-images.create-many", error);
   }
   revalidateMedia();
   return { status: "success" };

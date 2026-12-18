@@ -66,7 +66,7 @@ export function InspirationImagesEditGrid({
                 </span>
                 <span className="grid gap-0.5">
                   <span className="font-heading text-sm font-semibold text-foreground">
-                    Add image
+                    Add images
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {full
@@ -100,6 +100,7 @@ export function InspirationImagesEditGrid({
         open={createOpen}
         onOpenChange={setCreateOpen}
         categories={categories}
+        remaining={INSPIRATION_IMAGE_LIMITS.maxImages - images.length}
       />
     </>
   );

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   IMAGE_ORIENTATIONS,
+  INSPIRATION_IMAGE_LIMITS,
   INSPIRATION_IMAGE_PATH_RE,
   INSPIRATION_IMAGE_UPLOAD_TYPES,
 } from "@/constants/inspiration-images";
@@ -42,6 +43,24 @@ export const inspirationImageSchema = z.object({
   orientation: orientationSchema,
   imagePath: z.string().regex(INSPIRATION_IMAGE_PATH_RE, "Invalid image"),
 });
+
+/** Batch create: one category + orientation shared by every uploaded image. */
+export const inspirationImagesBatchSchema = z.object({
+  category: categorySchema,
+  orientation: orientationSchema,
+  imagePaths: z
+    .array(z.string().regex(INSPIRATION_IMAGE_PATH_RE, "Invalid image"))
+    .min(1, "Choose at least one image")
+    .max(
+      INSPIRATION_IMAGE_LIMITS.maxPerBatch,
+      `Add at most ${INSPIRATION_IMAGE_LIMITS.maxPerBatch} images at a time`,
+    )
+    .refine((paths) => new Set(paths).size === paths.length, "Duplicate image"),
+});
+
+export type InspirationImagesBatchInput = z.input<
+  typeof inspirationImagesBatchSchema
+>;
 
 export const inspirationImageIdSchema = z.uuid("Invalid image");
 
