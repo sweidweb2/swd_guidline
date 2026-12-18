@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   BookOpenTextIcon,
   ListFilterIcon,
@@ -16,7 +17,6 @@ import {
 import { Masonry } from "@/components/media/masonry";
 import { ResearchCard } from "@/components/researches/research-card";
 import { ResearchCardActions } from "@/components/researches/research-card-actions";
-import { ResearchFormDialog } from "@/components/researches/research-form-dialog";
 import { ResearchSearch } from "@/components/researches/research-search";
 import { ResearchStarButton } from "@/components/researches/research-star-button";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RESEARCH_LIMITS } from "@/constants/researches";
+import { NEW_RESEARCH_PATH } from "@/constants/routes";
 import {
   matchesTitleOrCategory,
   researchCategories,
@@ -118,7 +119,6 @@ export function ResearchesWorkspace({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL_CATEGORIES);
   const [deep, setDeep] = useState<ResearchSearchResponse | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
   // Optimistic stars so starred cards jump to the front at once.
   const [stars, setStars] = useState<Record<string, boolean>>({});
 
@@ -168,15 +168,14 @@ export function ResearchesWorkspace({
               : "Switch to Edit mode to write your first research."}
           </p>
           {editable ? (
-            <Button className="mt-2" onClick={() => setCreateOpen(true)}>
-              <PlusIcon />
-              New research
+            <Button className="mt-2" asChild>
+              <Link href={NEW_RESEARCH_PATH}>
+                <PlusIcon />
+                New research
+              </Link>
             </Button>
           ) : null}
         </div>
-        {editable ? (
-          <ResearchFormDialog open={createOpen} onOpenChange={setCreateOpen} />
-        ) : null}
       </>
     );
   }
@@ -201,19 +200,23 @@ export function ResearchesWorkspace({
           ) : null}
         </div>
         {editable ? (
-          <Button
-            onClick={() => setCreateOpen(true)}
-            disabled={atLimit}
-            title={
-              atLimit
-                ? `You can have at most ${RESEARCH_LIMITS.maxResearches} researches`
-                : undefined
-            }
-            className="min-h-11 sm:min-h-9"
-          >
-            <PlusIcon />
-            New research
-          </Button>
+          atLimit ? (
+            <Button
+              disabled
+              title={`You can have at most ${RESEARCH_LIMITS.maxResearches} researches`}
+              className="min-h-11 sm:min-h-9"
+            >
+              <PlusIcon />
+              New research
+            </Button>
+          ) : (
+            <Button asChild className="min-h-11 sm:min-h-9">
+              <Link href={NEW_RESEARCH_PATH}>
+                <PlusIcon />
+                New research
+              </Link>
+            </Button>
+          )
         ) : null}
       </div>
 
@@ -272,14 +275,6 @@ export function ResearchesWorkspace({
           }))}
         />
       )}
-
-      {editable ? (
-        <ResearchFormDialog
-          open={createOpen}
-          onOpenChange={setCreateOpen}
-          categories={categories}
-        />
-      ) : null}
     </div>
   );
 }

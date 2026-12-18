@@ -550,9 +550,13 @@
   font-weight: 650;
   color: var(--foreground);
 }
-.rich-text .ProseMirror {
-  outline: none;
-  min-height: 12rem;
+/* Layered so a page can make its editor taller with a Tailwind class
+   (e.g. [&_.ProseMirror]:min-h-[55vh]); unlayered CSS would always win. */
+@layer components {
+  .rich-text .ProseMirror {
+    outline: none;
+    min-height: 12rem;
+  }
 }
 
 /* Text colors that would vanish on the current theme fall back to the
