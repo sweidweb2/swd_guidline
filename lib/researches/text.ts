@@ -11,6 +11,7 @@ export function markdownToPlain(markdown: string): string {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
     .replace(/^\s*[-*_]{3,}\s*$/gm, " ")
+    .replace(/==([^=\n]+?)==/g, "$1")
     .replace(/[*_~`|]+/g, "")
     .replace(/\s+/g, " ")
     .trim();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "nextjs-toploader/app";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -16,6 +16,10 @@ import {
   type CoverState,
 } from "@/components/forms/cover-image-field";
 import { FieldError } from "@/components/forms/field-error";
+import {
+  handleMarkdownShortcut,
+  MarkdownToolbar,
+} from "@/components/markdown/markdown-toolbar";
 import { MarkdownPreview } from "@/components/prompts/markdown-preview";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { Button } from "@/components/ui/button";
@@ -124,6 +128,7 @@ export function ResearchFormDialog({
   const [cover, setCover] = useState<CoverState>(() => coverOf(research));
   const [optimizing, setOptimizing] = useState(false);
   const [tab, setTab] = useState("write");
+  const markdownRef = useRef<HTMLTextAreaElement | null>(null);
   const {
     register,
     control,
@@ -185,6 +190,7 @@ export function ResearchFormDialog({
   }
 
   const busy = pending || optimizing;
+  const markdownField = register("markdown");
   const mdLength = markdown?.length ?? 0;
 
   return (
@@ -324,17 +330,25 @@ export function ResearchFormDialog({
                 forceMount
                 className="data-[state=inactive]:hidden"
               >
+                <MarkdownToolbar textareaRef={markdownRef} disabled={pending} />
                 <Textarea
                   id={`${ids}-markdown`}
                   rows={10}
                   spellCheck={false}
                   placeholder={
-                    "## Sources\n- …\n\n| Option | Notes |\n| --- | --- |"
+                    "## Sources\n- …\n\nMark ==important== text with the highlighter."
                   }
                   aria-invalid={Boolean(errors.markdown)}
                   disabled={pending}
-                  className="min-h-48 font-mono text-[0.82rem] leading-relaxed"
-                  {...register("markdown")}
+                  className="min-h-48 rounded-t-none font-mono text-[0.82rem] leading-relaxed"
+                  {...markdownField}
+                  ref={(el) => {
+                    markdownField.ref(el);
+                    markdownRef.current = el;
+                  }}
+                  onKeyDown={(event) => {
+                    handleMarkdownShortcut(event);
+                  }}
                 />
               </TabsContent>
               <TabsContent value="preview">
