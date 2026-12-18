@@ -1,6 +1,15 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   CheckIcon,
   CopyIcon,
@@ -15,8 +24,7 @@ import { useRouter } from "nextjs-toploader/app";
 import { toast } from "sonner";
 
 import { deletePrompt, setPromptStarred } from "@/actions/prompts";
-import { MarkdownPreview } from "@/components/prompts/markdown-preview";
-import { PromptFormDialog } from "@/components/prompts/prompt-form-dialog";
+import { LazyMarkdownPreview } from "@/components/prompts/lazy-markdown-preview";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,6 +42,15 @@ import { PROMPT_LIMITS } from "@/constants/prompts";
 import { useActionToast } from "@/hooks/use-action-toast";
 import { cn } from "@/lib/utils";
 import type { Prompt } from "@/types/prompt";
+
+// Loaded the first time the dialog opens (keeps forms out of the page bundle).
+const PromptFormDialog = dynamic(
+  () =>
+    import("@/components/prompts/prompt-form-dialog").then(
+      (m) => m.PromptFormDialog,
+    ),
+  { loading: () => null },
+);
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -104,6 +121,118 @@ function QuickCopyButton({ title, text }: { title: string; text: string }) {
   );
 }
 
+/** One list card. Memoized: only rows whose prompt or selection changed re-render. */
+const PromptRow = memo(function PromptRow({
+  prompt: p,
+  active,
+  onSelect,
+}: {
+  prompt: Prompt;
+  active: boolean;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => onSelect(p.id)}
+        aria-current={active ? "true" : undefined}
+        className={cn(
+          "flex w-full min-w-0 items-start gap-2.5 rounded-lg border py-2.5 pr-11 pl-3 text-left transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+          active
+            ? "border-primary/50 bg-primary/10"
+            : "border-transparent bg-card hover:border-border hover:bg-muted/50",
+        )}
+      >
+        <StarIcon
+          aria-label={p.isStarred ? "Starred" : undefined}
+          aria-hidden={!p.isStarred}
+          className={cn(
+            "mt-0.5 size-4 shrink-0",
+            p.isStarred
+              ? "fill-amber-400 text-amber-500"
+              : "text-muted-foreground/40",
+          )}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-foreground">
+            {p.title}
+          </span>
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+            {snippetOf(p.prompt) || "—"}
+          </span>
+        </span>
+      </button>
+      <QuickCopyButton title={p.title} text={p.prompt} />
+    </>
+  );
+});
+
+const ROW_HEIGHT = 62;
+const ROW_GAP = 6;
+
+/**
+ * The scrollable prompt list, virtualized: only the rows in (and just
+ * around) the visible window are in the DOM, however many prompts there are.
+ */
+function PromptList({
+  prompts,
+  selectedId,
+  onSelect,
+}: {
+  prompts: Prompt[];
+  selectedId: string | undefined;
+  onSelect: (id: string) => void;
+}) {
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Virtual returns fresh values each render by design.
+  const virtualizer = useVirtualizer({
+    count: prompts.length,
+    getScrollElement: () => scroller,
+    estimateSize: () => ROW_HEIGHT,
+    gap: ROW_GAP,
+    overscan: 6,
+    getItemKey: (index) => prompts[index].id,
+    // Server render / first paint: show the rows that fit the list box.
+    initialRect: { width: 320, height: 416 },
+  });
+
+  return (
+    <div
+      ref={setScroller}
+      className="max-h-[26rem] min-w-0 overflow-x-hidden overflow-y-auto pr-1 lg:max-h-[calc(100dvh-14rem)]"
+    >
+      <ul
+        className="relative w-full"
+        style={{ height: virtualizer.getTotalSize() }}
+      >
+        {virtualizer.getVirtualItems().map((row) => {
+          const p = prompts[row.index];
+          return (
+            <li
+              key={row.key}
+              data-index={row.index}
+              ref={virtualizer.measureElement}
+              aria-setsize={prompts.length}
+              aria-posinset={row.index + 1}
+              className="absolute top-0 left-0 w-full min-w-0"
+              style={{ transform: `translateY(${row.start}px)` }}
+            >
+              <div className="relative min-w-0">
+                <PromptRow
+                  prompt={p}
+                  active={p.id === selectedId}
+                  onSelect={onSelect}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /**
  * The user's prompts: a list on the left, the selected prompt on the right
  * with Copy, Star and Preview / Markdown tabs. `editable` adds create, edit
@@ -135,7 +264,12 @@ export function PromptsWorkspace({
   const all = useMemo(
     () =>
       prompts
-        .map((p) => ({ ...p, isStarred: starOverrides[p.id] ?? p.isStarred }))
+        // Keep untouched objects as they are, so memoized rows skip them.
+        .map((p) =>
+          p.id in starOverrides && starOverrides[p.id] !== p.isStarred
+            ? { ...p, isStarred: starOverrides[p.id] }
+            : p,
+        )
         .sort(
           (a, b) =>
             Number(b.isStarred) - Number(a.isStarred) ||
@@ -144,8 +278,10 @@ export function PromptsWorkspace({
     [prompts, starOverrides],
   );
 
+  // The input updates at once; filtering follows as a low-priority render.
+  const deferredQuery = useDeferredValue(query);
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     return all.filter(
       (p) =>
         (!starredOnly || p.isStarred) &&
@@ -153,19 +289,19 @@ export function PromptsWorkspace({
           p.title.toLowerCase().includes(q) ||
           p.prompt.toLowerCase().includes(q)),
     );
-  }, [all, query, starredOnly]);
+  }, [all, deferredQuery, starredOnly]);
 
   const selected =
     visible.find((p) => p.id === selectedId) ?? visible[0] ?? undefined;
   const starredCount = all.filter((p) => p.isStarred).length;
 
-  function select(id: string) {
+  const select = useCallback((id: string) => {
     setSelectedId(id);
     // On small screens the panel is below the list: bring it into view.
     if (window.matchMedia("(max-width: 1023px)").matches) {
       panel.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  }
+  }, []);
 
   async function toggleStar(prompt: Prompt) {
     const next = !prompt.isStarred;
@@ -243,46 +379,11 @@ export function PromptsWorkspace({
               : "No prompts match."}
           </p>
         ) : (
-          <ul className="grid max-h-[26rem] min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 overflow-x-hidden overflow-y-auto pr-1 lg:max-h-[calc(100dvh-14rem)]">
-            {visible.map((p) => {
-              const active = p.id === selected?.id;
-              return (
-                <li key={p.id} className="relative min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => select(p.id)}
-                    aria-current={active ? "true" : undefined}
-                    className={cn(
-                      "flex w-full min-w-0 items-start gap-2.5 rounded-lg border py-2.5 pr-11 pl-3 text-left transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                      active
-                        ? "border-primary/50 bg-primary/10"
-                        : "border-transparent bg-card hover:border-border hover:bg-muted/50",
-                    )}
-                  >
-                    <StarIcon
-                      aria-label={p.isStarred ? "Starred" : undefined}
-                      aria-hidden={!p.isStarred}
-                      className={cn(
-                        "mt-0.5 size-4 shrink-0",
-                        p.isStarred
-                          ? "fill-amber-400 text-amber-500"
-                          : "text-muted-foreground/40",
-                      )}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-foreground">
-                        {p.title}
-                      </span>
-                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                        {snippetOf(p.prompt) || "—"}
-                      </span>
-                    </span>
-                  </button>
-                  <QuickCopyButton title={p.title} text={p.prompt} />
-                </li>
-              );
-            })}
-          </ul>
+          <PromptList
+            prompts={visible}
+            selectedId={selected?.id}
+            onSelect={select}
+          />
         )}
       </div>
 
@@ -360,7 +461,7 @@ export function PromptsWorkspace({
                 <TabsTrigger value="markdown">Markdown</TabsTrigger>
               </TabsList>
               <TabsContent value="preview" className="mt-3">
-                <MarkdownPreview source={selected.prompt} />
+                <LazyMarkdownPreview source={selected.prompt} />
               </TabsContent>
               <TabsContent value="markdown" className="mt-3">
                 <pre className="overflow-x-auto rounded-lg border bg-muted/50 p-4 font-mono text-[0.8rem] leading-relaxed whitespace-pre-wrap text-foreground">
@@ -388,7 +489,7 @@ export function PromptsWorkspace({
         )}
       </section>
 
-      {editable ? (
+      {editable && formOpen ? (
         <PromptFormDialog
           key={editing?.id ?? "new"}
           open={formOpen}

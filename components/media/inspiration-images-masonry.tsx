@@ -50,7 +50,8 @@ export function InspirationImagesMasonry({
         />
       ) : null}
       <Masonry
-        key={active}
+        resetKey={active}
+        itemLabel="images"
         items={shown.map((image, index) => ({
           key: image.id,
           heightRatio: tileHeightRatio(image),

@@ -1,10 +1,18 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useDeferredValue,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "nextjs-toploader/app";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch, type Control } from "react-hook-form";
 
 import {
   createResearch,
@@ -22,7 +30,7 @@ import {
   handleMarkdownShortcut,
   MarkdownToolbar,
 } from "@/components/markdown/markdown-toolbar";
-import { MarkdownPreview } from "@/components/prompts/markdown-preview";
+import { LazyMarkdownPreview } from "@/components/prompts/lazy-markdown-preview";
 import { RichTextEditor } from "@/components/rich-text/rich-text-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -99,6 +107,90 @@ async function saveCover(
   return { ok: true, path: upload.path, uploaded: upload.path };
 }
 
+/*
+ * The pieces below each watch only the fields they show, so a keystroke in
+ * the editor or the markdown box re-renders a small part of the form, not
+ * the whole page (editor, cover, toolbars…).
+ */
+
+/** Suggested title from the first words of the text (deferred while typing). */
+function useSuggestedTitle(control: Control<ResearchFormInput>) {
+  const [body, markdown] = useWatch({ control, name: ["body", "markdown"] });
+  const text = useDeferredValue(`${body ?? ""}\u0000${markdown ?? ""}`);
+  return useMemo(() => {
+    const [html, md] = text.split("\u0000");
+    return autoTitle(htmlToText(html) || markdownToPlain(md));
+  }, [text]);
+}
+
+/** Title input whose placeholder shows the suggested title. */
+function TitleInput({
+  control,
+  ...props
+}: ComponentProps<typeof Input> & {
+  control: Control<ResearchFormInput>;
+}) {
+  const suggested = useSuggestedTitle(control);
+  return <Input {...props} placeholder={suggested || "Untitled research"} />;
+}
+
+/** "Title (optional) · will be …" hint under the title. */
+function TitleHint({
+  id,
+  control,
+}: {
+  id: string;
+  control: Control<ResearchFormInput>;
+}) {
+  const title = useWatch({ control, name: "title" });
+  const suggested = useSuggestedTitle(control);
+  return (
+    <p id={id} className="truncate text-xs text-muted-foreground">
+      {title?.trim()
+        ? "Title"
+        : suggested
+          ? `Title (optional) · will be “${suggested}”`
+          : "Title (optional) · the first words of your text are used"}
+    </p>
+  );
+}
+
+/** Markdown character count. */
+function MarkdownCount({ control }: { control: Control<ResearchFormInput> }) {
+  const length = useWatch({ control, name: "markdown" })?.length ?? 0;
+  return (
+    <span
+      className={cn(
+        "text-xs tabular-nums",
+        length > RESEARCH_LIMITS.markdownMax
+          ? "text-destructive"
+          : "text-muted-foreground",
+      )}
+    >
+      {length.toLocaleString("en-US")} /{" "}
+      {RESEARCH_LIMITS.markdownMax.toLocaleString("en-US")}
+    </span>
+  );
+}
+
+/** Rendered markdown (only mounted while the Preview tab is open). */
+function MarkdownPreviewPane({
+  control,
+}: {
+  control: Control<ResearchFormInput>;
+}) {
+  const markdown = useWatch({ control, name: "markdown" });
+  return (
+    <div className="min-h-[40vh] rounded-md border bg-background p-5">
+      {markdown?.trim() ? (
+        <LazyMarkdownPreview source={markdown} />
+      ) : (
+        <p className="text-sm text-muted-foreground">Nothing to preview yet.</p>
+      )}
+    </div>
+  );
+}
+
 /**
  * Full-page research form (new research, and a research's page in Edit
  * mode): a large title, category + cover side by side, a tall rich-text
@@ -135,14 +227,9 @@ export function ResearchForm({
     reValidateMode: "onChange",
     defaultValues: defaultsOf(research),
   });
-  const [title, body, markdown] = useWatch({
-    control,
-    name: ["title", "body", "markdown"],
-  });
-  const suggestedTitle = useMemo(
-    () => autoTitle(htmlToText(body ?? "") || markdownToPlain(markdown ?? "")),
-    [body, markdown],
-  );
+  // Bumped by "Discard changes" to reload the editor with the saved text
+  // (the editor keeps its own content after it starts).
+  const [editorKey, setEditorKey] = useState(0);
 
   const coverChanged =
     cover.kind === "new" ||
@@ -192,7 +279,6 @@ export function ResearchForm({
 
   const busy = pending || optimizing;
   const markdownField = register("markdown");
-  const mdLength = markdown?.length ?? 0;
 
   return (
     <form
@@ -205,27 +291,18 @@ export function ResearchForm({
         <Label htmlFor={`${ids}-title`} className="sr-only">
           Title
         </Label>
-        <Input
+        <TitleInput
+          control={control}
           id={`${ids}-title`}
           autoComplete="off"
           maxLength={RESEARCH_LIMITS.titleMax}
-          placeholder={suggestedTitle || "Untitled research"}
           aria-invalid={Boolean(errors.title)}
           aria-describedby={`${ids}-title-hint`}
           readOnly={pending}
           className="h-auto rounded-none border-0 border-b bg-transparent px-0 py-2 font-heading text-2xl font-semibold tracking-tight shadow-none placeholder:text-muted-foreground/60 focus-visible:border-primary focus-visible:ring-0 md:text-4xl dark:bg-transparent"
           {...register("title")}
         />
-        <p
-          id={`${ids}-title-hint`}
-          className="truncate text-xs text-muted-foreground"
-        >
-          {title?.trim()
-            ? "Title"
-            : suggestedTitle
-              ? `Title (optional) · will be “${suggestedTitle}”`
-              : "Title (optional) · the first words of your text are used"}
-        </p>
+        <TitleHint id={`${ids}-title-hint`} control={control} />
         <FieldError message={errors.title?.message} />
       </div>
 
@@ -273,6 +350,7 @@ export function ResearchForm({
       <div className="grid gap-2">
         <Label id={`${ids}-body-label`}>Research text</Label>
         <Controller
+          key={editorKey}
           control={control}
           name="body"
           render={({ field }) => (
@@ -299,17 +377,7 @@ export function ResearchForm({
               (optional)
             </span>
           </Label>
-          <span
-            className={cn(
-              "text-xs tabular-nums",
-              mdLength > RESEARCH_LIMITS.markdownMax
-                ? "text-destructive"
-                : "text-muted-foreground",
-            )}
-          >
-            {mdLength.toLocaleString("en-US")} /{" "}
-            {RESEARCH_LIMITS.markdownMax.toLocaleString("en-US")}
-          </span>
+          <MarkdownCount control={control} />
         </div>
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
@@ -345,15 +413,7 @@ export function ResearchForm({
             <MarkdownSelectionToolbar textareaRef={markdownRef} />
           </TabsContent>
           <TabsContent value="preview">
-            <div className="min-h-[40vh] rounded-md border bg-background p-5">
-              {markdown?.trim() ? (
-                <MarkdownPreview source={markdown} />
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Nothing to preview yet.
-                </p>
-              )}
-            </div>
+            <MarkdownPreviewPane control={control} />
           </TabsContent>
         </Tabs>
         <FieldError message={errors.markdown?.message} />
@@ -387,6 +447,7 @@ export function ResearchForm({
                   if (!window.confirm("Discard your unsaved changes?")) return;
                   reset(defaultsOf(research));
                   setCover(coverOf(research));
+                  setEditorKey((k) => k + 1);
                 }}
               >
                 Discard changes

@@ -1,11 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { EllipsisVerticalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
 
 import { deletePricing } from "@/actions/pricings";
-import { PricingFormDialog } from "@/components/pricings/pricing-form-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +25,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useActionToast } from "@/hooks/use-action-toast";
 import type { MyPricing } from "@/types/my-pricing";
+
+// Loaded the first time the dialog opens (keeps forms out of the page bundle).
+const PricingFormDialog = dynamic(
+  () =>
+    import("@/components/pricings/pricing-form-dialog").then(
+      (m) => m.PricingFormDialog,
+    ),
+  { loading: () => null },
+);
 
 /** ⋮ menu on a pricing card in edit mode: edit / delete. */
 export function PricingActions({ pricing }: { pricing: MyPricing }) {
@@ -72,12 +81,13 @@ export function PricingActions({ pricing }: { pricing: MyPricing }) {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <PricingFormDialog
-        key={editOpen ? "open" : "closed"}
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        pricing={pricing}
-      />
+      {editOpen ? (
+        <PricingFormDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          pricing={pricing}
+        />
+      ) : null}
 
       <AlertDialog
         open={deleteOpen}

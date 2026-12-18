@@ -1,11 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { EllipsisIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
 
 import { deleteInspirationImage } from "@/actions/inspiration-images";
-import { InspirationImageFormDialog } from "@/components/media/inspiration-image-form-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +25,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useActionToast } from "@/hooks/use-action-toast";
 import type { InspirationImage } from "@/types/inspiration-image";
+
+// Loaded the first time the dialog opens (keeps forms out of the page bundle).
+const InspirationImageFormDialog = dynamic(
+  () =>
+    import("@/components/media/inspiration-image-form-dialog").then(
+      (m) => m.InspirationImageFormDialog,
+    ),
+  { loading: () => null },
+);
 
 /** Edit / delete menu shown on an image tile in edit mode. */
 export function InspirationImageActions({
@@ -78,13 +87,14 @@ export function InspirationImageActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <InspirationImageFormDialog
-        key={editOpen ? "open" : "closed"}
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        categories={categories}
-        image={image}
-      />
+      {editOpen ? (
+        <InspirationImageFormDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          categories={categories}
+          image={image}
+        />
+      ) : null}
 
       <AlertDialog
         open={deleteOpen}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { memo, useCallback, useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   BookOpenTextIcon,
@@ -104,6 +104,38 @@ function CategorySelect({
 }
 
 /**
+ * One card with its star and menu. Memoized: typing in the search, toggling
+ * a star or loading the next page only re-renders cards whose props changed.
+ */
+const ResearchGridCard = memo(function ResearchGridCard({
+  research,
+  query,
+  editable,
+  onStarChange,
+}: {
+  research: ResearchSummary;
+  query: string;
+  editable: boolean;
+  onStarChange: (id: string, starred: boolean) => void;
+}) {
+  return (
+    <ResearchCard
+      research={research}
+      query={query}
+      star={
+        <ResearchStarButton
+          id={research.id}
+          title={research.title}
+          starred={research.isStarred}
+          onChange={(starred) => onStarChange(research.id, starred)}
+        />
+      }
+      actions={editable ? <ResearchCardActions research={research} /> : null}
+    />
+  );
+});
+
+/**
  * The researches grid: search (with the results dropdown), category tabs and
  * cards. Typing filters the cards by title / category; when nothing matches
  * there, the cards found by the full-text search are shown instead.
@@ -121,11 +153,24 @@ export function ResearchesWorkspace({
   const [deep, setDeep] = useState<ResearchSearchResponse | null>(null);
   // Optimistic stars so starred cards jump to the front at once.
   const [stars, setStars] = useState<Record<string, boolean>>({});
+  const onStarChange = useCallback(
+    (id: string, starred: boolean) =>
+      setStars((s) => ({ ...s, [id]: starred })),
+    [],
+  );
+  // The input updates at once; the (heavier) card filtering follows as a
+  // low-priority render that the next keystroke can interrupt.
+  const deferredQuery = useDeferredValue(query);
 
   const all = useMemo(
     () =>
       researches
-        .map((r) => ({ ...r, isStarred: stars[r.id] ?? r.isStarred }))
+        // Keep untouched objects as they are, so memoized cards skip them.
+        .map((r) =>
+          r.id in stars && stars[r.id] !== r.isStarred
+            ? { ...r, isStarred: stars[r.id] }
+            : r,
+        )
         .sort(
           (a, b) =>
             Number(b.isStarred) - Number(a.isStarred) ||
@@ -138,15 +183,20 @@ export function ResearchesWorkspace({
     [researches],
   );
   const active = categories.includes(category) ? category : ALL_CATEGORIES;
-  const inCategory =
-    active === ALL_CATEGORIES
-      ? all
-      : all.filter((r) => r.category.trim() === active);
+  const inCategory = useMemo(
+    () =>
+      active === ALL_CATEGORIES
+        ? all
+        : all.filter((r) => r.category.trim() === active),
+    [all, active],
+  );
 
-  const q = query.trim();
-  const byTitle = q
-    ? inCategory.filter((r) => matchesTitleOrCategory(r, q))
-    : inCategory;
+  const q = deferredQuery.trim();
+  const byTitle = useMemo(
+    () =>
+      q ? inCategory.filter((r) => matchesTitleOrCategory(r, q)) : inCategory,
+    [inCategory, q],
+  );
   // Nothing in titles / categories: fall back to the full-text matches.
   const deepIds =
     q && byTitle.length === 0 && deep?.mode === "text" && deep.query === q
@@ -249,27 +299,19 @@ export function ResearchesWorkspace({
         </div>
       ) : (
         <Masonry
-          key={`${active}-${q}`}
+          // Same list instance while typing (no remounts); a new filter
+          // starts again from the first page.
+          resetKey={`${active}-${q}`}
+          itemLabel="researches"
           items={shown.map((research) => ({
             key: research.id,
             heightRatio: estimateHeightRatio(research),
             node: (
-              <ResearchCard
+              <ResearchGridCard
                 research={research}
                 query={deepIds ? "" : q}
-                star={
-                  <ResearchStarButton
-                    id={research.id}
-                    title={research.title}
-                    starred={research.isStarred}
-                    onChange={(starred) =>
-                      setStars((s) => ({ ...s, [research.id]: starred }))
-                    }
-                  />
-                }
-                actions={
-                  editable ? <ResearchCardActions research={research} /> : null
-                }
+                editable={editable}
+                onStarChange={onStarChange}
               />
             ),
           }))}

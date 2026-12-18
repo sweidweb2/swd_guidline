@@ -1,5 +1,5 @@
 import { AdminOnly } from "@/components/marketing/admin-only";
-import { CreateInspirationDialog } from "@/components/marketing/create-inspiration-dialog";
+import { LazyCreateInspirationDialog } from "@/components/marketing/lazy-create-inspiration-dialog";
 import { InspirationsGrid } from "@/components/marketing/inspirations-grid";
 import { getInspirationCategories, getInspirations } from "@/data/inspirations";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
@@ -28,7 +28,7 @@ export default async function InspirationsPage() {
         categories={categories}
         actions={
           <AdminOnly>
-            <CreateInspirationDialog categories={categories} />
+            <LazyCreateInspirationDialog categories={categories} />
           </AdminOnly>
         }
       />

@@ -7,6 +7,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 
 import { createStandard, updateStandard } from "@/actions/standards";
 import { FieldError } from "@/components/forms/field-error";
+import { CharCount } from "@/components/forms/watched";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -92,7 +93,6 @@ export function StandardFormDialog({
     reValidateMode: "onChange",
     defaultValues: defaults,
   });
-  const note = useWatch({ control, name: "note" }) ?? "";
   const isRange = useWatch({ control, name: "isRange" }) ?? false;
 
   // Parent choices: never itself or its own children, and never so deep
@@ -314,9 +314,11 @@ export function StandardFormDialog({
           <div className="grid gap-2">
             <div className="flex items-baseline justify-between gap-2">
               <Label htmlFor={`${ids}-note`}>Note</Label>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {note.length} / {STANDARD_LIMITS.noteMax}
-              </span>
+              <CharCount
+                control={control}
+                name="note"
+                max={STANDARD_LIMITS.noteMax}
+              />
             </div>
             <Textarea
               id={`${ids}-note`}

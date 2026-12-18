@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState, useTransition } from "react";
 import {
   ArrowDownIcon,
@@ -14,7 +15,6 @@ import { toast } from "sonner";
 import { deleteCv, deleteCvSection, moveCvSection } from "@/actions/cv";
 import { BarPortal } from "@/components/content/bar-slot";
 import { CvActionsMenu } from "@/components/cv/cv-actions-menu";
-import { CvFormDialog } from "@/components/cv/cv-form-dialog";
 import { CvPageCount } from "@/components/cv/cv-pages";
 import { CvSectionForm } from "@/components/cv/cv-section-form";
 import { CvHeader, CvSectionHeading } from "@/components/cv/cv-view";
@@ -33,6 +33,12 @@ import { CV_SECTION_LIMITS } from "@/constants/cv";
 import { publicPath } from "@/constants/routes";
 import { useActionToast } from "@/hooks/use-action-toast";
 import type { Cv, CvSection } from "@/types/cv";
+
+// Loaded the first time the dialog opens (keeps forms out of the page bundle).
+const CvFormDialog = dynamic(
+  () => import("@/components/cv/cv-form-dialog").then((m) => m.CvFormDialog),
+  { loading: () => null },
+);
 
 type Editing = { kind: "new" } | { kind: "section"; id: string } | null;
 
@@ -129,12 +135,13 @@ export function CvEditor({ cv }: { cv: Cv }) {
         )}
       </div>
 
-      <CvFormDialog
-        key={detailsOpen ? "open" : "closed"}
-        open={detailsOpen}
-        onOpenChange={setDetailsOpen}
-        cv={cv}
-      />
+      {detailsOpen ? (
+        <CvFormDialog
+          open={detailsOpen}
+          onOpenChange={setDetailsOpen}
+          cv={cv}
+        />
+      ) : null}
 
       <AlertDialog
         open={deleteOpen}

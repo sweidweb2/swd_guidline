@@ -1,11 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { EllipsisIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
 
 import { deleteIllustration } from "@/actions/illustrations";
-import { IllustrationFormDialog } from "@/components/media/illustration-form-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +25,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useActionToast } from "@/hooks/use-action-toast";
 import type { Illustration } from "@/types/illustration";
+
+// Loaded the first time the dialog opens (keeps forms out of the page bundle).
+const IllustrationFormDialog = dynamic(
+  () =>
+    import("@/components/media/illustration-form-dialog").then(
+      (m) => m.IllustrationFormDialog,
+    ),
+  { loading: () => null },
+);
 
 /** Edit / delete menu shown on an illustration card in edit mode. */
 export function IllustrationActions({
@@ -76,12 +85,13 @@ export function IllustrationActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <IllustrationFormDialog
-        key={editOpen ? "open" : "closed"}
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        illustration={illustration}
-      />
+      {editOpen ? (
+        <IllustrationFormDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          illustration={illustration}
+        />
+      ) : null}
 
       <AlertDialog
         open={deleteOpen}
