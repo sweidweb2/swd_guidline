@@ -173,6 +173,28 @@ function MarkdownCount({ control }: { control: Control<ResearchFormInput> }) {
   );
 }
 
+/** Small dot on a content tab when that field has something in it. */
+function ContentDot({
+  control,
+  name,
+}: {
+  control: Control<ResearchFormInput>;
+  name: "body" | "markdown";
+}) {
+  const value = useWatch({ control, name }) ?? "";
+  const filled =
+    name === "body"
+      ? htmlToText(value).trim() !== "" || /<img\b/i.test(value)
+      : value.trim() !== "";
+  if (!filled) return null;
+  return (
+    <>
+      <span aria-hidden className="size-1.5 rounded-full bg-primary" />
+      <span className="sr-only">(has content)</span>
+    </>
+  );
+}
+
 /** Rendered markdown (only mounted while the Preview tab is open). */
 function MarkdownPreviewPane({
   control,
@@ -214,6 +236,10 @@ export function ResearchForm({
   const [cover, setCover] = useState<CoverState>(() => coverOf(research));
   const [optimizing, setOptimizing] = useState(false);
   const [tab, setTab] = useState("write");
+  // Open on markdown only when that's all the research has.
+  const [contentTab, setContentTab] = useState(() =>
+    research?.markdown?.trim() && !research.body?.trim() ? "markdown" : "text",
+  );
   const markdownRef = useRef<HTMLTextAreaElement | null>(null);
   const {
     register,
@@ -283,7 +309,10 @@ export function ResearchForm({
   return (
     <form
       className="flex min-w-0 flex-col gap-7"
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(onSubmit, (invalid) => {
+        // A markdown error on the hidden tab: bring it into view.
+        if (invalid.markdown && !invalid.body) setContentTab("markdown");
+      })}
       noValidate
     >
       {/* Title */}
@@ -346,78 +375,100 @@ export function ResearchForm({
         </div>
       </div>
 
-      {/* Rich text */}
-      <div className="grid gap-2">
-        <Label id={`${ids}-body-label`}>Research text</Label>
-        <Controller
-          key={editorKey}
-          control={control}
-          name="body"
-          render={({ field }) => (
-            <RichTextEditor
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              disabled={pending}
-              invalid={Boolean(errors.body)}
-              aria-labelledby={`${ids}-body-label`}
-              contentClassName="[&_.ProseMirror]:min-h-[55vh] [&_.ProseMirror]:text-base"
-            />
-          )}
-        />
+      {/* Content: the rich text and the markdown share one spot, switched by
+          tabs. Both stay mounted (forceMount) so each keeps its value and
+          stays registered while the other is shown; both are saved. */}
+      <Tabs value={contentTab} onValueChange={setContentTab} className="gap-3">
+        <TabsList variant="line" aria-label="Research content">
+          <TabsTrigger value="text" id={`${ids}-body-label`}>
+            Research text
+            <ContentDot control={control} name="body" />
+          </TabsTrigger>
+          <TabsTrigger value="markdown">
+            Markdown
+            <ContentDot control={control} name="markdown" />
+          </TabsTrigger>
+        </TabsList>
+        {/* Shown on both tabs: "write one or the other" spans both fields. */}
         <FieldError message={errors.body?.message} />
-      </div>
 
-      {/* Markdown */}
-      <div className="grid gap-2">
-        <div className="flex items-end justify-between gap-3">
-          <Label htmlFor={`${ids}-markdown`}>
-            Markdown{" "}
-            <span className="font-normal text-muted-foreground">
-              (optional)
-            </span>
-          </Label>
-          <MarkdownCount control={control} />
-        </div>
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList>
-            <TabsTrigger value="write">Write</TabsTrigger>
-            <TabsTrigger value="preview">Preview</TabsTrigger>
-          </TabsList>
-          {/* forceMount keeps the textarea registered while previewing. */}
-          <TabsContent
-            value="write"
-            forceMount
-            className="data-[state=inactive]:hidden"
-          >
-            <MarkdownToolbar textareaRef={markdownRef} disabled={pending} />
-            <Textarea
-              id={`${ids}-markdown`}
-              rows={18}
-              spellCheck={false}
-              placeholder={
-                "## Sources\n- …\n\nMark ==important== text with the highlighter."
-              }
-              aria-invalid={Boolean(errors.markdown)}
-              readOnly={pending}
-              className="min-h-[40vh] rounded-t-none font-mono text-sm leading-relaxed"
-              {...markdownField}
-              ref={(el) => {
-                markdownField.ref(el);
-                markdownRef.current = el;
-              }}
-              onKeyDown={(event) => {
-                handleMarkdownShortcut(event);
-              }}
-            />
-            <MarkdownSelectionToolbar textareaRef={markdownRef} />
-          </TabsContent>
-          <TabsContent value="preview">
-            <MarkdownPreviewPane control={control} />
-          </TabsContent>
-        </Tabs>
-        <FieldError message={errors.markdown?.message} />
-      </div>
+        <TabsContent
+          value="text"
+          forceMount
+          className="grid gap-2 data-[state=inactive]:hidden"
+        >
+          <Controller
+            key={editorKey}
+            control={control}
+            name="body"
+            render={({ field }) => (
+              <RichTextEditor
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                disabled={pending}
+                invalid={Boolean(errors.body)}
+                aria-labelledby={`${ids}-body-label`}
+                contentClassName="[&_.ProseMirror]:min-h-[55vh] [&_.ProseMirror]:text-base"
+              />
+            )}
+          />
+        </TabsContent>
+
+        <TabsContent
+          value="markdown"
+          forceMount
+          className="grid gap-2 data-[state=inactive]:hidden"
+        >
+          <div className="flex items-end justify-between gap-3">
+            <Label htmlFor={`${ids}-markdown`}>
+              Markdown{" "}
+              <span className="font-normal text-muted-foreground">
+                (shown after the research text)
+              </span>
+            </Label>
+            <MarkdownCount control={control} />
+          </div>
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList>
+              <TabsTrigger value="write">Write</TabsTrigger>
+              <TabsTrigger value="preview">Preview</TabsTrigger>
+            </TabsList>
+            {/* forceMount keeps the textarea registered while previewing. */}
+            <TabsContent
+              value="write"
+              forceMount
+              className="data-[state=inactive]:hidden"
+            >
+              <MarkdownToolbar textareaRef={markdownRef} disabled={pending} />
+              <Textarea
+                id={`${ids}-markdown`}
+                rows={18}
+                spellCheck={false}
+                placeholder={
+                  "## Sources\n- …\n\nMark ==important== text with the highlighter."
+                }
+                aria-invalid={Boolean(errors.markdown)}
+                readOnly={pending}
+                className="min-h-[40vh] rounded-t-none font-mono text-sm leading-relaxed"
+                {...markdownField}
+                ref={(el) => {
+                  markdownField.ref(el);
+                  markdownRef.current = el;
+                }}
+                onKeyDown={(event) => {
+                  handleMarkdownShortcut(event);
+                }}
+              />
+              <MarkdownSelectionToolbar textareaRef={markdownRef} />
+            </TabsContent>
+            <TabsContent value="preview">
+              <MarkdownPreviewPane control={control} />
+            </TabsContent>
+          </Tabs>
+          <FieldError message={errors.markdown?.message} />
+        </TabsContent>
+      </Tabs>
 
       {/* Save bar: pinned to the bottom of the screen while the form is in
           view, resting at the end of the form otherwise. */}
