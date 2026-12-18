@@ -68,7 +68,7 @@ export function SiteNavbar({ labels, anonymous = false }: SiteNavbarProps) {
       variant="default"
       size="sm"
       asChild
-      className="min-h-11 w-full justify-center lg:min-h-8 lg:w-auto"
+      className="min-h-11 w-full justify-center xl:min-h-8 xl:w-auto"
     >
       <Link href={dashboardHref} onClick={() => setOpen(false)}>
         {labels.dashboard?.label ?? "Dashboard"}
@@ -79,7 +79,7 @@ export function SiteNavbar({ labels, anonymous = false }: SiteNavbarProps) {
       variant="default"
       size="sm"
       asChild
-      className="min-h-11 w-full justify-center lg:min-h-8 lg:w-auto"
+      className="min-h-11 w-full justify-center xl:min-h-8 xl:w-auto"
     >
       <Link href={loginHref} onClick={() => setOpen(false)}>
         {labels.login?.label ?? "Login"}
@@ -89,17 +89,17 @@ export function SiteNavbar({ labels, anonymous = false }: SiteNavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto flex h-14 w-full max-w-screen-2xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:gap-6">
         <Link
           href={firstHref(labels)}
-          className="font-heading flex shrink-0 items-center gap-2 justify-self-start text-sm font-semibold tracking-tight"
+          className="font-heading flex shrink-0 items-center gap-2 justify-self-start text-sm font-semibold tracking-tight whitespace-nowrap"
         >
           <BrandLogo priority className="size-8" />
           <span>{labels.brand}</span>
         </Link>
 
         <nav
-          className="hidden items-center justify-center gap-1 lg:flex"
+          className="hidden items-center justify-center gap-1 xl:flex 2xl:gap-2"
           aria-label="Primary"
         >
           {items.map((entry) =>
@@ -127,13 +127,13 @@ export function SiteNavbar({ labels, anonymous = false }: SiteNavbarProps) {
           )}
         </nav>
 
-        <div className="hidden items-center gap-1 justify-self-end lg:flex">
+        <div className="hidden items-center gap-1 justify-self-end xl:flex">
           <ViewModeToggle className="mr-1" />
           <ThemeToggle />
           {authLinks}
         </div>
 
-        <div className="flex items-center gap-1 lg:hidden">
+        <div className="flex items-center gap-1 xl:hidden">
           <ViewModeToggle />
           <ThemeToggle />
           <Sheet open={open} onOpenChange={setOpen}>
