@@ -16,6 +16,7 @@ import {
   type CoverState,
 } from "@/components/forms/cover-image-field";
 import { FieldError } from "@/components/forms/field-error";
+import { MarkdownSelectionToolbar } from "@/components/markdown/markdown-selection-toolbar";
 import {
   handleMarkdownShortcut,
   MarkdownToolbar,
@@ -350,6 +351,7 @@ export function ResearchFormDialog({
                     handleMarkdownShortcut(event);
                   }}
                 />
+                <MarkdownSelectionToolbar textareaRef={markdownRef} />
               </TabsContent>
               <TabsContent value="preview">
                 <div className="min-h-48 rounded-md border bg-background p-4">

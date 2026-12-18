@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  clearInlineFormatting,
   insertCode,
   insertLink,
   prefixLines,
@@ -81,5 +82,17 @@ describe("insertLink / insertCode", () => {
     );
     const multi = "a\nb";
     expect(apply(multi, insertCode(multi, 0, 3))).toBe("```\n[a\nb]\n```\n");
+  });
+});
+
+describe("clearInlineFormatting", () => {
+  it("strips inline markers, including ones just outside the selection", () => {
+    const v = "a ==**key** *point*== b";
+    expect(apply(v, clearInlineFormatting(v, 4, 19))).toBe("a [key point] b");
+  });
+
+  it("keeps list markers", () => {
+    const v = "- **one**";
+    expect(apply(v, clearInlineFormatting(v, 0, v.length))).toBe("[- one]");
   });
 });
