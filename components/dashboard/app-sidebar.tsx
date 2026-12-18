@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ContactRoundIcon,
   DatabaseBackupIcon,
   FolderTreeIcon,
   LayoutTemplateIcon,
@@ -33,6 +34,7 @@ const NAV_ICONS: Record<
   [ROUTES.backup]: DatabaseBackupIcon,
   [ROUTES.storageMap]: FolderTreeIcon,
   [ROUTES.sections]: LayoutTemplateIcon,
+  [ROUTES.crm]: ContactRoundIcon,
   [ROUTES.users]: UsersIcon,
 };
 

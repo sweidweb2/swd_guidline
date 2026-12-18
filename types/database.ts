@@ -497,6 +497,46 @@ export type Database = {
         };
         Relationships: [];
       };
+      startup_investors: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          goal: string | null;
+          id: string;
+          name: string;
+          note: string | null;
+          referral_link: string | null;
+          referral_platform: string | null;
+          updated_at: string;
+          website: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          goal?: string | null;
+          id?: string;
+          name: string;
+          note?: string | null;
+          referral_link?: string | null;
+          referral_platform?: string | null;
+          updated_at?: string;
+          website?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          goal?: string | null;
+          id?: string;
+          name?: string;
+          note?: string | null;
+          referral_link?: string | null;
+          referral_platform?: string | null;
+          updated_at?: string;
+          website?: string | null;
+        };
+        Relationships: [];
+      };
       projects: {
         Row: {
           created_at: string;
