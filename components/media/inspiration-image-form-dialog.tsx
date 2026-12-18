@@ -2,13 +2,13 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ImagePlusIcon, Loader2Icon, RefreshCwIcon } from "lucide-react";
+import { ImagePlusIcon, Loader2Icon, RefreshCwIcon, XIcon } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import {
-  createInspirationImage,
+  createInspirationImages,
   createInspirationImageUpload,
   discardInspirationImageUpload,
   updateInspirationImage,
@@ -30,6 +30,7 @@ import {
   IMAGE_ORIENTATION_LABELS,
   IMAGE_ORIENTATION_RATIOS,
   IMAGE_ORIENTATIONS,
+  INSPIRATION_IMAGE_LIMITS,
   INSPIRATION_IMAGE_SOURCE_TYPES,
   type ImageOrientation,
 } from "@/constants/inspiration-images";
@@ -58,6 +59,8 @@ import {
 const ACCEPT = INSPIRATION_IMAGE_SOURCE_TYPES.join(",");
 
 type Picked = {
+  key: string;
+  name: string;
   optimized: OptimizedImage;
   previewUrl: string;
   sourceType: string;
@@ -65,8 +68,24 @@ type Picked = {
 
 type Phase =
   | { kind: "idle" }
-  | { kind: "uploading"; progress: number }
+  | { kind: "uploading"; progress: number; index: number; total: number }
   | { kind: "saving" };
+
+type Optimizing = { done: number; total: number } | null;
+
+const MAX_BATCH = INSPIRATION_IMAGE_LIMITS.maxPerBatch;
+
+/** The orientation most of the picked images have (ties: first seen). */
+function majorityOrientation(picked: Picked[]): ImageOrientation | null {
+  const counts = new Map<ImageOrientation, number>();
+  for (const p of picked) {
+    const o = suggestOrientation(p.optimized.width, p.optimized.height);
+    counts.set(o, (counts.get(o) ?? 0) + 1);
+  }
+  let best: ImageOrientation | null = null;
+  for (const [o, n] of counts) if (!best || n > counts.get(best)!) best = o;
+  return best;
+}
 
 function defaultsOf(image?: InspirationImage): InspirationImageFormInput {
   return {
@@ -86,35 +105,45 @@ function typeLabel(mime: string) {
 }
 
 /**
- * Create or edit an inspirational image. A picked file is checked, then
- * optimized in the browser (resized + WebP) before it is uploaded straight
- * to Storage with progress; the row is saved last.
+ * Create or edit inspirational images. Adding takes several images at once
+ * (up to MAX_BATCH): each is checked, then optimized in the browser (resized
+ * + WebP) and uploaded straight to Storage with progress; the rows are saved
+ * last in one go, all with the same category and orientation. Editing works
+ * on one image.
  */
 export function InspirationImageFormDialog({
   open,
   onOpenChange,
   categories,
   image,
+  remaining = INSPIRATION_IMAGE_LIMITS.maxImages,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   categories: string[];
-  /** Set to edit this image; leave out to create one. */
+  /** Set to edit this image; leave out to add images. */
   image?: InspirationImage;
+  /** Images that still fit on the page (500 minus the current count). */
+  remaining?: number;
 }) {
   const editing = Boolean(image);
+  const maxPick = editing ? 1 : Math.max(0, Math.min(MAX_BATCH, remaining));
   const ids = useId();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
-  const [picked, setPicked] = useState<Picked | null>(null);
-  const [optimizing, setOptimizing] = useState(false);
+  const [picked, setPicked] = useState<Picked[]>([]);
+  const [optimizing, setOptimizing] = useState<Optimizing>(null);
   const [imageError, setImageError] = useState<string | null>(null);
+  /** Files that couldn't be used, with why. */
+  const [skipped, setSkipped] = useState<{ name: string; message: string }[]>(
+    [],
+  );
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   // Once the user picks an orientation, a new image no longer overrides it.
   const [orientationTouched, setOrientationTouched] = useState(false);
-  const busy = pending || optimizing;
+  const busy = pending || optimizing !== null;
 
   const {
     register,
@@ -132,58 +161,114 @@ export function InspirationImageFormDialog({
   const categoryKey = useWatch({ control, name: "categoryKey" });
   const orientation = useWatch({ control, name: "orientation" });
 
-  // Free the local preview when it's replaced or the dialog unmounts.
-  const previewUrl = picked?.previewUrl ?? null;
+  // Local preview URLs (a stable set), freed when the dialog unmounts.
+  const [urls] = useState(() => new Set<string>());
   useEffect(
     () => () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      for (const url of urls) URL.revokeObjectURL(url);
+      urls.clear();
     },
-    [previewUrl],
+    [urls],
   );
+
+  function revoke(list: Picked[]) {
+    for (const p of list) {
+      URL.revokeObjectURL(p.previewUrl);
+      urls.delete(p.previewUrl);
+    }
+  }
 
   function resetAll() {
     reset(defaultsOf(image));
-    setPicked(null);
+    revoke(picked);
+    setPicked([]);
     setImageError(null);
+    setSkipped([]);
     setPhase({ kind: "idle" });
     setOrientationTouched(false);
   }
 
-  async function pickFile(file: File | undefined) {
-    if (!file || busy) return;
-    const check = checkSourceImage(file, await readHead(file));
-    if (!check.ok) {
-      setImageError(check.message);
+  function removePicked(key: string) {
+    const gone = picked.find((p) => p.key === key);
+    if (gone) revoke([gone]);
+    const next = picked.filter((p) => p.key !== key);
+    setPicked(next);
+    if (!orientationTouched) {
+      const o = majorityOrientation(next);
+      if (o) setValue("orientation", o, { shouldValidate: true });
+    }
+  }
+
+  /** Checks and optimizes picked files one by one, then adds them. */
+  async function pickFiles(list: FileList | File[] | null | undefined) {
+    const files = Array.from(list ?? []);
+    if (files.length === 0 || busy) return;
+
+    // Editing replaces the one image; adding appends up to the room left.
+    const room = editing ? 1 : maxPick - picked.length;
+    if (room <= 0) {
+      setImageError(
+        remaining <= picked.length
+          ? "The page is full (500 images)"
+          : `Add at most ${MAX_BATCH} images at a time`,
+      );
       return;
     }
+    const take = files.slice(0, room);
+    const problems: { name: string; message: string }[] = files
+      .slice(room)
+      .map((f) => ({
+        name: f.name,
+        message:
+          remaining < MAX_BATCH && picked.length + room >= remaining
+            ? "the page is full"
+            : `over the ${MAX_BATCH}-image limit`,
+      }));
+
     setImageError(null);
-    setOptimizing(true);
-    try {
-      const optimized = await optimizeImage(file);
-      setPicked({
-        optimized,
-        previewUrl: URL.createObjectURL(optimized.blob),
-        sourceType: file.type,
-      });
-      if (!orientationTouched) {
-        setValue(
-          "orientation",
-          suggestOrientation(optimized.width, optimized.height),
-          { shouldValidate: true },
-        );
+    setOptimizing({ done: 0, total: take.length });
+    const added: Picked[] = [];
+    for (const [i, file] of take.entries()) {
+      try {
+        const check = checkSourceImage(file, await readHead(file));
+        if (!check.ok) throw new Error(check.message);
+        const optimized = await optimizeImage(file);
+        const previewUrl = URL.createObjectURL(optimized.blob);
+        urls.add(previewUrl);
+        added.push({
+          key: `${Date.now()}-${i}-${file.name}`,
+          name: file.name,
+          optimized,
+          previewUrl,
+          sourceType: file.type,
+        });
+      } catch (error) {
+        problems.push({
+          name: file.name,
+          message: error instanceof Error ? error.message : "could not be read",
+        });
       }
-    } catch (error) {
-      setImageError(
-        error instanceof Error ? error.message : "This image could not be read",
-      );
-    } finally {
-      setOptimizing(false);
+      setOptimizing({ done: i + 1, total: take.length });
+    }
+    setOptimizing(null);
+    setSkipped(problems);
+
+    if (added.length === 0) {
+      if (take.length === 1 && problems[0]) setImageError(problems[0].message);
+      return;
+    }
+    if (editing) revoke(picked);
+    const next = editing ? added : [...picked, ...added];
+    setPicked(next);
+    if (!orientationTouched) {
+      const o = majorityOrientation(next);
+      if (o) setValue("orientation", o, { shouldValidate: true });
     }
   }
 
   function onSubmit(values: InspirationImageFormValues) {
-    if (!picked && !image) {
-      setImageError("Choose an image");
+    if (picked.length === 0 && !image) {
+      setImageError("Choose at least one image");
       return;
     }
     const category = resolveInspirationCategory(
@@ -192,13 +277,16 @@ export function InspirationImageFormDialog({
     );
 
     startTransition(async () => {
-      let imagePath = image?.imagePath ?? "";
-      let uploaded: string | null = null;
-
-      if (picked) {
-        setPhase({ kind: "uploading", progress: 0 });
-        const upload = await createInspirationImageUpload(picked.optimized.ext);
+      // Upload every picked image (one at a time, one progress bar).
+      const uploaded: string[] = [];
+      const discardAll = () =>
+        Promise.all(uploaded.map((p) => discardInspirationImageUpload(p)));
+      const total = picked.length;
+      for (const [index, item] of picked.entries()) {
+        setPhase({ kind: "uploading", progress: index / total, index, total });
+        const upload = await createInspirationImageUpload(item.optimized.ext);
         if (upload.status !== "success") {
+          await discardAll();
           setPhase({ kind: "idle" });
           toast.error(upload.message);
           return;
@@ -206,49 +294,83 @@ export function InspirationImageFormDialog({
         try {
           await uploadWithProgress({
             signedUrl: upload.signedUrl,
-            file: picked.optimized.blob,
-            onProgress: (progress) => setPhase({ kind: "uploading", progress }),
+            file: item.optimized.blob,
+            onProgress: (p) =>
+              setPhase({
+                kind: "uploading",
+                progress: (index + p) / total,
+                index,
+                total,
+              }),
           });
         } catch (error) {
+          await discardAll();
           setPhase({ kind: "idle" });
           toast.error(
-            error instanceof Error ? error.message : "Image upload failed",
+            error instanceof Error
+              ? `${item.name}: ${error.message}`
+              : "Image upload failed",
           );
           return;
         }
-        imagePath = uploaded = upload.path;
+        uploaded.push(upload.path);
       }
 
       setPhase({ kind: "saving" });
-      const payload = {
-        category,
-        orientation: values.orientation,
-        imagePath,
-      };
       const result = image
-        ? await updateInspirationImage(image.id, payload)
-        : await createInspirationImage(payload);
+        ? await updateInspirationImage(image.id, {
+            category,
+            orientation: values.orientation,
+            imagePath: uploaded[0] ?? image.imagePath,
+          })
+        : await createInspirationImages({
+            category,
+            orientation: values.orientation,
+            imagePaths: uploaded,
+          });
 
       if (result.status !== "success") {
-        if (uploaded) await discardInspirationImageUpload(uploaded);
+        await discardAll();
         setPhase({ kind: "idle" });
         toast.error(result.message);
         return;
       }
 
-      toast.success(editing ? "Image updated" : "Image added");
+      toast.success(
+        editing
+          ? "Image updated"
+          : total === 1
+            ? "Image added"
+            : `${total} images added`,
+      );
       onOpenChange(false);
       resetAll();
       router.refresh();
     });
   }
 
-  const shownUrl = picked?.previewUrl ?? image?.imageUrl ?? null;
+  const first = picked[0];
+  const shownUrl = first?.previewUrl ?? image?.imageUrl ?? null;
   const ratio = orientation
     ? IMAGE_ORIENTATION_RATIOS[orientation as ImageOrientation]
-    : picked
-      ? picked.optimized.width / picked.optimized.height
+    : first
+      ? first.optimized.width / first.optimized.height
       : 4 / 3;
+  const totalBefore = picked.reduce((n, p) => n + p.optimized.originalSize, 0);
+  const totalAfter = picked.reduce((n, p) => n + p.optimized.blob.size, 0);
+  const canAddMore = !editing && picked.length < maxPick;
+  const dropProps = {
+    onDragOver: (e: React.DragEvent) => {
+      e.preventDefault();
+      setDragging(true);
+    },
+    onDragLeave: () => setDragging(false),
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      setDragging(false);
+      void pickFiles(e.dataTransfer.files);
+    },
+  };
   const progress =
     phase.kind === "uploading"
       ? Math.round(phase.progress * 100)
@@ -267,10 +389,11 @@ export function InspirationImageFormDialog({
     >
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{editing ? "Edit image" : "Add image"}</DialogTitle>
+          <DialogTitle>{editing ? "Edit image" : "Add images"}</DialogTitle>
           <DialogDescription>
-            JPG, PNG, WebP or AVIF up to 25 MB. It is resized to at most 2560px
-            and converted to high-quality WebP before upload.
+            {editing
+              ? "JPG, PNG, WebP or AVIF up to 25 MB. It is resized to at most 2560px and converted to high-quality WebP before upload."
+              : `Pick up to ${MAX_BATCH} images (JPG, PNG, WebP or AVIF, 25 MB each). They all get the category and orientation you choose, and are resized and converted to WebP before upload.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -282,12 +405,69 @@ export function InspirationImageFormDialog({
           {/* Image */}
           <div className="grid gap-2">
             <Label htmlFor={`${ids}-image`}>
-              Image
+              {editing ? "Image" : "Images"}
               <span aria-hidden className="text-destructive">
                 *
               </span>
+              {!editing && picked.length > 0 ? (
+                <span className="ml-auto text-xs font-normal text-muted-foreground tabular-nums">
+                  {picked.length} / {maxPick}
+                </span>
+              ) : null}
             </Label>
-            {shownUrl ? (
+            {!editing && picked.length > 0 ? (
+              <ul
+                {...dropProps}
+                aria-label="Picked images"
+                className={cn(
+                  "grid grid-cols-3 gap-2 rounded-lg sm:grid-cols-4",
+                  dragging &&
+                    "ring-2 ring-primary ring-offset-2 ring-offset-background",
+                )}
+              >
+                {picked.map((item, i) => (
+                  <li
+                    key={item.key}
+                    className="group relative overflow-hidden rounded-md border bg-muted"
+                    style={{ aspectRatio: ratio }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
+                    <img
+                      src={item.previewUrl}
+                      alt={`Picked image ${i + 1}: ${item.name}`}
+                      className="size-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Remove ${item.name}`}
+                      title="Remove"
+                      disabled={busy}
+                      onClick={() => removePicked(item.key)}
+                      className="absolute top-1 right-1 flex size-7 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm transition-opacity hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                    >
+                      <XIcon className="size-3.5" />
+                    </button>
+                  </li>
+                ))}
+                {canAddMore ? (
+                  <li style={{ aspectRatio: ratio }}>
+                    <label
+                      htmlFor={`${ids}-image`}
+                      className="flex size-full cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-border text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:bg-primary/[0.04] has-[:focus-visible]:ring-3"
+                    >
+                      {optimizing ? (
+                        <Loader2Icon className="size-4 animate-spin text-primary" />
+                      ) : (
+                        <ImagePlusIcon className="size-4 text-primary" />
+                      )}
+                      {optimizing
+                        ? `${optimizing.done}/${optimizing.total}`
+                        : "Add more"}
+                    </label>
+                  </li>
+                ) : null}
+              </ul>
+            ) : shownUrl ? (
               <div
                 className="relative mx-auto w-full max-w-md overflow-hidden rounded-lg border bg-muted"
                 style={{ aspectRatio: ratio }}
@@ -298,7 +478,9 @@ export function InspirationImageFormDialog({
                   alt="Selected image preview"
                   className="size-full object-cover"
                 />
-                {optimizing ? <OptimizingOverlay /> : null}
+                {optimizing ? (
+                  <OptimizingOverlay progress={optimizing} />
+                ) : null}
                 <div className="absolute right-2 bottom-2">
                   <Button
                     type="button"
@@ -315,16 +497,7 @@ export function InspirationImageFormDialog({
             ) : (
               <label
                 htmlFor={`${ids}-image`}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragging(true);
-                }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setDragging(false);
-                  void pickFile(e.dataTransfer.files[0]);
-                }}
+                {...dropProps}
                 className={cn(
                   "relative flex aspect-[16/9] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border bg-muted/40 px-4 text-center text-sm text-muted-foreground transition-colors hover:border-primary/60 hover:bg-primary/[0.04] has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
                   dragging && "border-primary bg-primary/[0.06]",
@@ -332,7 +505,7 @@ export function InspirationImageFormDialog({
                 )}
               >
                 {optimizing ? (
-                  <OptimizingOverlay />
+                  <OptimizingOverlay progress={optimizing} />
                 ) : (
                   <>
                     <ImagePlusIcon className="size-6 text-primary" />
@@ -340,8 +513,11 @@ export function InspirationImageFormDialog({
                       <span className="font-medium text-foreground">
                         Click to upload
                       </span>{" "}
-                      or drag an image here
+                      or drag {editing ? "an image" : "images"} here
                     </span>
+                    {!editing ? (
+                      <span className="text-xs">Up to {maxPick} at once</span>
+                    ) : null}
                   </>
                 )}
               </label>
@@ -351,20 +527,49 @@ export function InspirationImageFormDialog({
               id={`${ids}-image`}
               type="file"
               accept={ACCEPT}
+              multiple={!editing}
               className="sr-only"
-              disabled={busy}
+              disabled={busy || (!editing && !canAddMore)}
               aria-invalid={Boolean(imageError)}
               onChange={(e) => {
-                void pickFile(e.target.files?.[0]);
+                void pickFiles(e.target.files);
                 e.target.value = "";
               }}
             />
-            {picked ? (
+            {picked.length === 1 ? (
               <p className="text-xs text-muted-foreground tabular-nums">
-                {picked.optimized.keptOriginal
-                  ? `Already optimized: ${picked.optimized.width}×${picked.optimized.height} WebP · ${formatBytes(picked.optimized.blob.size)}`
-                  : `${typeLabel(picked.sourceType)} ${formatBytes(picked.optimized.originalSize)} → ${picked.optimized.width}×${picked.optimized.height} ${typeLabel(picked.optimized.mime)} · ${formatBytes(picked.optimized.blob.size)}`}
+                {first.optimized.keptOriginal
+                  ? `Already optimized: ${first.optimized.width}×${first.optimized.height} WebP · ${formatBytes(first.optimized.blob.size)}`
+                  : `${typeLabel(first.sourceType)} ${formatBytes(first.optimized.originalSize)} → ${first.optimized.width}×${first.optimized.height} ${typeLabel(first.optimized.mime)} · ${formatBytes(first.optimized.blob.size)}`}
               </p>
+            ) : picked.length > 1 ? (
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {picked.length} images · {formatBytes(totalBefore)} →{" "}
+                {formatBytes(totalAfter)} WebP · same category and orientation
+                for all
+              </p>
+            ) : null}
+            {skipped.length > 0 ? (
+              <div
+                role="status"
+                className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-foreground"
+              >
+                <p className="font-medium">
+                  {skipped.length === 1
+                    ? "1 file was skipped"
+                    : `${skipped.length} files were skipped`}
+                </p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted-foreground">
+                  {skipped.slice(0, 5).map((s, i) => (
+                    <li key={`${s.name}-${i}`} className="break-words">
+                      {s.name}: {s.message}
+                    </li>
+                  ))}
+                  {skipped.length > 5 ? (
+                    <li>and {skipped.length - 5} more</li>
+                  ) : null}
+                </ul>
+              </div>
             ) : null}
             <FieldError message={imageError} />
           </div>
@@ -485,9 +690,13 @@ export function InspirationImageFormDialog({
               </div>
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
                 <Loader2Icon className="size-3.5 animate-spin" aria-hidden />
-                {phase.kind === "saving"
-                  ? "Saving…"
-                  : `Uploading… ${progress}%`}
+                {phase.kind !== "uploading"
+                  ? picked.length > 1
+                    ? `Saving ${picked.length} images…`
+                    : "Saving…"
+                  : phase.total > 1
+                    ? `Uploading ${phase.index + 1} of ${phase.total}… ${progress}%`
+                    : `Uploading… ${progress}%`}
               </p>
             </div>
           ) : null}
@@ -504,14 +713,20 @@ export function InspirationImageFormDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" loading={pending} disabled={optimizing}>
+            <Button
+              type="submit"
+              loading={pending}
+              disabled={optimizing !== null}
+            >
               {phase.kind === "uploading"
                 ? "Uploading…"
                 : phase.kind === "saving"
                   ? "Saving…"
                   : editing
                     ? "Save changes"
-                    : "Add image"}
+                    : picked.length > 1
+                      ? `Add ${picked.length} images`
+                      : "Add image"}
             </Button>
           </DialogFooter>
         </form>
@@ -520,11 +735,17 @@ export function InspirationImageFormDialog({
   );
 }
 
-function OptimizingOverlay() {
+function OptimizingOverlay({
+  progress,
+}: {
+  progress: { done: number; total: number };
+}) {
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/80 text-sm text-muted-foreground backdrop-blur-sm">
       <Loader2Icon className="size-5 animate-spin text-primary" aria-hidden />
-      Optimizing image…
+      {progress.total > 1
+        ? `Optimizing ${Math.min(progress.done + 1, progress.total)} of ${progress.total}…`
+        : "Optimizing image…"}
     </div>
   );
 }

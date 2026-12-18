@@ -30,6 +30,8 @@ export const INSPIRATION_IMAGE_LIMITS = {
   categoryMax: 80,
   /** Most images the page holds (also a DB trigger). */
   maxImages: 500,
+  /** Most images added in one go from the Add image form. */
+  maxPerBatch: 20,
   /** Largest file accepted from the picker, before optimizing. */
   sourceMaxBytes: 25 * 1024 * 1024,
   /** Largest optimized upload (= bucket file_size_limit). */

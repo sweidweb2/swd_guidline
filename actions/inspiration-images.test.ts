@@ -34,6 +34,7 @@ vi.mock("@/lib/supabase/server", () => ({
 
 const {
   createInspirationImage,
+  createInspirationImages,
   createInspirationImageUpload,
   deleteInspirationImage,
   discardInspirationImageUpload,
@@ -227,5 +228,83 @@ describe("discardInspirationImageUpload", () => {
     const result = await discardInspirationImageUpload("projects/x.webp");
     expect(result.status).toBe("validation_error");
     expect(remove).not.toHaveBeenCalled();
+  });
+});
+
+describe("createInspirationImages (batch)", () => {
+  const PATHS = [PATH, OLD_PATH];
+  const BATCH = {
+    category: "Hero",
+    orientation: "square" as const,
+    imagePaths: PATHS,
+  };
+
+  it("is admin-only", async () => {
+    getVerifiedAdminUser.mockResolvedValue(null);
+    expect((await createInspirationImages(BATCH)).status).toBe("error");
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("inserts one row per image with the shared category and orientation", async () => {
+    getVerifiedAdminUser.mockResolvedValue(ADMIN);
+    exists.mockResolvedValue({ data: true });
+    insert.mockResolvedValue({ error: null });
+    await expect(createInspirationImages(BATCH)).resolves.toEqual({
+      status: "success",
+    });
+    expect(insert).toHaveBeenCalledTimes(1);
+    expect(insert).toHaveBeenCalledWith(
+      PATHS.map((p) => ({
+        category: "Hero",
+        orientation: "square",
+        image_path: p,
+        created_by: ADMIN.id,
+      })),
+    );
+    expect(revalidatePath).toHaveBeenCalledWith("/media/images");
+  });
+
+  it("rejects bad input: empty, duplicates, too many, bad paths", async () => {
+    getVerifiedAdminUser.mockResolvedValue(ADMIN);
+    for (const imagePaths of [
+      [],
+      [PATH, PATH],
+      Array.from(
+        { length: 21 },
+        (_, i) =>
+          `images/${String(i).padStart(8, "0")}-1d2e-4f5a-8b9c-0d1e2f3a4b5c.webp`,
+      ),
+      ["../secret.webp"],
+    ]) {
+      expect(
+        (await createInspirationImages({ ...BATCH, imagePaths })).status,
+      ).toBe("validation_error");
+    }
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("refuses when an upload is missing and cleans up the others", async () => {
+    getVerifiedAdminUser.mockResolvedValue(ADMIN);
+    exists
+      .mockResolvedValueOnce({ data: true })
+      .mockResolvedValueOnce({ data: false });
+    const result = await createInspirationImages(BATCH);
+    expect(result.status).toBe("error");
+    expect(insert).not.toHaveBeenCalled();
+    expect(remove).toHaveBeenCalledWith([PATH]);
+  });
+
+  it("removes every upload when the insert fails (e.g. the 500 limit)", async () => {
+    getVerifiedAdminUser.mockResolvedValue(ADMIN);
+    exists.mockResolvedValue({ data: true });
+    insert.mockResolvedValue({
+      error: { code: "54000", message: "You can have at most 500 images" },
+    });
+    await expect(createInspirationImages(BATCH)).resolves.toEqual({
+      status: "error",
+      message: "You can have at most 500 images",
+    });
+    expect(remove).toHaveBeenCalledWith(PATHS);
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 });
