@@ -241,7 +241,10 @@ export function ResearchSearch({
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 items-center gap-2">
-                        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                        <p
+                          dir={hit.isLtr ? "ltr" : "rtl"}
+                          className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground"
+                        >
                           {hit.matchedIn === "title" ? (
                             <Highlighted text={hit.title} query={q} />
                           ) : (
@@ -263,7 +266,10 @@ export function ResearchSearch({
                         </span>
                       </div>
                       {hit.snippet ? (
-                        <p className="mt-0.5 line-clamp-2 text-[0.8rem] leading-snug break-words text-muted-foreground">
+                        <p
+                          dir={hit.isLtr ? "ltr" : "rtl"}
+                          className="mt-0.5 line-clamp-2 text-[0.8rem] leading-snug break-words text-muted-foreground"
+                        >
                           {hit.matchedIn === "text" ? (
                             <Highlighted text={hit.snippet} query={q} />
                           ) : (

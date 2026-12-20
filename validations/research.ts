@@ -34,6 +34,8 @@ export const researchFormSchema = z
         (v) => v.length <= RESEARCH_LIMITS.markdownMax,
         `Markdown must be at most ${RESEARCH_LIMITS.markdownMax.toLocaleString("en-US")} characters`,
       ),
+    /** Text direction: true = English (LTR), false = Arabic (RTL). */
+    isLtr: z.boolean(),
   })
   .refine((v) => v.body.trim() !== "" || v.markdown.trim() !== "", {
     message: "Write the research text or add markdown",
