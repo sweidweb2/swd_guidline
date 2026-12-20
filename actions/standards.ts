@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 
 import { ROUTES } from "@/constants/routes";
-import { STANDARD_LIMITS } from "@/constants/standards";
 import {
   internalError,
   requireAdminUser,
@@ -52,18 +51,9 @@ export async function createStandard(
   const parsed = standardFormSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
 
+  // The standards cap is enforced by the web_pricing_standards_enforce_limit
+  // trigger (error 54000, whose message internalError passes through).
   const supabase = await createClient();
-  const { count, error: countError } = await supabase
-    .from("web_pricing_standards")
-    .select("id", { count: "exact", head: true });
-  if (countError) return dbError(countError);
-  if ((count ?? 0) >= STANDARD_LIMITS.maxStandards) {
-    return {
-      status: "error",
-      message: `You can have at most ${STANDARD_LIMITS.maxStandards} standards`,
-    };
-  }
-
   const { data, error } = await supabase
     .from("web_pricing_standards")
     .insert(toColumns(parsed.data))

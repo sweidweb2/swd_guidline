@@ -9,7 +9,6 @@ import {
   type PricingCoverExt,
 } from "@/constants/pricing-covers";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
-import { PRICING_LIMITS } from "@/constants/pricings";
 import { publicPath } from "@/constants/routes";
 import {
   internalError,
@@ -88,17 +87,8 @@ export async function createPricing(
   const cover = await checkCover(supabase, COVERS, user.id, coverImage);
   if (!cover.ok) return cover.result;
 
-  const { count, error: countError } = await supabase
-    .from("pricings")
-    .select("id", { count: "exact", head: true });
-  if (countError) return internalError("actions.pricings", countError);
-  if ((count ?? 0) >= PRICING_LIMITS.maxPricings) {
-    return {
-      status: "error",
-      message: `You can have at most ${PRICING_LIMITS.maxPricings} pricings`,
-    };
-  }
-
+  // The pricing cap is enforced by the pricings_enforce_limit trigger
+  // (error 54000, whose message internalError passes through).
   // user_id defaults to auth.uid() in the database.
   const { data, error } = await supabase
     .from("pricings")

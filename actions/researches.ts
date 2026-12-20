@@ -168,21 +168,11 @@ export async function createResearch(
   if (!prepared.ok) return prepared.result;
 
   const supabase = await createClient();
-  const { count, error: countError } = await supabase
-    .from("researches")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id);
-  if (countError) return internalError("actions.researches", countError);
-  if ((count ?? 0) >= RESEARCH_LIMITS.maxResearches) {
-    return {
-      status: "error",
-      message: `You can have at most ${RESEARCH_LIMITS.maxResearches} researches`,
-    };
-  }
-
   const image = await checkCover(supabase, COVERS, user.id, imagePath);
   if (!image.ok) return image.result;
 
+  // The research cap is enforced by the researches_enforce_limit trigger
+  // (error 54000, whose message internalError passes through).
   // user_id defaults to auth.uid() in the database.
   const { data, error } = await supabase
     .from("researches")

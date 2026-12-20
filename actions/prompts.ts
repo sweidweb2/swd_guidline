@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 
-import { PROMPT_LIMITS } from "@/constants/prompts";
 import { publicPath } from "@/constants/routes";
 import {
   internalError,
@@ -35,24 +34,13 @@ export async function createPrompt(
 ): Promise<PromptActionResult> {
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.result;
-  const { user } = auth;
 
   const parsed = promptFormSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
 
+  // The prompt cap is enforced by the prompts_enforce_limit trigger
+  // (error 54000, whose message internalError passes through).
   const supabase = await createClient();
-  const { count, error: countError } = await supabase
-    .from("prompts")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id);
-  if (countError) return internalError("actions.prompts", countError);
-  if ((count ?? 0) >= PROMPT_LIMITS.maxPrompts) {
-    return {
-      status: "error",
-      message: `You can have at most ${PROMPT_LIMITS.maxPrompts} prompts`,
-    };
-  }
-
   // user_id defaults to auth.uid() in the database.
   const { data, error } = await supabase
     .from("prompts")

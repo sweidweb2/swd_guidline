@@ -107,18 +107,9 @@ export async function createScopeDefinitionDoc(
   const parsed = createDocSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
 
+  // The document cap is enforced by the scope_definition_docs_enforce_limit
+  // trigger (error 54000, whose message internalError passes through).
   const supabase = await createClient();
-  const { count, error: countError } = await supabase
-    .from("scope_definition_docs")
-    .select("id", { count: "exact", head: true });
-  if (countError) return internalError("actions.scope-definition", countError);
-  if ((count ?? 0) >= DOC_LIMITS.maxDocs) {
-    return {
-      status: "error",
-      message: `You can have at most ${DOC_LIMITS.maxDocs} documents`,
-    };
-  }
-
   const { data, error } = await supabase
     .from("scope_definition_docs")
     .insert({

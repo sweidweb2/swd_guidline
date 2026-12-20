@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { CV_LIMITS, CV_SECTION_LIMITS } from "@/constants/cv";
+import { CV_SECTION_LIMITS } from "@/constants/cv";
 import { cvPath, publicPath } from "@/constants/routes";
 import {
   dbErrorMessage,
@@ -55,24 +55,13 @@ function cleanBody(html: string): string | null {
 export async function createCv(input: CvFormInput): Promise<CvActionResult> {
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.result;
-  const { user } = auth;
 
   const parsed = cvFormSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
 
+  // The CV cap is enforced by the cvs_enforce_limit trigger (error 54000,
+  // whose message internalError passes through).
   const supabase = await createClient();
-  const { count, error: countError } = await supabase
-    .from("cvs")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id);
-  if (countError) return internalError("actions.cv", countError);
-  if ((count ?? 0) >= CV_LIMITS.maxCvs) {
-    return {
-      status: "error",
-      message: `You can have at most ${CV_LIMITS.maxCvs} CVs`,
-    };
-  }
-
   // user_id defaults to auth.uid() in the database.
   const { data, error } = await supabase
     .from("cvs")
@@ -161,18 +150,7 @@ export async function createCvSection(
   if (cvError) return internalError("actions.cv", cvError);
   if (!cv) return { status: "error", message: "CV not found" };
 
-  const { count, error: countError } = await supabase
-    .from("cv_sections")
-    .select("id", { count: "exact", head: true })
-    .eq("cv_id", cv.id);
-  if (countError) return internalError("actions.cv", countError);
-  if ((count ?? 0) >= CV_SECTION_LIMITS.maxSections) {
-    return {
-      status: "error",
-      message: `A CV can have at most ${CV_SECTION_LIMITS.maxSections} sections`,
-    };
-  }
-
+  // The section cap is enforced by the cv_sections_enforce_limit trigger.
   const { data, error } = await supabase
     .from("cv_sections")
     .insert({ cv_id: cv.id, name: parsed.data.name, body })

@@ -8,7 +8,6 @@ import { PHASE_LIMITS } from "@/constants/client-discovery";
 import { ROUTES } from "@/constants/routes";
 import {
   dbErrorMessage,
-  internalError,
   requireAdminUser,
   validationError,
 } from "@/actions/_shared";
@@ -80,19 +79,9 @@ export async function createPhase(
   const description = cleanDescription(parsed.data.description);
   if (description === null) return TOO_LONG;
 
+  // The phase cap is enforced by the client_discovery_phases_enforce_limit
+  // trigger (error 54000, whose message dbErrorMessage passes through).
   const supabase = await createClient();
-  const { count, error: countError } = await supabase
-    .from("client_discovery_phases")
-    .select("id", { count: "exact", head: true });
-  if (countError)
-    return internalError("actions.client-discovery-phases", countError);
-  if ((count ?? 0) >= PHASE_LIMITS.maxPhases) {
-    return {
-      status: "error",
-      message: `You can have at most ${PHASE_LIMITS.maxPhases} phases`,
-    };
-  }
-
   const { data, error } = await supabase
     .from("client_discovery_phases")
     .insert({
