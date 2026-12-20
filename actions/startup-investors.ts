@@ -4,8 +4,11 @@ import { revalidatePath } from "next/cache";
 
 import { STARTUP_INVESTOR_LIMITS } from "@/constants/crm";
 import { ROUTES } from "@/constants/routes";
-import { getCurrentPortalUser } from "@/data/auth";
-import { dbErrorMessage, validationError } from "@/lib/actions";
+import {
+  internalError,
+  requireAdminUser,
+  validationError,
+} from "@/actions/_shared";
 import { createClient } from "@/lib/supabase/server";
 import {
   startupInvestorIdSchema,
@@ -21,24 +24,11 @@ export type StartupInvestorActionResult =
 
 type Failure = Exclude<StartupInvestorActionResult, { status: "success" }>;
 
-const FORBIDDEN: Failure = { status: "error", message: "Admins only" };
 const NOT_FOUND: Failure = { status: "error", message: "Row not found" };
-
-async function requireAdmin() {
-  const user = await getCurrentPortalUser();
-  return user?.isAdmin ? user : null;
-}
 
 function revalidate() {
   revalidatePath(ROUTES.crm);
   revalidatePath(ROUTES.crmStartupInvestors);
-}
-
-function dbError(error: unknown): Failure {
-  return {
-    status: "error",
-    message: dbErrorMessage("actions.startup-investors", error),
-  };
 }
 
 function toColumns(v: StartupInvestorValues) {
@@ -55,7 +45,8 @@ function toColumns(v: StartupInvestorValues) {
 export async function createStartupInvestor(
   input: StartupInvestorInput,
 ): Promise<StartupInvestorActionResult> {
-  if (!(await requireAdmin())) return FORBIDDEN;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
   const parsed = startupInvestorSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
 
@@ -63,7 +54,7 @@ export async function createStartupInvestor(
   const { count, error: countError } = await supabase
     .from("startup_investors")
     .select("id", { count: "exact", head: true });
-  if (countError) return dbError(countError);
+  if (countError) return internalError("actions.startup-investors", countError);
   if ((count ?? 0) >= STARTUP_INVESTOR_LIMITS.maxRows) {
     return {
       status: "error",
@@ -76,7 +67,7 @@ export async function createStartupInvestor(
     .insert(toColumns(parsed.data))
     .select("id")
     .single();
-  if (error) return dbError(error);
+  if (error) return internalError("actions.startup-investors", error);
   revalidate();
   return { status: "success", id: data.id };
 }
@@ -85,7 +76,8 @@ export async function updateStartupInvestor(
   id: string,
   input: StartupInvestorInput,
 ): Promise<StartupInvestorActionResult> {
-  if (!(await requireAdmin())) return FORBIDDEN;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
   const parsedId = startupInvestorIdSchema.safeParse(id);
   if (!parsedId.success) return NOT_FOUND;
   const parsed = startupInvestorSchema.safeParse(input);
@@ -98,7 +90,7 @@ export async function updateStartupInvestor(
     .eq("id", parsedId.data)
     .select("id")
     .maybeSingle();
-  if (error) return dbError(error);
+  if (error) return internalError("actions.startup-investors", error);
   if (!data) return NOT_FOUND;
   revalidate();
   return { status: "success", id: data.id };
@@ -107,7 +99,8 @@ export async function updateStartupInvestor(
 export async function deleteStartupInvestor(
   id: string,
 ): Promise<StartupInvestorActionResult> {
-  if (!(await requireAdmin())) return FORBIDDEN;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
   const parsedId = startupInvestorIdSchema.safeParse(id);
   if (!parsedId.success) return NOT_FOUND;
 
@@ -118,7 +111,7 @@ export async function deleteStartupInvestor(
     .eq("id", parsedId.data)
     .select("id")
     .maybeSingle();
-  if (error) return dbError(error);
+  if (error) return internalError("actions.startup-investors", error);
   if (!data) return NOT_FOUND;
   revalidate();
   return { status: "success", id: data.id };

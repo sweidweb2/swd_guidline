@@ -4,8 +4,11 @@ import { revalidatePath } from "next/cache";
 
 import { ROUTES } from "@/constants/routes";
 import { STANDARD_LIMITS } from "@/constants/standards";
-import { getVerifiedAdminUser } from "@/data/auth";
-import { dbErrorMessage, validationError } from "@/lib/actions";
+import {
+  internalError,
+  requireAdminUser,
+  validationError,
+} from "@/actions/_shared";
 import { createClient } from "@/lib/supabase/server";
 import {
   standardFormSchema,
@@ -20,20 +23,12 @@ export type StandardActionResult =
 
 type Failure = Exclude<StandardActionResult, { status: "success" }>;
 
-const SIGNED_OUT: Failure = {
-  status: "error",
-  message: "You are not allowed to do that",
-};
-
 /** Database errors → readable messages (tree rules come from a trigger). */
 function dbError(error: { code?: string; message: string }): Failure {
   if (error.code === "23503") {
     return { status: "error", message: "The parent standard no longer exists" };
   }
-  return {
-    status: "error",
-    message: dbErrorMessage("actions.standards", error),
-  };
+  return internalError("actions.standards", error);
 }
 
 function toColumns(values: ReturnType<typeof standardFormSchema.parse>) {
@@ -51,8 +46,8 @@ function toColumns(values: ReturnType<typeof standardFormSchema.parse>) {
 export async function createStandard(
   input: StandardFormInput,
 ): Promise<StandardActionResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsed = standardFormSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -84,8 +79,8 @@ export async function updateStandard(
   id: string,
   input: StandardFormInput,
 ): Promise<StandardActionResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsedId = standardIdSchema.safeParse(id);
   if (!parsedId.success) {
@@ -118,8 +113,8 @@ export async function updateStandard(
 export async function deleteStandard(
   id: string,
 ): Promise<StandardActionResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsedId = standardIdSchema.safeParse(id);
   if (!parsedId.success) {

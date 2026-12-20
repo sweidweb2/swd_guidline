@@ -11,7 +11,7 @@ import {
   internalError,
   parseInput,
   type ActionResult,
-} from "@/lib/actions";
+} from "@/actions/_shared";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { loginSchema, type LoginInput } from "@/validations/auth";

@@ -11,8 +11,11 @@ import {
   type ResearchImageExt,
 } from "@/constants/researches";
 import { publicPath, researchPath } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
-import { dbErrorMessage, validationError } from "@/lib/actions";
+import {
+  internalError,
+  requireAdminUser,
+  validationError,
+} from "@/actions/_shared";
 import { autoTitle, markdownToPlain } from "@/lib/researches/text";
 import { richTextToPlain } from "@/lib/rich-text/plain-text";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
@@ -34,22 +37,11 @@ export type ResearchActionResult =
 type Failure = Exclude<ResearchActionResult, { status: "success" }>;
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-const SIGNED_OUT: Failure = {
-  status: "error",
-  message: "You must be signed in",
-};
 const NOT_FOUND: Failure = { status: "error", message: "Research not found" };
 
 function revalidateResearches(id?: string) {
   revalidatePath(publicPath("researches"));
   if (id) revalidatePath(researchPath(id));
-}
-
-function dbError(error: unknown): Failure {
-  return {
-    status: "error",
-    message: dbErrorMessage("actions.researches", error),
-  };
 }
 
 const IMAGE_TYPES = new Set(["image/webp", "image/jpeg"]);
@@ -200,8 +192,9 @@ export async function createResearchImageUpload(ext: ResearchImageExt): Promise<
     }
   | Failure
 > {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
   if (!(RESEARCH_IMAGE_EXTS as readonly string[]).includes(ext)) {
     return { status: "validation_error", message: "Use a WebP or JPG image" };
   }
@@ -231,15 +224,15 @@ export async function createResearchImageUpload(ext: ResearchImageExt): Promise<
 
 /** Removes an uploaded cover that never got saved (save failed). */
 export async function discardResearchImage(path: string): Promise<void> {
-  const user = await getAuthUser();
-  if (!user || !isOwnResearchImagePath(path, user.id)) return;
+  const auth = await requireAdminUser();
+  if (!auth.ok || !isOwnResearchImagePath(path, auth.user.id)) return;
   const supabase = await createClient();
   // Never delete a cover a research uses.
   const { data } = await supabase
     .from("researches")
     .select("id")
     .eq("image_path", path)
-    .eq("user_id", user.id)
+    .eq("user_id", auth.user.id)
     .maybeSingle();
   if (!data) await removeImage(supabase, path);
 }
@@ -249,8 +242,9 @@ export async function createResearch(
   /** Path from createResearchImageUpload, or null. */
   imagePath: string | null = null,
 ): Promise<ResearchActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const prepared = toColumns(input);
   if (!prepared.ok) return prepared.result;
@@ -260,7 +254,7 @@ export async function createResearch(
     .from("researches")
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id);
-  if (countError) return dbError(countError);
+  if (countError) return internalError("actions.researches", countError);
   if ((count ?? 0) >= RESEARCH_LIMITS.maxResearches) {
     return {
       status: "error",
@@ -277,7 +271,7 @@ export async function createResearch(
     .insert({ ...prepared.columns, image_path: image.path })
     .select("id")
     .single();
-  if (error) return dbError(error);
+  if (error) return internalError("actions.researches", error);
 
   revalidateResearches(data.id);
   return { status: "success", id: data.id };
@@ -289,8 +283,9 @@ export async function updateResearch(
   /** The cover to keep or the new one's path; null removes it. */
   imagePath: string | null,
 ): Promise<ResearchActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsedId = researchIdSchema.safeParse(id);
   if (!parsedId.success) return NOT_FOUND;
@@ -304,7 +299,7 @@ export async function updateResearch(
     .eq("id", parsedId.data)
     .eq("user_id", user.id)
     .maybeSingle();
-  if (readError) return dbError(readError);
+  if (readError) return internalError("actions.researches", readError);
   if (!current) return NOT_FOUND;
 
   // Keeping the current cover needs no storage check.
@@ -321,7 +316,7 @@ export async function updateResearch(
     .eq("user_id", user.id)
     .select("id")
     .maybeSingle();
-  if (error) return dbError(error);
+  if (error) return internalError("actions.researches", error);
   if (!data) return NOT_FOUND;
 
   // The old cover was replaced or removed: delete its file.
@@ -337,8 +332,9 @@ export async function setResearchStarred(
   id: string,
   starred: boolean,
 ): Promise<ResearchActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsedId = researchIdSchema.safeParse(id);
   if (!parsedId.success || typeof starred !== "boolean") return NOT_FOUND;
@@ -351,7 +347,7 @@ export async function setResearchStarred(
     .eq("user_id", user.id)
     .select("id")
     .maybeSingle();
-  if (error) return dbError(error);
+  if (error) return internalError("actions.researches", error);
   if (!data) return NOT_FOUND;
 
   revalidateResearches(data.id);
@@ -361,8 +357,9 @@ export async function setResearchStarred(
 export async function deleteResearch(
   id: string,
 ): Promise<ResearchActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsedId = researchIdSchema.safeParse(id);
   if (!parsedId.success) return NOT_FOUND;
@@ -375,7 +372,7 @@ export async function deleteResearch(
     .eq("user_id", user.id)
     .select("id, image_path")
     .maybeSingle();
-  if (error) return dbError(error);
+  if (error) return internalError("actions.researches", error);
   if (!data) return NOT_FOUND;
 
   if (data.image_path) await removeImage(supabase, data.image_path);

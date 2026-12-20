@@ -8,7 +8,7 @@ import type { Database } from "@/types/database";
  * Admin role per session, cached briefly so navigation and prefetches don't
  * each pay a profiles query. Keyed by user + session id, so signing out or in
  * as someone else never reuses a stale entry. A demoted admin keeps access
- * for at most ADMIN_TTL_MS; server actions re-verify with getVerifiedAdminUser().
+ * for at most ADMIN_TTL_MS; server actions re-verify with requireAdminUser().
  */
 const ADMIN_TTL_MS = 30_000;
 const ADMIN_CACHE_MAX = 500;

@@ -11,8 +11,11 @@ import {
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { PRICING_LIMITS } from "@/constants/pricings";
 import { publicPath } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
-import { dbErrorMessage, validationError } from "@/lib/actions";
+import {
+  internalError,
+  requireAdminUser,
+  validationError,
+} from "@/actions/_shared";
 import { coverThumbPath } from "@/lib/storage/cover-thumbs";
 import { forgetSignedPaths } from "@/lib/storage/signed-urls";
 import { createClient } from "@/lib/supabase/server";
@@ -29,11 +32,6 @@ export type PricingActionResult =
   | { status: "validation_error"; message: string };
 
 type Failure = Exclude<PricingActionResult, { status: "success" }>;
-
-const SIGNED_OUT: Failure = {
-  status: "error",
-  message: "You must be signed in",
-};
 
 function revalidatePricings() {
   revalidatePath(publicPath("pricings"));
@@ -116,8 +114,9 @@ export async function createPricingCoverUpload(ext: PricingCoverExt): Promise<
     }
   | Failure
 > {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
   if (!(PRICING_COVER_EXTS as readonly string[]).includes(ext)) {
     return { status: "validation_error", message: "Use a WebP or JPG image" };
   }
@@ -144,15 +143,15 @@ export async function createPricingCoverUpload(ext: PricingCoverExt): Promise<
 
 /** Removes an uploaded cover that never got saved (save failed). */
 export async function discardPricingCover(path: string): Promise<void> {
-  const user = await getAuthUser();
-  if (!user || !isOwnCoverPath(path, user.id)) return;
+  const auth = await requireAdminUser();
+  if (!auth.ok || !isOwnCoverPath(path, auth.user.id)) return;
   const supabase = await createClient();
   // Never delete a cover a pricing uses.
   const { data } = await supabase
     .from("pricings")
     .select("id")
     .eq("cover_image", path)
-    .eq("user_id", user.id)
+    .eq("user_id", auth.user.id)
     .maybeSingle();
   if (!data) await removeCover(supabase, path);
 }
@@ -162,8 +161,9 @@ export async function createPricing(
   /** Path from createPricingCoverUpload, or null. */
   coverImage: string | null = null,
 ): Promise<PricingActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsed = pricingFormSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -175,11 +175,7 @@ export async function createPricing(
   const { count, error: countError } = await supabase
     .from("pricings")
     .select("id", { count: "exact", head: true });
-  if (countError)
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.pricings", countError),
-    };
+  if (countError) return internalError("actions.pricings", countError);
   if ((count ?? 0) >= PRICING_LIMITS.maxPricings) {
     return {
       status: "error",
@@ -198,11 +194,7 @@ export async function createPricing(
     })
     .select("id")
     .single();
-  if (error)
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.pricings", error),
-    };
+  if (error) return internalError("actions.pricings", error);
 
   revalidatePricings();
   return { status: "success", id: data.id };
@@ -214,8 +206,9 @@ export async function updatePricing(
   /** The cover to keep or the new one's path; null removes it. */
   coverImage: string | null,
 ): Promise<PricingActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsedId = pricingIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid pricing" };
@@ -230,11 +223,7 @@ export async function updatePricing(
     .eq("id", parsedId.data)
     .eq("user_id", user.id)
     .maybeSingle();
-  if (currentError)
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.pricings", currentError),
-    };
+  if (currentError) return internalError("actions.pricings", currentError);
   if (!current) return { status: "error", message: "Pricing not found" };
 
   const cover = await checkCover(supabase, user.id, coverImage);
@@ -252,11 +241,7 @@ export async function updatePricing(
     .eq("user_id", user.id)
     .select("id")
     .maybeSingle();
-  if (error)
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.pricings", error),
-    };
+  if (error) return internalError("actions.pricings", error);
   if (!data) return { status: "error", message: "Pricing not found" };
 
   // The old cover was replaced or removed: delete its file.
@@ -269,8 +254,9 @@ export async function updatePricing(
 }
 
 export async function deletePricing(id: string): Promise<PricingActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsedId = pricingIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid pricing" };
@@ -290,11 +276,7 @@ export async function deletePricing(id: string): Promise<PricingActionResult> {
     .eq("user_id", user.id)
     .select("id, cover_image")
     .maybeSingle();
-  if (error)
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.pricings", error),
-    };
+  if (error) return internalError("actions.pricings", error);
   if (!data) return { status: "error", message: "Pricing not found" };
 
   const objects = [

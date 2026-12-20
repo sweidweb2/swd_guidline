@@ -9,8 +9,11 @@ import {
   PROJECT_IMAGES_FOLDER,
   PROJECT_LIMITS,
 } from "@/constants/projects";
-import { getVerifiedAdminUser } from "@/data/auth";
-import { dbErrorMessage, validationError } from "@/lib/actions";
+import {
+  internalError,
+  requireAdminUser,
+  validationError,
+} from "@/actions/_shared";
 import { createClient } from "@/lib/supabase/server";
 import {
   projectIdSchema,
@@ -84,9 +87,8 @@ function revalidatePortfolio() {
 export async function createProject(
   input: ProjectInput,
 ): Promise<ProjectActionResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsed = projectSchema.safeParse(input);
   if (!parsed.success) {
@@ -123,10 +125,7 @@ export async function createProject(
   if (error) {
     // The upload is left for the sweep: the insert may have committed even
     // though the response failed, and deleting a used image breaks the page.
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.projects", error),
-    };
+    return internalError("actions.projects", error);
   }
 
   revalidatePortfolio();
@@ -138,9 +137,8 @@ export async function updateProject(
   id: string,
   input: ProjectInput,
 ): Promise<ProjectActionResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsedId = projectIdSchema.safeParse(id);
   const parsed = projectSchema.safeParse(input);
@@ -157,11 +155,7 @@ export async function updateProject(
     .select("image_path")
     .eq("id", parsedId.data)
     .maybeSingle();
-  if (readError)
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.projects", readError),
-    };
+  if (readError) return internalError("actions.projects", readError);
   if (!current) return { status: "error", message: "Project not found" };
 
   const imageChanged = current.image_path !== imagePath;
@@ -182,10 +176,7 @@ export async function updateProject(
   if (error || !found) {
     // A new upload is left for the sweep (see createProject).
     return error
-      ? {
-          status: "error",
-          message: dbErrorMessage("actions.projects", error),
-        }
+      ? internalError("actions.projects", error)
       : { status: "error", message: "Project not found" };
   }
 
@@ -196,9 +187,8 @@ export async function updateProject(
 }
 
 export async function deleteProject(id: string): Promise<ProjectActionResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsedId = projectIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid project" };
@@ -208,11 +198,7 @@ export async function deleteProject(id: string): Promise<ProjectActionResult> {
   const { data, error } = await supabase.rpc("delete_project", {
     p_id: parsedId.data,
   });
-  if (error)
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.projects", error),
-    };
+  if (error) return internalError("actions.projects", error);
   const deleted = data?.[0];
   if (!deleted) return { status: "error", message: "Project not found" };
 
@@ -230,9 +216,8 @@ export async function deleteProject(id: string): Promise<ProjectActionResult> {
 export async function discardProjectImage(
   path: string,
 ): Promise<ProjectActionResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsed = projectSchema.shape.imagePath.safeParse(path);
   if (!parsed.success || !parsed.data) {
@@ -257,9 +242,8 @@ export async function createProjectImageUpload(
   | { status: "success"; path: string; token: string }
   | { status: "error"; message: string }
 > {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
   if (!IMAGE_EXTENSIONS.has(ext)) {
     return { status: "error", message: "Unsupported image type" };
   }

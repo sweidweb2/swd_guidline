@@ -6,8 +6,12 @@ import { match, P } from "ts-pattern";
 
 import { PHASE_LIMITS } from "@/constants/client-discovery";
 import { ROUTES } from "@/constants/routes";
-import { getVerifiedAdminUser } from "@/data/auth";
-import { dbErrorMessage, validationError } from "@/lib/actions";
+import {
+  dbErrorMessage,
+  internalError,
+  requireAdminUser,
+  validationError,
+} from "@/actions/_shared";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -65,9 +69,9 @@ function toResult(
 export async function createPhase(
   input: PhaseFormInput,
 ): Promise<PhaseActionResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsed = createPhaseSchema.safeParse(input);
   if (!parsed.success)
@@ -81,10 +85,7 @@ export async function createPhase(
     .from("client_discovery_phases")
     .select("id", { count: "exact", head: true });
   if (countError)
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.client-discovery-phases", countError),
-    };
+    return internalError("actions.client-discovery-phases", countError);
   if ((count ?? 0) >= PHASE_LIMITS.maxPhases) {
     return {
       status: "error",
@@ -110,9 +111,9 @@ export async function createPhase(
 export async function updatePhase(
   input: UpdatePhaseInput,
 ): Promise<PhaseActionResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsed = updatePhaseSchema.safeParse(input);
   if (!parsed.success)
@@ -140,9 +141,8 @@ export async function updatePhase(
 export async function deletePhase(
   input: DeletePhaseInput,
 ): Promise<PhaseActionResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsed = deletePhaseSchema.safeParse(input);
   if (!parsed.success)

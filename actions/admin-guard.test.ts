@@ -1,0 +1,72 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/*
+ * The whole app is admin-only. A signed-in non-admin (getVerifiedAdminUser()
+ * → null) must be turned away by every server action before the database or
+ * Storage is touched.
+ */
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
+
+const getVerifiedAdminUser = vi.fn();
+vi.mock("@/data/auth", () => ({ getVerifiedAdminUser }));
+
+const createClient = vi.fn();
+vi.mock("@/lib/supabase/server", () => ({ createClient }));
+const createAdminClient = vi.fn();
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient }));
+
+const ID = "6f1c2c1e-6a4b-4f43-9d55-3c1f3f0a9b11";
+const NOT_ALLOWED = {
+  status: "error",
+  message: "You are not allowed to do that",
+};
+
+const cv = await import("@/actions/cv");
+const prompts = await import("@/actions/prompts");
+const researches = await import("@/actions/researches");
+const pricings = await import("@/actions/pricings");
+const pricingFiles = await import("@/actions/pricing-files");
+const investors = await import("@/actions/startup-investors");
+const standards = await import("@/actions/standards");
+const projects = await import("@/actions/projects");
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  getVerifiedAdminUser.mockResolvedValue(null);
+});
+
+describe("server actions reject non-admins", () => {
+  const cases: [string, () => Promise<unknown>][] = [
+    ["deleteCv", () => cv.deleteCv(ID)],
+    ["deletePrompt", () => prompts.deletePrompt(ID)],
+    ["deleteResearch", () => researches.deleteResearch(ID)],
+    [
+      "createResearchImageUpload",
+      () => researches.createResearchImageUpload("webp"),
+    ],
+    ["deletePricing", () => pricings.deletePricing(ID)],
+    [
+      "createPricingCoverUpload",
+      () => pricings.createPricingCoverUpload("webp"),
+    ],
+    ["deletePricingFile", () => pricingFiles.deletePricingFile(ID)],
+    ["deleteStartupInvestor", () => investors.deleteStartupInvestor(ID)],
+    ["deleteStandard", () => standards.deleteStandard(ID)],
+    ["deleteProject", () => projects.deleteProject(ID)],
+  ];
+
+  it.each(cases)("%s", async (_name, run) => {
+    expect(await run()).toEqual(NOT_ALLOWED);
+    expect(createClient).not.toHaveBeenCalled();
+    expect(createAdminClient).not.toHaveBeenCalled();
+  });
+
+  it("discard helpers do nothing", async () => {
+    await pricings.discardPricingCover("covers/u/x.webp");
+    await researches.discardResearchImage("researches/u/x.webp");
+    expect(createClient).not.toHaveBeenCalled();
+  });
+});

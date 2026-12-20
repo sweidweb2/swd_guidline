@@ -1,3 +1,7 @@
+/**
+ * Helpers shared by the server actions in this folder. Not a "use server"
+ * file: nothing here is callable from the browser.
+ */
 import type { z } from "zod";
 
 import { getVerifiedAdminUser } from "@/data/auth";
@@ -7,9 +11,9 @@ export type ActionResult =
   | { status: "error"; message: string }
   | { status: "validation_error"; message: string };
 
-type ActionFailure = Exclude<ActionResult, { status: "success" }>;
+type ErrorResult = { status: "error"; message: string };
 
-export const actionError = (message: string): ActionFailure => ({
+export const actionError = (message: string): ErrorResult => ({
   status: "error",
   message,
 });
@@ -25,31 +29,30 @@ function limitMessage(error: unknown): string | null {
 }
 
 /**
- * Log the raw backend error server-side and return a generic message, so
- * database / auth internals (constraint names, columns, SQL) never reach the
- * client.
- */
-export function internalError(
-  context: string,
-  error: unknown,
-  message = "Something went wrong. Please try again.",
-): ActionFailure {
-  console.error(`[${context}]`, error);
-  return actionError(limitMessage(error) ?? message);
-}
-
-/**
  * Logs a backend error server-side and returns a safe, generic message for
- * the client (for actions with their own result types).
+ * the client, so database / auth internals (constraint names, columns, SQL)
+ * never reach it.
  */
 export function dbErrorMessage(context: string, error: unknown): string {
   console.error(`[${context}]`, error);
   return limitMessage(error) ?? "Something went wrong. Please try again.";
 }
 
+/** Error result for a backend failure (see `dbErrorMessage`). */
+export function internalError(
+  context: string,
+  error: unknown,
+  message = "Something went wrong. Please try again.",
+): ErrorResult {
+  console.error(`[${context}]`, error);
+  return actionError(limitMessage(error) ?? message);
+}
+
 /**
- * Signed-in **admin**, or an error result to return from the action.
- * Being signed in is not enough — every portal mutation needs the admin role.
+ * The guard every portal mutation starts with: a session verified with the
+ * Auth server (`getUser()`, so revoked sessions fail) and the admin role read
+ * from the profile. The proxy also gates every route, but its role check is
+ * cached for a few seconds; this one is not.
  */
 export async function requireAdminUser() {
   const user = await getVerifiedAdminUser();
@@ -69,7 +72,7 @@ export function validationError(
   return {
     status: "validation_error",
     message: error.issues[0]?.message ?? fallback,
-  } as const satisfies ActionFailure;
+  } as const;
 }
 
 /** Validate action input; on failure, the first issue becomes the result message. */

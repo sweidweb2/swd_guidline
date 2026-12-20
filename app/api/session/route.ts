@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  *
  * Cost: anonymous → no Supabase calls; signed in → claims verified locally
  * (getClaims) + one profiles lookup, via getCurrentPortalUser(). Never use
- * this for authorization: server actions re-check with getVerifiedAdminUser().
+ * this for authorization: server actions re-check with requireAdminUser().
  */
 export async function GET() {
   const user = await getCurrentPortalUser();

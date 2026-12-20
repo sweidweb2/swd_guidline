@@ -7,7 +7,9 @@ import type { PortalUser } from "@/types/user";
 
 /**
  * Verified auth user via `getUser()` (Auth server round-trip, so revoked
- * sessions are rejected). Use for **writes** / server actions.
+ * sessions are rejected). Signed in is not enough for anything in this app:
+ * server actions use `requireAdminUser()` (actions/_shared.ts), which builds
+ * on `getVerifiedAdminUser()` below.
  */
 export const getAuthUser = cache(async () => {
   const supabase = await createClient();
@@ -31,7 +33,7 @@ const getSessionClaims = cache(async () => {
 /**
  * Signed-in user's id from the session claims (no Auth server round-trip,
  * no profile query). For **reads** such as search endpoints, where RLS
- * still scopes the data; writes keep using `getAuthUser()`.
+ * still scopes the data; writes use `requireAdminUser()`.
  */
 export const getSessionUserId = cache(async (): Promise<string | null> => {
   const claims = await getSessionClaims();

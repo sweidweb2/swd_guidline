@@ -4,8 +4,11 @@ import { revalidatePath } from "next/cache";
 import { match, P } from "ts-pattern";
 
 import { ROUTES } from "@/constants/routes";
-import { getVerifiedAdminUser } from "@/data/auth";
-import { dbErrorMessage, validationError } from "@/lib/actions";
+import {
+  internalError,
+  requireAdminUser,
+  validationError,
+} from "@/actions/_shared";
 import { CLIENT_DISCOVERY_ID } from "@/data/client-discovery";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
@@ -22,9 +25,9 @@ export type ClientDiscoveryActionResult =
 export async function updateClientDiscovery(
   input: UpdateClientDiscoveryInput,
 ): Promise<ClientDiscoveryActionResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsed = updateClientDiscoverySchema.safeParse(input);
   if (!parsed.success) {
@@ -48,10 +51,9 @@ export async function updateClientDiscovery(
     .maybeSingle();
 
   return match({ data, error })
-    .with({ error: P.not(P.nullish) }, ({ error: err }) => ({
-      status: "error" as const,
-      message: dbErrorMessage("actions.client-discovery", err),
-    }))
+    .with({ error: P.not(P.nullish) }, ({ error: err }) =>
+      internalError("actions.client-discovery", err),
+    )
     .with({ data: P.nullish }, () => ({
       status: "error" as const,
       message: "Nothing was saved — the page content is missing",

@@ -3,8 +3,11 @@
 import { revalidatePath } from "next/cache";
 
 import { ROUTES } from "@/constants/routes";
-import { getVerifiedAdminUser } from "@/data/auth";
-import { dbErrorMessage, validationError } from "@/lib/actions";
+import {
+  internalError,
+  requireAdminUser,
+  validationError,
+} from "@/actions/_shared";
 import { PRICING_ID } from "@/data/pricing";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { MAX_TABLE_COLUMNS, tablesFit } from "@/lib/rich-text/tables";
@@ -27,9 +30,9 @@ export type PricingActionResult =
 export async function updatePricing(
   input: UpdatePricingInput,
 ): Promise<PricingActionResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsed = updatePricingSchema.safeParse(input);
   if (!parsed.success) {
@@ -57,11 +60,7 @@ export async function updatePricing(
     .select("id")
     .maybeSingle();
 
-  if (error)
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.pricing", error),
-    };
+  if (error) return internalError("actions.pricing", error);
   if (!data) {
     return {
       status: "error",

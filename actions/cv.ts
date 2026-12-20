@@ -4,8 +4,12 @@ import { revalidatePath } from "next/cache";
 
 import { CV_LIMITS, CV_SECTION_LIMITS } from "@/constants/cv";
 import { cvPath, publicPath } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
-import { dbErrorMessage, validationError } from "@/lib/actions";
+import {
+  dbErrorMessage,
+  internalError,
+  requireAdminUser,
+  validationError,
+} from "@/actions/_shared";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -22,13 +26,6 @@ export type CvActionResult =
   | { status: "success"; id: string }
   | { status: "error"; message: string }
   | { status: "validation_error"; message: string };
-
-type Failure = Exclude<CvActionResult, { status: "success" }>;
-
-const SIGNED_OUT: Failure = {
-  status: "error",
-  message: "You must be signed in",
-};
 
 function revalidateCv(id?: string) {
   revalidatePath(publicPath("cv"));
@@ -56,8 +53,9 @@ function cleanBody(html: string): string | null {
 // ─── CVs ────────────────────────────────────────────────────────────────
 
 export async function createCv(input: CvFormInput): Promise<CvActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsed = cvFormSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -67,11 +65,7 @@ export async function createCv(input: CvFormInput): Promise<CvActionResult> {
     .from("cvs")
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id);
-  if (countError)
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.cv", countError),
-    };
+  if (countError) return internalError("actions.cv", countError);
   if ((count ?? 0) >= CV_LIMITS.maxCvs) {
     return {
       status: "error",
@@ -85,8 +79,7 @@ export async function createCv(input: CvFormInput): Promise<CvActionResult> {
     .insert(toColumns(parsed.data))
     .select("id")
     .single();
-  if (error)
-    return { status: "error", message: dbErrorMessage("actions.cv", error) };
+  if (error) return internalError("actions.cv", error);
 
   revalidateCv();
   return { status: "success", id: data.id };
@@ -96,8 +89,8 @@ export async function updateCv(
   id: string,
   input: CvFormInput,
 ): Promise<CvActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsedId = cvIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid CV" };
@@ -112,8 +105,7 @@ export async function updateCv(
     .eq("id", parsedId.data)
     .select("id")
     .maybeSingle();
-  if (error)
-    return { status: "error", message: dbErrorMessage("actions.cv", error) };
+  if (error) return internalError("actions.cv", error);
   if (!data) return { status: "error", message: "CV not found" };
 
   revalidateCv(data.id);
@@ -122,8 +114,8 @@ export async function updateCv(
 
 /** Deletes the CV; its sections go with it (on delete cascade). */
 export async function deleteCv(id: string): Promise<CvActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsedId = cvIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid CV" };
@@ -133,8 +125,7 @@ export async function deleteCv(id: string): Promise<CvActionResult> {
   const { data: deleted, error } = await supabase.rpc("delete_cv", {
     p_id: parsedId.data,
   });
-  if (error)
-    return { status: "error", message: dbErrorMessage("actions.cv", error) };
+  if (error) return internalError("actions.cv", error);
   if (!deleted) return { status: "error", message: "CV not found" };
 
   revalidateCv(parsedId.data);
@@ -147,8 +138,9 @@ export async function createCvSection(
   cvId: string,
   input: CvSectionFormInput,
 ): Promise<CvActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsedCvId = cvIdSchema.safeParse(cvId);
   if (!parsedCvId.success) return { status: "error", message: "Invalid CV" };
@@ -166,19 +158,14 @@ export async function createCvSection(
     .eq("id", parsedCvId.data)
     .eq("user_id", user.id)
     .maybeSingle();
-  if (cvError)
-    return { status: "error", message: dbErrorMessage("actions.cv", cvError) };
+  if (cvError) return internalError("actions.cv", cvError);
   if (!cv) return { status: "error", message: "CV not found" };
 
   const { count, error: countError } = await supabase
     .from("cv_sections")
     .select("id", { count: "exact", head: true })
     .eq("cv_id", cv.id);
-  if (countError)
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.cv", countError),
-    };
+  if (countError) return internalError("actions.cv", countError);
   if ((count ?? 0) >= CV_SECTION_LIMITS.maxSections) {
     return {
       status: "error",
@@ -191,8 +178,7 @@ export async function createCvSection(
     .insert({ cv_id: cv.id, name: parsed.data.name, body })
     .select("id")
     .single();
-  if (error)
-    return { status: "error", message: dbErrorMessage("actions.cv", error) };
+  if (error) return internalError("actions.cv", error);
 
   revalidateCv(cv.id);
   return { status: "success", id: data.id };
@@ -202,8 +188,8 @@ export async function updateCvSection(
   id: string,
   input: CvSectionFormInput,
 ): Promise<CvActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsedId = cvSectionIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid section" };
@@ -221,8 +207,7 @@ export async function updateCvSection(
     .eq("id", parsedId.data)
     .select("id, cv_id")
     .maybeSingle();
-  if (error)
-    return { status: "error", message: dbErrorMessage("actions.cv", error) };
+  if (error) return internalError("actions.cv", error);
   if (!data) return { status: "error", message: "Section not found" };
 
   revalidateCv(data.cv_id);
@@ -230,8 +215,8 @@ export async function updateCvSection(
 }
 
 export async function deleteCvSection(id: string): Promise<CvActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsedId = cvSectionIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid section" };
@@ -241,8 +226,7 @@ export async function deleteCvSection(id: string): Promise<CvActionResult> {
   const { data: cvId, error } = await supabase.rpc("delete_cv_section", {
     p_id: parsedId.data,
   });
-  if (error)
-    return { status: "error", message: dbErrorMessage("actions.cv", error) };
+  if (error) return internalError("actions.cv", error);
   if (!cvId) return { status: "error", message: "Section not found" };
 
   revalidateCv(cvId);
@@ -254,8 +238,8 @@ export async function moveCvSection(
   id: string,
   position: number,
 ): Promise<CvActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsedId = cvSectionIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid section" };
@@ -268,11 +252,7 @@ export async function moveCvSection(
     .select("id, cv_id")
     .eq("id", parsedId.data)
     .maybeSingle();
-  if (readError)
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.cv", readError),
-    };
+  if (readError) return internalError("actions.cv", readError);
   if (!section) return { status: "error", message: "Section not found" };
 
   const { error } = await supabase.rpc("move_cv_section", {

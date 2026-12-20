@@ -16,7 +16,7 @@ import {
   parseInput,
   requireAdminUser,
   type ActionResult,
-} from "@/lib/actions";
+} from "@/actions/_shared";
 import { RESEARCH_IMAGES_BUCKET } from "@/constants/researches";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {

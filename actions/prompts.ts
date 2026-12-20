@@ -4,8 +4,11 @@ import { revalidatePath } from "next/cache";
 
 import { PROMPT_LIMITS } from "@/constants/prompts";
 import { publicPath } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
-import { dbErrorMessage, validationError } from "@/lib/actions";
+import {
+  internalError,
+  requireAdminUser,
+  validationError,
+} from "@/actions/_shared";
 import { createClient } from "@/lib/supabase/server";
 import {
   promptFormSchema,
@@ -18,10 +21,6 @@ export type PromptActionResult =
   | { status: "error"; message: string }
   | { status: "validation_error"; message: string };
 
-const SIGNED_OUT: PromptActionResult = {
-  status: "error",
-  message: "You must be signed in",
-};
 const NOT_FOUND: PromptActionResult = {
   status: "error",
   message: "Prompt not found",
@@ -31,15 +30,12 @@ function revalidatePrompts() {
   revalidatePath(publicPath("prompts"));
 }
 
-function dbError(error: unknown): PromptActionResult {
-  return { status: "error", message: dbErrorMessage("actions.prompts", error) };
-}
-
 export async function createPrompt(
   input: PromptFormInput,
 ): Promise<PromptActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsed = promptFormSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -49,7 +45,7 @@ export async function createPrompt(
     .from("prompts")
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id);
-  if (countError) return dbError(countError);
+  if (countError) return internalError("actions.prompts", countError);
   if ((count ?? 0) >= PROMPT_LIMITS.maxPrompts) {
     return {
       status: "error",
@@ -63,7 +59,7 @@ export async function createPrompt(
     .insert({ title: parsed.data.title, prompt: parsed.data.prompt })
     .select("id")
     .single();
-  if (error) return dbError(error);
+  if (error) return internalError("actions.prompts", error);
 
   revalidatePrompts();
   return { status: "success", id: data.id };
@@ -73,8 +69,9 @@ export async function updatePrompt(
   id: string,
   input: PromptFormInput,
 ): Promise<PromptActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsedId = promptIdSchema.safeParse(id);
   if (!parsedId.success) return NOT_FOUND;
@@ -89,7 +86,7 @@ export async function updatePrompt(
     .eq("user_id", user.id)
     .select("id")
     .maybeSingle();
-  if (error) return dbError(error);
+  if (error) return internalError("actions.prompts", error);
   if (!data) return NOT_FOUND;
 
   revalidatePrompts();
@@ -100,8 +97,9 @@ export async function setPromptStarred(
   id: string,
   starred: boolean,
 ): Promise<PromptActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsedId = promptIdSchema.safeParse(id);
   if (!parsedId.success || typeof starred !== "boolean") return NOT_FOUND;
@@ -114,7 +112,7 @@ export async function setPromptStarred(
     .eq("user_id", user.id)
     .select("id")
     .maybeSingle();
-  if (error) return dbError(error);
+  if (error) return internalError("actions.prompts", error);
   if (!data) return NOT_FOUND;
 
   revalidatePrompts();
@@ -122,8 +120,9 @@ export async function setPromptStarred(
 }
 
 export async function deletePrompt(id: string): Promise<PromptActionResult> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsedId = promptIdSchema.safeParse(id);
   if (!parsedId.success) return NOT_FOUND;
@@ -136,7 +135,7 @@ export async function deletePrompt(id: string): Promise<PromptActionResult> {
     .eq("user_id", user.id)
     .select("id")
     .maybeSingle();
-  if (error) return dbError(error);
+  if (error) return internalError("actions.prompts", error);
   if (!data) return NOT_FOUND;
 
   revalidatePrompts();

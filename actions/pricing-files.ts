@@ -12,8 +12,11 @@ import {
   PRICING_FILES_FOLDER,
 } from "@/constants/pricing-files";
 import { pricingPath } from "@/constants/routes";
-import { getAuthUser } from "@/data/auth";
-import { dbErrorMessage, validationError } from "@/lib/actions";
+import {
+  internalError,
+  requireAdminUser,
+  validationError,
+} from "@/actions/_shared";
 import { createClient } from "@/lib/supabase/server";
 import {
   pricingFileIdSchema,
@@ -26,11 +29,6 @@ import { pricingIdSchema } from "@/validations/my-pricing";
 type Failure =
   | { status: "error"; message: string }
   | { status: "validation_error"; message: string };
-
-const SIGNED_OUT: Failure = {
-  status: "error",
-  message: "You must be signed in",
-};
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -64,8 +62,9 @@ export async function createPricingFileUpload(
     }
   | Failure
 > {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsed = pricingFileUploadSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error, "Invalid file");
@@ -91,10 +90,7 @@ export async function createPricingFileUpload(
       .eq("user_id", user.id),
   ]);
   if (error) {
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.pricing-files.prepare", error),
-    };
+    return internalError("actions.pricing-files.prepare", error);
   }
   if (!pricing) return { status: "error", message: "Pricing not found" };
   if ((count ?? 0) >= PRICING_FILE_LIMITS.maxFiles) {
@@ -129,8 +125,9 @@ export async function confirmPricingFileUpload(input: {
   path: string;
   name: string;
 }): Promise<{ status: "success"; id: string } | Failure> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const pricingId = pricingIdSchema.safeParse(input.pricingId);
   const name = pricingFileNameSchema.safeParse(input.name);
@@ -165,10 +162,7 @@ export async function confirmPricingFileUpload(input: {
     .single();
   if (error) {
     await removeObject(supabase, path);
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.pricing-files.confirm", error),
-    };
+    return internalError("actions.pricing-files.confirm", error);
   }
 
   revalidatePath(pricingPath(pricingId.data));
@@ -180,8 +174,9 @@ export async function discardPricingFileUpload(input: {
   pricingId: string;
   path: string;
 }): Promise<void> {
-  const user = await getAuthUser();
-  if (!user) return;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return;
+  const { user } = auth;
   const pricingId = pricingIdSchema.safeParse(input.pricingId);
   if (!pricingId.success) return;
   if (!isUploadPath(input.path, user.id, pricingId.data)) return;
@@ -201,8 +196,9 @@ export async function renamePricingFile(
   id: string,
   name: string,
 ): Promise<{ status: "success" } | Failure> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsedId = pricingFileIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid file" };
@@ -219,10 +215,7 @@ export async function renamePricingFile(
     .select("pricing_id")
     .maybeSingle();
   if (error) {
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.pricing-files.rename", error),
-    };
+    return internalError("actions.pricing-files.rename", error);
   }
   if (!data) return { status: "error", message: "File not found" };
 
@@ -233,8 +226,9 @@ export async function renamePricingFile(
 export async function deletePricingFile(
   id: string,
 ): Promise<{ status: "success" } | Failure> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsedId = pricingFileIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid file" };
@@ -248,10 +242,7 @@ export async function deletePricingFile(
     .select("pricing_id, path")
     .maybeSingle();
   if (error) {
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.pricing-files.delete", error),
-    };
+    return internalError("actions.pricing-files.delete", error);
   }
   if (!data) return { status: "error", message: "File not found" };
 
@@ -265,8 +256,9 @@ export async function getPricingFileUrl(
   id: string,
   mode: "open" | "download",
 ): Promise<{ status: "success"; url: string } | Failure> {
-  const user = await getAuthUser();
-  if (!user) return SIGNED_OUT;
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsedId = pricingFileIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid file" };
@@ -279,10 +271,7 @@ export async function getPricingFileUrl(
     .eq("user_id", user.id)
     .maybeSingle();
   if (error) {
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.pricing-files.url", error),
-    };
+    return internalError("actions.pricing-files.url", error);
   }
   if (!file) return { status: "error", message: "File not found" };
 

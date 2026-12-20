@@ -6,8 +6,11 @@ import { match, P } from "ts-pattern";
 
 import { ROUTES, scopeDefinitionDocPath } from "@/constants/routes";
 import { DOC_LIMITS } from "@/constants/scope-definition";
-import { getVerifiedAdminUser } from "@/data/auth";
-import { dbErrorMessage, validationError } from "@/lib/actions";
+import {
+  internalError,
+  requireAdminUser,
+  validationError,
+} from "@/actions/_shared";
 import { SCOPE_DEFINITION_ID } from "@/data/scope-definition";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
@@ -39,10 +42,9 @@ function fromDb(
   notFound: string,
 ): Failure | null {
   return match({ error, found })
-    .with({ error: P.not(P.nullish) }, ({ error: err }) => ({
-      status: "error" as const,
-      message: dbErrorMessage("actions.scope-definition", err),
-    }))
+    .with({ error: P.not(P.nullish) }, ({ error: err }) =>
+      internalError("actions.scope-definition", err),
+    )
     .with({ found: false }, () => ({
       status: "error" as const,
       message: notFound,
@@ -58,9 +60,9 @@ export type ScopeDefinitionResult =
 export async function updateScopeDefinition(
   input: UpdateScopeDefinitionInput,
 ): Promise<ScopeDefinitionResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsed = updateScopeDefinitionSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -98,9 +100,9 @@ export type DocResult =
 export async function createScopeDefinitionDoc(
   input: CreateDocInput,
 ): Promise<DocResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsed = createDocSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -109,11 +111,7 @@ export async function createScopeDefinitionDoc(
   const { count, error: countError } = await supabase
     .from("scope_definition_docs")
     .select("id", { count: "exact", head: true });
-  if (countError)
-    return {
-      status: "error",
-      message: dbErrorMessage("actions.scope-definition", countError),
-    };
+  if (countError) return internalError("actions.scope-definition", countError);
   if ((count ?? 0) >= DOC_LIMITS.maxDocs) {
     return {
       status: "error",
@@ -144,9 +142,9 @@ export async function createScopeDefinitionDoc(
 export async function updateScopeDefinitionDoc(
   input: UpdateDocInput,
 ): Promise<DocResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
+  const { user } = auth;
 
   const parsed = updateDocSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
@@ -193,9 +191,8 @@ export async function updateScopeDefinitionDoc(
 export async function deleteScopeDefinitionDoc(
   input: DeleteDocInput,
 ): Promise<DocResult> {
-  const user = await getVerifiedAdminUser();
-  if (!user)
-    return { status: "error", message: "You are not allowed to do that" };
+  const auth = await requireAdminUser();
+  if (!auth.ok) return auth.result;
 
   const parsed = deleteDocSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);

@@ -9,7 +9,7 @@ import {
   parseInput,
   requireAdminUser,
   type ActionResult,
-} from "@/lib/actions";
+} from "@/actions/_shared";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   createUserSchema,

@@ -13,7 +13,7 @@ import {
   parseInput,
   requireAdminUser,
   type ActionResult,
-} from "@/lib/actions";
+} from "@/actions/_shared";
 import { createClient } from "@/lib/supabase/server";
 import {
   inspirationImageIdSchema,
