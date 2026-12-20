@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 
 import { publicPath } from "@/constants/routes";
 import {
@@ -84,6 +85,17 @@ async function sweepOrphanImages(supabase: Supabase) {
   }
 }
 
+/**
+ * Runs the sweep after the response is sent (it lists the bucket and every
+ * project), so saving a project doesn't wait for housekeeping.
+ */
+function scheduleOrphanSweep(supabase: Supabase) {
+  after(() => sweepOrphanImages(supabase));
+}
+
+/** Postgres program_limit_exceeded, raised by the enforce_row_limit trigger. */
+const ROW_LIMIT_CODE = "54000";
+
 function revalidatePortfolio() {
   revalidatePath(publicPath("portfolio"));
 }
@@ -102,17 +114,6 @@ export async function createProject(
     parsed.data;
 
   const supabase = await createClient();
-  const { count } = await supabase
-    .from("projects")
-    .select("id", { count: "exact", head: true });
-  if ((count ?? 0) >= PROJECT_LIMITS.maxProjects) {
-    await removeImage(supabase, imagePath);
-    return {
-      status: "error",
-      message: `The portfolio is limited to ${PROJECT_LIMITS.maxProjects} projects`,
-    };
-  }
-
   if (!(await imageExists(supabase, imagePath))) {
     return { status: "error", message: "The image upload was not found" };
   }
@@ -127,13 +128,23 @@ export async function createProject(
     p_position: order,
   });
   if (error) {
-    // The upload is left for the sweep: the insert may have committed even
-    // though the response failed, and deleting a used image breaks the page.
+    // Over the cap: the projects_enforce_limit trigger (54000) rejected the
+    // insert before it happened, so the upload is certainly unused.
+    if (error.code === ROW_LIMIT_CODE) {
+      await removeImage(supabase, imagePath);
+      return {
+        status: "error",
+        message: `The portfolio is limited to ${PROJECT_LIMITS.maxProjects} projects`,
+      };
+    }
+    // Otherwise the upload is left for the sweep: the insert may have
+    // committed even though the response failed, and deleting a used image
+    // breaks the page.
     return internalError("actions.projects", error);
   }
 
   revalidatePortfolio();
-  await sweepOrphanImages(supabase);
+  scheduleOrphanSweep(supabase);
   return { status: "success" };
 }
 
@@ -228,7 +239,7 @@ export async function discardProjectImage(
     return { status: "error", message: "Invalid image" };
   }
 
-  await sweepOrphanImages(await createClient());
+  scheduleOrphanSweep(await createClient());
   return { status: "success" };
 }
 
