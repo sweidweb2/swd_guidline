@@ -58,7 +58,7 @@ export const getCv = cache(async (id: string): Promise<Cv | null> => {
   const { data, error } = await supabase
     .from("cvs")
     .select(
-      "id, user_id, name, job_title, address, email, phone, linkedin_url, cv_sections(id, name, body, sort_order)",
+      "id, user_id, name, job_title, address, email, phone, linkedin_url, cv_sections(id, name, body, sort_order, updated_at)",
     )
     .eq("id", id)
     .order("sort_order", { referencedTable: "cv_sections", ascending: true })
@@ -80,6 +80,7 @@ export const getCv = cache(async (id: string): Promise<Cv | null> => {
       name: s.name,
       body: s.body ? sanitizeRichText(s.body) : "",
       order: s.sort_order,
+      updatedAt: s.updated_at,
     })),
   };
 });

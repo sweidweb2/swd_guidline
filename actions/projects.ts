@@ -13,6 +13,7 @@ import {
 import {
   internalError,
   requireAdminUser,
+  STALE_MESSAGE,
   validationError,
 } from "@/actions/_shared";
 import {
@@ -179,6 +180,8 @@ export async function updateProject(
   }
 
   // One transaction: update the row, then move to the requested position.
+  // Applies only if the project still has the image read above, so a
+  // concurrent save that swapped it first doesn't get its file deleted below.
   const { data: found, error } = await supabase.rpc("update_project", {
     p_id: parsedId.data,
     p_name: name,
@@ -187,12 +190,19 @@ export async function updateProject(
     p_github_url: githubUrl,
     p_website_url: websiteUrl,
     p_position: order,
+    p_expected_image_path: current.image_path,
   });
   if (error || !found) {
     // A new upload is left for the sweep (see createProject).
-    return error
-      ? internalError("actions.projects", error)
-      : { status: "error", message: "Project not found" };
+    if (error) return internalError("actions.projects", error);
+    const { count } = await supabase
+      .from("projects")
+      .select("id", { count: "exact", head: true })
+      .eq("id", parsedId.data);
+    return {
+      status: "error",
+      message: (count ?? 0) > 0 ? STALE_MESSAGE : "Project not found",
+    };
   }
 
   // The old image is no longer used by any project.

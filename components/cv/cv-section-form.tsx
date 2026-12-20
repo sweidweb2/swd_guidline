@@ -56,7 +56,7 @@ export function CvSectionForm({
     run(
       () =>
         section
-          ? updateCvSection(section.id, values)
+          ? updateCvSection(section.id, values, section.updatedAt ?? "")
           : createCvSection(cvId, values),
       {
         success: section ? "Section saved" : "Section added",

@@ -2,6 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 
+import { PRICING_COVERS_FOLDER } from "@/constants/pricing-covers";
+import {
+  PRICING_FILES_BUCKET,
+  PRICING_FILES_FOLDER,
+} from "@/constants/pricing-files";
+import {
+  RESEARCH_IMAGES_BUCKET,
+  RESEARCH_IMAGES_FOLDER,
+} from "@/constants/researches";
 import { ROUTES } from "@/constants/routes";
 import {
   actionError,
@@ -35,7 +44,8 @@ function authError(context: string, error: { code?: string }): ActionResult {
 
 // `profiles` is a read model of auth.users kept in sync by DB triggers
 // (see 20261209130000_profiles_read_model.sql), so every action below is a
-// single atomic Auth Admin call — no second write that could drift.
+// single atomic Auth Admin call — no second write that could drift. (Delete
+// then also removes the user's Storage files, which no row uses any more.)
 
 export async function createUser(
   input: CreateUserInput,
@@ -97,11 +107,73 @@ export async function deleteUser(
     return actionError("You cannot delete your own account");
   }
 
-  const { error } = await createAdminClient().auth.admin.deleteUser(
-    parsed.data.id,
-  );
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.deleteUser(parsed.data.id);
   if (error) return authError("users.delete", error);
+
+  // Their pricings, pricing files and researches were deleted with them (on
+  // delete cascade); remove the Storage files those rows pointed at.
+  await removeUserFiles(admin, parsed.data.id);
 
   revalidatePath(ROUTES.users);
   return { status: "success" };
+}
+
+type AdminClient = ReturnType<typeof createAdminClient>;
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Storage folders that hold one user's files (keyed by their id). */
+const USER_FOLDERS = [
+  { bucket: PRICING_FILES_BUCKET, folder: PRICING_FILES_FOLDER },
+  { bucket: PRICING_FILES_BUCKET, folder: PRICING_COVERS_FOLDER },
+  { bucket: RESEARCH_IMAGES_BUCKET, folder: RESEARCH_IMAGES_FOLDER },
+] as const;
+
+/** Every object path under `prefix` (folders are walked, pages followed). */
+async function listObjects(
+  admin: AdminClient,
+  bucket: string,
+  prefix: string,
+): Promise<string[]> {
+  const paths: string[] = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await admin.storage
+      .from(bucket)
+      .list(prefix, { limit: pageSize, offset });
+    if (error) throw error;
+    for (const item of data ?? []) {
+      const path = `${prefix}/${item.name}`;
+      // Folders have no id: walk into them.
+      if (item.id) paths.push(path);
+      else paths.push(...(await listObjects(admin, bucket, path)));
+    }
+    if (!data || data.length < pageSize) return paths;
+  }
+}
+
+/**
+ * Best effort: removes a deleted user's files. Only paths inside their own
+ * folders (<folder>/<user id>/…) are touched; failures are logged.
+ */
+async function removeUserFiles(admin: AdminClient, userId: string) {
+  if (!UUID_RE.test(userId)) return;
+  for (const { bucket, folder } of USER_FOLDERS) {
+    const prefix = `${folder}/${userId}`;
+    try {
+      const paths = (await listObjects(admin, bucket, prefix)).filter((p) =>
+        p.startsWith(`${prefix}/`),
+      );
+      for (let i = 0; i < paths.length; i += 100) {
+        const { error } = await admin.storage
+          .from(bucket)
+          .remove(paths.slice(i, i + 100));
+        if (error) throw error;
+      }
+    } catch (error) {
+      console.error("[users.delete.files]", bucket, prefix, error);
+    }
+  }
 }

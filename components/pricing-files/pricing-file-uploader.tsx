@@ -164,6 +164,8 @@ export function PricingFileUploader({
       name: item.file.name,
     });
     if (saved.status !== "success") {
+      // Removes the object only if no row was saved for it.
+      void discardPricingFileUpload({ pricingId, path: prepared.path });
       patch(item.key, { status: "error", error: saved.message });
       return false;
     }

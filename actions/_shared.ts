@@ -38,6 +38,25 @@ export function dbErrorMessage(context: string, error: unknown): string {
   return limitMessage(error) ?? "Something went wrong. Please try again.";
 }
 
+/**
+ * True when the database answered and refused the write (the error carries a
+ * Postgres / PostgREST code), so nothing was committed. False for a network
+ * failure or timeout: the write may have committed even though the response
+ * never arrived, so files it references must not be deleted.
+ */
+export function isDbRejection(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { code } = error as { code?: unknown };
+  return typeof code === "string" && code.length > 0;
+}
+
+/**
+ * Shown when a save is refused because the record changed since the form
+ * loaded it (another tab or admin saved first).
+ */
+export const STALE_MESSAGE =
+  "This was changed somewhere else since you opened it. Reload the page to get the latest version, then make your changes again.";
+
 /** Error result for a backend failure (see `dbErrorMessage`). */
 export function internalError(
   context: string,

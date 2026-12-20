@@ -66,7 +66,10 @@ export function PromptFormDialog({
 
   function onSubmit(values: PromptFormValues) {
     run(
-      () => (prompt ? updatePrompt(prompt.id, values) : createPrompt(values)),
+      () =>
+        prompt
+          ? updatePrompt(prompt.id, values, prompt.updatedAt)
+          : createPrompt(values),
       {
         success: editing ? "Prompt saved" : "Prompt created",
         onSuccess: (result) => {

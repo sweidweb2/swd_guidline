@@ -9,6 +9,7 @@ import { DOC_LIMITS } from "@/constants/scope-definition";
 import {
   internalError,
   requireAdminUser,
+  STALE_MESSAGE,
   validationError,
 } from "@/actions/_shared";
 import { SCOPE_DEFINITION_ID } from "@/constants/scope-definition";
@@ -24,6 +25,7 @@ import {
   type UpdateDocInput,
   type UpdateScopeDefinitionInput,
 } from "@/validations/scope-definition";
+import { updatedAtSchema } from "@/validations/version";
 
 type Failure =
   | { status: "error"; message: string }
@@ -55,10 +57,12 @@ function fromDb(
 /* ---------- Page details ---------- */
 
 export type ScopeDefinitionResult =
-  { status: "success"; description: string } | Failure;
+  { status: "success"; description: string; updatedAt: string } | Failure;
 
 export async function updateScopeDefinition(
   input: UpdateScopeDefinitionInput,
+  /** `updatedAt` of the content the form loaded (see updatedAtSchema). */
+  updatedAt: string,
 ): Promise<ScopeDefinitionResult> {
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.result;
@@ -66,6 +70,8 @@ export async function updateScopeDefinition(
 
   const parsed = updateScopeDefinitionSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
+  const version = updatedAtSchema.safeParse(updatedAt);
+  if (!version.success) return { status: "error", message: STALE_MESSAGE };
 
   const description = cleanRichText(parsed.data.description, 50000);
   if (description === null) {
@@ -77,24 +83,30 @@ export async function updateScopeDefinition(
     .from("scope_definition")
     .update({ name: parsed.data.name, description, updated_by: user.id })
     .eq("id", SCOPE_DEFINITION_ID)
-    .select("id")
+    // Only if nobody saved since the form loaded it (no lost update).
+    .eq("updated_at", version.data)
+    .select("id, updated_at")
     .maybeSingle();
 
-  const failure = fromDb(
-    error,
-    Boolean(data),
-    "Nothing was saved — the page content is missing",
-  );
+  const failure = fromDb(error, Boolean(data), STALE_MESSAGE);
   if (failure) return failure;
+  if (!data) return { status: "error", message: STALE_MESSAGE };
 
   revalidatePath(ROUTES.scopeDefinition);
-  return { status: "success", description };
+  return { status: "success", description, updatedAt: data.updated_at };
 }
 
 /* ---------- Docs ---------- */
 
 export type DocResult =
-  | { status: "success"; id: string; description: string; body: string }
+  | {
+      status: "success";
+      id: string;
+      description: string;
+      body: string;
+      /** The saved version (updates only). */
+      updatedAt?: string;
+    }
   | Failure;
 
 export async function createScopeDefinitionDoc(
@@ -132,6 +144,8 @@ export async function createScopeDefinitionDoc(
 
 export async function updateScopeDefinitionDoc(
   input: UpdateDocInput,
+  /** `updatedAt` of the document the form loaded (see updatedAtSchema). */
+  updatedAt: string,
 ): Promise<DocResult> {
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.result;
@@ -139,6 +153,8 @@ export async function updateScopeDefinitionDoc(
 
   const parsed = updateDocSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
+  const version = updatedAtSchema.safeParse(updatedAt);
+  if (!version.success) return { status: "error", message: STALE_MESSAGE };
 
   const description = cleanRichText(
     parsed.data.description,
@@ -164,19 +180,35 @@ export async function updateScopeDefinitionDoc(
       updated_by: user.id,
     })
     .eq("id", parsed.data.id)
-    .select("id")
+    // Only if nobody saved since the form loaded it (no lost update).
+    .eq("updated_at", version.data)
+    .select("id, updated_at")
     .maybeSingle();
 
-  const failure = fromDb(
-    error,
-    Boolean(data),
-    "Document not found — it may have been deleted",
-  );
-  if (failure) return failure;
+  if (error) return internalError("actions.scope-definition", error);
+  if (!data) {
+    const { count } = await supabase
+      .from("scope_definition_docs")
+      .select("id", { count: "exact", head: true })
+      .eq("id", parsed.data.id);
+    return {
+      status: "error",
+      message:
+        (count ?? 0) > 0
+          ? STALE_MESSAGE
+          : "Document not found — it may have been deleted",
+    };
+  }
 
   revalidatePath(ROUTES.scopeDefinition);
   revalidatePath(scopeDefinitionDocPath(parsed.data.id));
-  return { status: "success", id: parsed.data.id, description, body };
+  return {
+    status: "success",
+    id: parsed.data.id,
+    description,
+    body,
+    updatedAt: data.updated_at,
+  };
 }
 
 export async function deleteScopeDefinitionDoc(

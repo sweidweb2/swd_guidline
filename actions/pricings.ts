@@ -13,6 +13,7 @@ import { publicPath } from "@/constants/routes";
 import {
   internalError,
   requireAdminUser,
+  STALE_MESSAGE,
   validationError,
 } from "@/actions/_shared";
 import { coverThumbPath } from "@/lib/storage/cover-thumbs";
@@ -135,7 +136,9 @@ export async function updatePricing(
   const cover = await checkCover(supabase, COVERS, user.id, coverImage);
   if (!cover.ok) return cover.result;
 
-  const { data, error } = await supabase
+  // Applies only if the cover is still the one read above: a concurrent save
+  // that changed it first must not have its new file deleted below.
+  const update = supabase
     .from("pricings")
     .update({
       project_name: parsed.data.projectName,
@@ -144,11 +147,16 @@ export async function updatePricing(
       cover_image: cover.path,
     })
     .eq("id", parsedId.data)
-    .eq("user_id", user.id)
+    .eq("user_id", user.id);
+  const { data, error } = await (
+    current.cover_image === null
+      ? update.is("cover_image", null)
+      : update.eq("cover_image", current.cover_image)
+  )
     .select("id")
     .maybeSingle();
   if (error) return internalError("actions.pricings", error);
-  if (!data) return { status: "error", message: "Pricing not found" };
+  if (!data) return { status: "error", message: STALE_MESSAGE };
 
   // The old cover was replaced or removed: delete its file.
   if (current.cover_image && current.cover_image !== cover.path) {
@@ -162,40 +170,28 @@ export async function updatePricing(
 export async function deletePricing(id: string): Promise<PricingActionResult> {
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.result;
-  const { user } = auth;
 
   const parsedId = pricingIdSchema.safeParse(id);
   if (!parsedId.success) return { status: "error", message: "Invalid pricing" };
 
   const supabase = await createClient();
-  // Its files' rows go with the pricing (cascade); their objects don't.
-  const { data: files } = await supabase
-    .from("pricing_project_files")
-    .select("path")
-    .eq("pricing_id", parsedId.data)
-    .eq("user_id", user.id);
-
-  const { data, error } = await supabase
-    .from("pricings")
-    .delete()
-    .eq("id", parsedId.data)
-    .eq("user_id", user.id)
-    .select("id, cover_image")
-    .maybeSingle();
+  // One transaction (RPC): deletes the pricing and its files' rows and
+  // returns every path they used, so no file row disappears without its
+  // object being removed below (the owner check is inside the function).
+  const { data: rows, error } = await supabase.rpc("delete_pricing", {
+    p_id: parsedId.data,
+  });
   if (error) return internalError("actions.pricings", error);
-  if (!data) return { status: "error", message: "Pricing not found" };
+  const deleted = rows?.[0];
+  if (!deleted) return { status: "error", message: "Pricing not found" };
+  const cover = deleted.deleted_cover;
 
   const objects = [
-    ...(files ?? []).map((f) => f.path),
-    ...(data.cover_image
-      ? [data.cover_image, coverThumbPath(data.cover_image)]
-      : []),
+    ...(deleted.deleted_paths ?? []),
+    ...(cover ? [cover, coverThumbPath(cover)] : []),
   ];
-  if (data.cover_image) {
-    forgetSignedPaths(PRICING_FILES_BUCKET, [
-      data.cover_image,
-      coverThumbPath(data.cover_image),
-    ]);
+  if (cover) {
+    forgetSignedPaths(PRICING_FILES_BUCKET, [cover, coverThumbPath(cover)]);
   }
   if (objects.length > 0) {
     const { error: removeError } = await supabase.storage
@@ -205,5 +201,5 @@ export async function deletePricing(id: string): Promise<PricingActionResult> {
   }
 
   revalidatePricings();
-  return { status: "success", id: data.id };
+  return { status: "success", id: parsedId.data };
 }

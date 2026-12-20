@@ -14,6 +14,7 @@ import { publicPath, researchPath } from "@/constants/routes";
 import {
   internalError,
   requireAdminUser,
+  STALE_MESSAGE,
   validationError,
 } from "@/actions/_shared";
 import { autoTitle, markdownToPlain } from "@/lib/researches/text";
@@ -32,9 +33,11 @@ import {
   researchIdSchema,
   type ResearchFormInput,
 } from "@/validations/research";
+import { updatedAtSchema } from "@/validations/version";
 
 export type ResearchActionResult =
-  | { status: "success"; id: string }
+  /** `updatedAt`: the saved version (updates only). */
+  | { status: "success"; id: string; updatedAt?: string }
   | { status: "error"; message: string }
   | { status: "validation_error"; message: string };
 
@@ -190,6 +193,8 @@ export async function updateResearch(
   input: ResearchFormInput,
   /** The cover to keep or the new one's path; null removes it. */
   imagePath: string | null,
+  /** `updatedAt` of the research the form loaded (see updatedAtSchema). */
+  updatedAt: string,
 ): Promise<ResearchActionResult> {
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.result;
@@ -197,6 +202,8 @@ export async function updateResearch(
 
   const parsedId = researchIdSchema.safeParse(id);
   if (!parsedId.success) return NOT_FOUND;
+  const version = updatedAtSchema.safeParse(updatedAt);
+  if (!version.success) return { status: "error", message: STALE_MESSAGE };
   const prepared = toColumns(input);
   if (!prepared.ok) return prepared.result;
 
@@ -217,15 +224,24 @@ export async function updateResearch(
       : await checkCover(supabase, COVERS, user.id, imagePath);
   if (!image.ok) return image.result;
 
-  const { data, error } = await supabase
+  // Applies only if nobody saved the research since the form loaded it
+  // (updated_at) and its cover is still the one read above, so an edit made
+  // elsewhere isn't overwritten and its new cover isn't deleted below.
+  const update = supabase
     .from("researches")
     .update({ ...prepared.columns, image_path: image.path })
     .eq("id", parsedId.data)
     .eq("user_id", user.id)
-    .select("id")
+    .eq("updated_at", version.data);
+  const { data, error } = await (
+    current.image_path === null
+      ? update.is("image_path", null)
+      : update.eq("image_path", current.image_path)
+  )
+    .select("id, updated_at")
     .maybeSingle();
   if (error) return internalError("actions.researches", error);
-  if (!data) return NOT_FOUND;
+  if (!data) return { status: "error", message: STALE_MESSAGE };
 
   // The old cover was replaced or removed: delete its file.
   if (current.image_path && current.image_path !== image.path) {
@@ -233,7 +249,7 @@ export async function updateResearch(
   }
 
   revalidateResearches(data.id);
-  return { status: "success", id: data.id };
+  return { status: "success", id: data.id, updatedAt: data.updated_at };
 }
 
 export async function setResearchStarred(

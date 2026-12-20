@@ -725,6 +725,10 @@ export type Database = {
       };
       delete_cv: { Args: { p_id: string }; Returns: boolean };
       delete_cv_section: { Args: { p_id: string }; Returns: string };
+      delete_pricing: {
+        Args: { p_id: string };
+        Returns: { deleted_cover: string | null; deleted_paths: string[] }[];
+      };
       delete_project: {
         Args: { p_id: string };
         Returns: { deleted_image_path: string }[];
@@ -767,18 +771,32 @@ export type Database = {
         Args: never;
         Returns: { bucket_id: string; bytes: number; objects: number }[];
       };
-      update_project: {
-        Args: {
-          p_description: string | null;
-          p_github_url: string | null;
-          p_id: string;
-          p_image_path: string | null;
-          p_name: string;
-          p_position: number | null;
-          p_website_url: string | null;
-        };
-        Returns: boolean;
-      };
+      update_project:
+        | {
+            Args: {
+              p_description: string | null;
+              p_github_url: string | null;
+              p_id: string;
+              p_image_path: string | null;
+              p_name: string;
+              p_position: number | null;
+              p_website_url: string | null;
+            };
+            Returns: boolean;
+          }
+        | {
+            Args: {
+              p_description: string | null;
+              p_expected_image_path: string | null;
+              p_github_url: string | null;
+              p_id: string;
+              p_image_path: string | null;
+              p_name: string;
+              p_position: number | null;
+              p_website_url: string | null;
+            };
+            Returns: boolean;
+          };
     };
     Enums: {
       [_ in never]: never;

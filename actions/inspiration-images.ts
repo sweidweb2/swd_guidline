@@ -10,8 +10,10 @@ import { publicPath } from "@/constants/routes";
 import {
   actionError,
   internalError,
+  isDbRejection,
   parseInput,
   requireAdminUser,
+  STALE_MESSAGE,
   type ActionResult,
 } from "@/actions/_shared";
 import {
@@ -111,8 +113,10 @@ export async function createInspirationImage(
   });
 
   if (error) {
-    // Nothing references the upload now; don't leave it in the bucket.
-    await removeImages(supabase, [imagePath]);
+    // Refused by the database: nothing references the upload, so don't
+    // leave it in the bucket. Any other failure (network, timeout) may have
+    // committed: keep the file; the form's discard checks before deleting.
+    if (isDbRejection(error)) await removeImages(supabase, [imagePath]);
     return internalError("inspiration-images.create", error);
   }
   revalidateMedia();
@@ -162,7 +166,8 @@ export async function createInspirationImages(
   );
 
   if (error) {
-    await removeImages(supabase, imagePaths);
+    // Only when the insert surely rolled back (see createInspirationImage).
+    if (isDbRejection(error)) await removeImages(supabase, imagePaths);
     return internalError("inspiration-images.create-many", error);
   }
   revalidateMedia();
@@ -196,17 +201,30 @@ export async function updateInspirationImage(
     return actionError(UPLOAD_MISSING);
   }
 
+  // Applies only if the row still has the image read above: a concurrent
+  // save that swapped it first must not have its new file deleted below.
   const { data, error } = await supabase
     .from("inspiration_images")
     .update({ category, orientation, image_path: imagePath })
     .eq("id", parsedId.data)
+    .eq("image_path", current.image_path)
     .select("id");
 
-  if (error || !data?.length) {
+  if (error) {
+    // Only a refused update surely left the new upload unused.
+    if (imageChanged && isDbRejection(error)) {
+      await removeImages(supabase, [imagePath]);
+    }
+    return internalError("inspiration-images.update", error);
+  }
+  if (!data?.length) {
+    // Nothing was written, so the new upload is unused.
     if (imageChanged) await removeImages(supabase, [imagePath]);
-    return error
-      ? internalError("inspiration-images.update", error)
-      : actionError(NOT_FOUND);
+    const { count } = await supabase
+      .from("inspiration_images")
+      .select("id", { count: "exact", head: true })
+      .eq("id", parsedId.data);
+    return actionError((count ?? 0) > 0 ? STALE_MESSAGE : NOT_FOUND);
   }
   // The replaced file is no longer used by any row.
   if (imageChanged) await removeImages(supabase, [current.image_path]);

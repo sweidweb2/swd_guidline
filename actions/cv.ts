@@ -8,6 +8,7 @@ import {
   dbErrorMessage,
   internalError,
   requireAdminUser,
+  STALE_MESSAGE,
   validationError,
 } from "@/actions/_shared";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
@@ -21,6 +22,7 @@ import {
   type CvFormInput,
   type CvSectionFormInput,
 } from "@/validations/cv";
+import { updatedAtSchema } from "@/validations/version";
 
 export type CvActionResult =
   | { status: "success"; id: string }
@@ -165,6 +167,8 @@ export async function createCvSection(
 export async function updateCvSection(
   id: string,
   input: CvSectionFormInput,
+  /** `updatedAt` of the section the form loaded (see updatedAtSchema). */
+  updatedAt: string,
 ): Promise<CvActionResult> {
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.result;
@@ -173,6 +177,8 @@ export async function updateCvSection(
   if (!parsedId.success) return { status: "error", message: "Invalid section" };
   const parsed = cvSectionFormSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
+  const version = updatedAtSchema.safeParse(updatedAt);
+  if (!version.success) return { status: "error", message: STALE_MESSAGE };
   const body = cleanBody(parsed.data.body);
   if (body === null) {
     return { status: "validation_error", message: "Content is too long" };
@@ -183,10 +189,21 @@ export async function updateCvSection(
     .from("cv_sections")
     .update({ name: parsed.data.name, body })
     .eq("id", parsedId.data)
+    // Only if nobody saved since the form loaded it (no lost update).
+    .eq("updated_at", version.data)
     .select("id, cv_id")
     .maybeSingle();
   if (error) return internalError("actions.cv", error);
-  if (!data) return { status: "error", message: "Section not found" };
+  if (!data) {
+    const { count } = await supabase
+      .from("cv_sections")
+      .select("id", { count: "exact", head: true })
+      .eq("id", parsedId.data);
+    return {
+      status: "error",
+      message: (count ?? 0) > 0 ? STALE_MESSAGE : "Section not found",
+    };
+  }
 
   revalidateCv(data.cv_id);
   return { status: "success", id: data.id };

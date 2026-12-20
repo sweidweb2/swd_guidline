@@ -9,6 +9,7 @@ import { ROUTES } from "@/constants/routes";
 import {
   dbErrorMessage,
   requireAdminUser,
+  STALE_MESSAGE,
   validationError,
 } from "@/actions/_shared";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
@@ -21,9 +22,11 @@ import {
   type PhaseFormInput,
   type UpdatePhaseInput,
 } from "@/validations/client-discovery-phase";
+import { updatedAtSchema } from "@/validations/version";
 
 export type PhaseActionResult =
-  | { status: "success"; id: string; description: string }
+  /** `updatedAt`: the saved version (create / update). */
+  | { status: "success"; id: string; description: string; updatedAt?: string }
   | { status: "error"; message: string }
   | { status: "validation_error"; message: string };
 
@@ -42,7 +45,7 @@ const TOO_LONG: Failure = {
 };
 
 function toResult(
-  data: { id: string } | null,
+  data: { id: string; updated_at?: string } | null,
   error: PostgrestError | null,
   description: string,
 ): PhaseActionResult {
@@ -60,7 +63,12 @@ function toResult(
     }))
     .with({ data: P.not(P.nullish) }, ({ data: row }) => {
       revalidatePath(ROUTES.clientDiscovery);
-      return { status: "success" as const, id: row.id, description };
+      return {
+        status: "success" as const,
+        id: row.id,
+        description,
+        updatedAt: row.updated_at,
+      };
     })
     .exhaustive();
 }
@@ -91,7 +99,7 @@ export async function createPhase(
       created_by: user.id,
       updated_by: user.id,
     })
-    .select("id")
+    .select("id, updated_at")
     .single();
 
   return toResult(data, error, description);
@@ -99,6 +107,8 @@ export async function createPhase(
 
 export async function updatePhase(
   input: UpdatePhaseInput,
+  /** `updatedAt` of the phase the form loaded (see updatedAtSchema). */
+  updatedAt: string,
 ): Promise<PhaseActionResult> {
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.result;
@@ -107,6 +117,8 @@ export async function updatePhase(
   const parsed = updatePhaseSchema.safeParse(input);
   if (!parsed.success)
     return validationError(parsed.error, "Invalid phase data");
+  const version = updatedAtSchema.safeParse(updatedAt);
+  if (!version.success) return { status: "error", message: STALE_MESSAGE };
 
   const description = cleanDescription(parsed.data.description);
   if (description === null) return TOO_LONG;
@@ -121,9 +133,18 @@ export async function updatePhase(
       updated_by: user.id,
     })
     .eq("id", parsed.data.id)
-    .select("id")
+    // Only if nobody saved since the form loaded it (no lost update).
+    .eq("updated_at", version.data)
+    .select("id, updated_at")
     .maybeSingle();
 
+  if (!error && !data) {
+    const { count } = await supabase
+      .from("client_discovery_phases")
+      .select("id", { count: "exact", head: true })
+      .eq("id", parsed.data.id);
+    if ((count ?? 0) > 0) return { status: "error", message: STALE_MESSAGE };
+  }
   return toResult(data, error, description);
 }
 

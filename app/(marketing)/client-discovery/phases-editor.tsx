@@ -202,6 +202,8 @@ function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
   const { pending, run } = useActionToast();
   // Separate flag so the spinner shows on Delete, not on Save.
   const [deleting, setDeleting] = useState(false);
+  // The version being edited; each save moves it forward.
+  const [version, setVersion] = useState(phase?.updatedAt ?? "");
   const {
     register,
     control,
@@ -233,12 +235,15 @@ function PhaseItem({ value, phase, draftOrder, onDone }: PhaseItemProps) {
       () =>
         isDraft
           ? createPhase(values)
-          : updatePhase({ ...values, id: phase.id }),
+          : updatePhase({ ...values, id: phase.id }, version),
       {
         success: isDraft ? "Phase added" : "Phase saved",
         onSuccess: (result) => {
           if (isDraft) onDone();
-          else reset({ ...values, description: result.description });
+          else {
+            if (result.updatedAt) setVersion(result.updatedAt);
+            reset({ ...values, description: result.description });
+          }
         },
       },
     );

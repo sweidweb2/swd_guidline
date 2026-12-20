@@ -309,6 +309,9 @@ export function ResearchForm({
   const ids = useId();
   const router = useRouter();
   const { pending, run } = useActionToast();
+  // The version this form edits; a save is refused if the research changed
+  // elsewhere since. Each save moves it forward.
+  const [version, setVersion] = useState(research?.updatedAt ?? "");
   const [cover, setCover] = useState<CoverState>(() =>
     coverStateOf(research?.imagePath, research?.imageUrl),
   );
@@ -363,13 +366,16 @@ export function ResearchForm({
           createUpload: createResearchImageUpload,
           save: (coverPath) =>
             research
-              ? updateResearch(research.id, values, coverPath)
+              ? updateResearch(research.id, values, coverPath, version)
               : createResearch(values, coverPath),
           discard: discardResearchImage,
         }),
       {
         success: editing ? "Research saved" : "Research created",
         onSuccess: (result) => {
+          if ("updatedAt" in result && result.updatedAt) {
+            setVersion(result.updatedAt);
+          }
           setSaved(true);
           // Editing: the page reloads the saved research (and remounts the
           // form with it). Creating: open the new research.

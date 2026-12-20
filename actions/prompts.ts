@@ -6,6 +6,7 @@ import { publicPath } from "@/constants/routes";
 import {
   internalError,
   requireAdminUser,
+  STALE_MESSAGE,
   validationError,
 } from "@/actions/_shared";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +15,7 @@ import {
   promptIdSchema,
   type PromptFormInput,
 } from "@/validations/prompt";
+import { updatedAtSchema } from "@/validations/version";
 
 export type PromptActionResult =
   | { status: "success"; id: string }
@@ -56,6 +58,8 @@ export async function createPrompt(
 export async function updatePrompt(
   id: string,
   input: PromptFormInput,
+  /** `updatedAt` of the prompt the form loaded (see updatedAtSchema). */
+  updatedAt: string,
 ): Promise<PromptActionResult> {
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.result;
@@ -65,6 +69,8 @@ export async function updatePrompt(
   if (!parsedId.success) return NOT_FOUND;
   const parsed = promptFormSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
+  const version = updatedAtSchema.safeParse(updatedAt);
+  if (!version.success) return { status: "error", message: STALE_MESSAGE };
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -72,10 +78,21 @@ export async function updatePrompt(
     .update({ title: parsed.data.title, prompt: parsed.data.prompt })
     .eq("id", parsedId.data)
     .eq("user_id", user.id)
+    // Only if nobody saved since the form loaded it (no lost update).
+    .eq("updated_at", version.data)
     .select("id")
     .maybeSingle();
   if (error) return internalError("actions.prompts", error);
-  if (!data) return NOT_FOUND;
+  if (!data) {
+    const { count } = await supabase
+      .from("prompts")
+      .select("id", { count: "exact", head: true })
+      .eq("id", parsedId.data)
+      .eq("user_id", user.id);
+    return (count ?? 0) > 0
+      ? { status: "error", message: STALE_MESSAGE }
+      : NOT_FOUND;
+  }
 
   revalidatePrompts();
   return { status: "success", id: data.id };

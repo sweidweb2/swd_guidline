@@ -44,6 +44,8 @@ export function DocForm({ doc }: { doc: ScopeDefinitionDoc }) {
   const { pending, run } = useActionToast();
   // Separate flag so the spinner shows on Delete, not on Save.
   const [deleting, setDeleting] = useState(false);
+  // The version being edited; each save moves it forward.
+  const [version, setVersion] = useState(doc.updatedAt);
   const {
     register,
     control,
@@ -65,14 +67,16 @@ export function DocForm({ doc }: { doc: ScopeDefinitionDoc }) {
   const coverDescription = useWatch({ control, name: "coverDescription" });
 
   function onSubmit(values: DocFormValues) {
-    run(() => updateScopeDefinitionDoc({ ...values, id: doc.id }), {
+    run(() => updateScopeDefinitionDoc({ ...values, id: doc.id }, version), {
       success: "Document saved",
-      onSuccess: (result) =>
+      onSuccess: (result) => {
+        if (result.updatedAt) setVersion(result.updatedAt);
         reset({
           ...values,
           description: result.description,
           body: result.body,
-        }),
+        });
+      },
     });
   }
 

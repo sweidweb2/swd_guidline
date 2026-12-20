@@ -13,12 +13,17 @@ export async function getScopeDefinition(): Promise<ScopeDefinition | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("scope_definition")
-    .select("name, description")
+    .select("name, description, updated_at")
     .eq("id", SCOPE_DEFINITION_ID)
     .maybeSingle();
 
   if (error) throw error;
-  return data;
+  if (!data) return null;
+  return {
+    name: data.name,
+    description: data.description,
+    updatedAt: data.updated_at,
+  };
 }
 
 export async function getScopeDefinitionDocCovers(): Promise<
@@ -45,7 +50,9 @@ export const getScopeDefinitionDoc = cache(
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("scope_definition_docs")
-      .select("id, cover_name, cover_description, name, description, body")
+      .select(
+        "id, cover_name, cover_description, name, description, body, updated_at",
+      )
       .eq("id", id)
       .maybeSingle();
 
@@ -58,6 +65,7 @@ export const getScopeDefinitionDoc = cache(
       name: data.name,
       description: data.description,
       body: data.body,
+      updatedAt: data.updated_at,
     };
   },
 );

@@ -22,7 +22,10 @@ const maybeSingle = vi.fn();
 const headCountEq = vi.fn();
 const from = vi.fn(() => ({
   insert,
-  update: () => ({ eq: () => ({ select: selectAfterWrite }) }),
+  // update(...).eq("id").eq("image_path", <path read before>).select()
+  update: () => ({
+    eq: () => ({ eq: () => ({ select: selectAfterWrite }) }),
+  }),
   delete: () => ({ eq: () => ({ select: selectAfterWrite }) }),
   select: (_cols: string, opts?: { head?: boolean }) =>
     opts?.head ? { eq: headCountEq } : { eq: () => ({ maybeSingle }) },
@@ -167,18 +170,54 @@ describe("updateInspirationImage", () => {
     expect(remove).toHaveBeenCalledExactlyOnceWith([OLD_PATH]);
   });
 
-  it("deletes the new upload instead when the update fails", async () => {
+  it("deletes the new upload instead when the database refuses the update", async () => {
     maybeSingle.mockResolvedValue({
       data: { image_path: OLD_PATH },
       error: null,
     });
     exists.mockResolvedValue({ data: true });
-    selectAfterWrite.mockResolvedValue({ data: null, error: { message: "x" } });
+    selectAfterWrite.mockResolvedValue({
+      data: null,
+      error: { code: "23514", message: "x" },
+    });
     const result = await updateInspirationImage(ID, VALID);
     expect(result).toEqual({
       status: "error",
       message: "Something went wrong. Please try again.",
     });
+    expect(remove).toHaveBeenCalledExactlyOnceWith([PATH]);
+  });
+
+  it("keeps both files when the update may have committed (network error)", async () => {
+    maybeSingle.mockResolvedValue({
+      data: { image_path: OLD_PATH },
+      error: null,
+    });
+    exists.mockResolvedValue({ data: true });
+    selectAfterWrite.mockResolvedValue({
+      data: null,
+      error: { code: "", message: "TypeError: fetch failed" },
+    });
+    expect((await updateInspirationImage(ID, VALID)).status).toBe("error");
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("refuses a swap when the image changed concurrently, keeping the other save's file", async () => {
+    maybeSingle.mockResolvedValue({
+      data: { image_path: OLD_PATH },
+      error: null,
+    });
+    exists.mockResolvedValue({ data: true });
+    // No row matched id + the image read before: someone swapped it first.
+    selectAfterWrite.mockResolvedValue({ data: [], error: null });
+    headCountEq.mockResolvedValue({ count: 1, error: null });
+    const result = await updateInspirationImage(ID, VALID);
+    expect(result.status).toBe("error");
+    expect(result).toHaveProperty(
+      "message",
+      expect.stringContaining("changed somewhere else"),
+    );
+    // Only our unused new upload is removed, never OLD_PATH.
     expect(remove).toHaveBeenCalledExactlyOnceWith([PATH]);
   });
 

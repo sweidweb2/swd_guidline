@@ -50,7 +50,11 @@ export default async function PricingPage() {
             <StepLabel step={3} accent={PRICING_ACCENT} />
             <PageDetailsForm
               saveInBar
-              initial={{ name: content.name, description: content.body }}
+              initial={{
+                name: content.name,
+                description: content.body,
+                updatedAt: content.updatedAt,
+              }}
               action={updatePricing}
               idPrefix="pricing"
               textLabel="Body"

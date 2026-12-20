@@ -14,6 +14,7 @@ import {
 import { pricingPath } from "@/constants/routes";
 import {
   internalError,
+  isDbRejection,
   requireAdminUser,
   validationError,
 } from "@/actions/_shared";
@@ -118,7 +119,8 @@ export async function createPricingFileUpload(
 
 /**
  * Step 2: the object is in Storage — save its row. The size comes from
- * Storage, not the browser. On any failure the object is removed again.
+ * Storage, not the browser. When the database refuses the row, the object
+ * is removed again.
  */
 export async function confirmPricingFileUpload(input: {
   pricingId: string;
@@ -161,7 +163,10 @@ export async function confirmPricingFileUpload(input: {
     .select("id")
     .single();
   if (error) {
-    await removeObject(supabase, path);
+    // Refused by the database: no row uses the object, remove it. Any other
+    // failure (network, timeout) may have committed: keep it; the uploader's
+    // discard checks for a row before deleting.
+    if (isDbRejection(error)) await removeObject(supabase, path);
     return internalError("actions.pricing-files.confirm", error);
   }
 

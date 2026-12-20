@@ -27,13 +27,20 @@ import {
 export const PAGE_DETAILS_SECTION_ID = "page-details";
 
 export type PageDetailsActionResult =
-  | { status: "success"; description: string }
+  | { status: "success"; description: string; updatedAt: string }
   | { status: "error" | "validation_error"; message: string };
 
 type PageDetailsFormProps = {
-  initial: { name: string; description: string };
-  /** Server action that saves the values. */
-  action: (values: PageDetailsValues) => Promise<PageDetailsActionResult>;
+  /** `updatedAt`: the version loaded (the row's updated_at). */
+  initial: { name: string; description: string; updatedAt: string };
+  /**
+   * Server action that saves the values. It is given the version the form
+   * last loaded or saved and refuses the save if the row changed since.
+   */
+  action: (
+    values: PageDetailsValues,
+    updatedAt: string,
+  ) => Promise<PageDetailsActionResult>;
   /** Prefix for input ids (unique per page). */
   idPrefix: string;
   /** Window event whose detail === PAGE_DETAILS_SECTION_ID re-opens it. */
@@ -58,6 +65,8 @@ export function PageDetailsForm({
 }: PageDetailsFormProps) {
   const { pending, run } = useActionToast();
   const [open, setOpen] = useState(true);
+  // The version being edited; each save moves it forward.
+  const [version, setVersion] = useState(initial.updatedAt);
 
   useEffect(() => {
     if (!openEvent) return;
@@ -85,11 +94,13 @@ export function PageDetailsForm({
   });
 
   function onSubmit(values: PageDetailsValues) {
-    run(() => action(values), {
+    run(() => action(values, version), {
       success: "Changes saved",
       // Saved values become the new baseline (Save disables until edited).
-      onSuccess: (result) =>
-        reset({ name: values.name, description: result.description }),
+      onSuccess: (result) => {
+        setVersion(result.updatedAt);
+        reset({ name: values.name, description: result.description });
+      },
     });
   }
 

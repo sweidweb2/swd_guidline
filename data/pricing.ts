@@ -6,10 +6,11 @@ export async function getPricing(): Promise<Pricing | null> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("pricing")
-    .select("name, body")
+    .select("name, body, updated_at")
     .eq("id", PRICING_ID)
     .maybeSingle();
 
   if (error) throw error;
-  return data;
+  if (!data) return null;
+  return { name: data.name, body: data.body, updatedAt: data.updated_at };
 }

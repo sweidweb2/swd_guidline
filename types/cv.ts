@@ -16,6 +16,11 @@ export type CvSection = {
   /** Sanitized rich-text HTML ("" when empty). */
   body: string;
   order: number;
+  /**
+   * The row's updated_at as loaded (CV page only); saves send it back
+   * (see updatedAtSchema).
+   */
+  updatedAt?: string;
 };
 
 /** A CV with its sections, for the details page and exports. */
