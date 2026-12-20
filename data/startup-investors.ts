@@ -1,6 +1,7 @@
 import "server-only";
 
 import { STARTUP_INVESTORS_PAGE_SIZE } from "@/constants/crm";
+import { orIlike, orLikeValue } from "@/lib/db/like";
 import { createClient } from "@/lib/supabase/server";
 import type {
   StartupInvestor,
@@ -37,16 +38,17 @@ function toInvestor(row: Row): StartupInvestor {
   };
 }
 
-/**
- * Search term → a quoted PostgREST value for an `or()` ilike filter:
- * LIKE wildcards escaped (so "50%" is literal), then quoted so commas and
- * parentheses can't break the filter. Inside quotes PostgREST unescapes
- * backslashes once, so they're doubled first.
- */
-export function searchFilterValue(q: string): string {
-  const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-  return `"${like.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
-}
+/** Search term → a quoted `or()` ilike value (see orLikeValue). */
+export const searchFilterValue = orLikeValue;
+
+/** Columns the search box matches. */
+const SEARCH_COLUMNS = [
+  "name",
+  "website",
+  "referral_platform",
+  "goal",
+  "note",
+] as const;
 
 /**
  * One page of startup investors, newest first, filtered by a search term
@@ -64,25 +66,26 @@ export async function listStartupInvestors(
       .from("startup_investors")
       .select(COLUMNS, { count: "exact" });
     if (filters.platform) q = q.eq("referral_platform", filters.platform);
-    if (filters.q) {
-      const p = searchFilterValue(filters.q);
-      q = q.or(
-        `name.ilike.${p},website.ilike.${p},referral_platform.ilike.${p},goal.ilike.${p},note.ilike.${p}`,
-      );
-    }
+    if (filters.q) q = q.or(orIlike(SEARCH_COLUMNS, filters.q));
     return q.order("created_at", { ascending: false }).order("id");
   };
 
-  const [{ count: totalAll, error: countError }, first] = await Promise.all([
-    supabase
-      .from("startup_investors")
-      .select("id", { count: "exact", head: true }),
+  // Without filters the page query's count already is the table total, so
+  // the separate head count is only needed while filtering.
+  const filtered = Boolean(filters.platform || filters.q);
+  const [totalAllResult, first] = await Promise.all([
+    filtered
+      ? supabase
+          .from("startup_investors")
+          .select("id", { count: "exact", head: true })
+      : null,
     query().range((filters.page - 1) * pageSize, filters.page * pageSize - 1),
   ]);
-  if (countError) throw countError;
+  if (totalAllResult?.error) throw totalAllResult.error;
 
   let result = first;
   const total = result.count ?? 0;
+  const totalAll = totalAllResult ? totalAllResult.count : total;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   let page = filters.page;
   // A page past the end (e.g. after deleting) shows the last page instead.

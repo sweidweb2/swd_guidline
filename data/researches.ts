@@ -14,7 +14,7 @@ import {
 } from "@/lib/researches/text";
 import { sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { signCoverUrls } from "@/lib/storage/covers";
-import { likePattern } from "@/lib/db/like";
+import { orIlike } from "@/lib/db/like";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Research,
@@ -177,30 +177,24 @@ export async function searchResearches(
   query: string,
 ): Promise<ResearchSearchResponse> {
   const supabase = await createClient();
-  const pattern = likePattern(query);
   const limit = RESEARCH_SEARCH.maxResults;
   const base =
     "id, title, category, is_starred, is_ltr, image_path, updated_at";
   const radius = RESEARCH_SEARCH.snippetRadius;
 
-  const [byTitle, byCategory] = await Promise.all([
-    supabase
-      .from("researches")
-      .select(`${base}, excerpt`)
-      .eq("user_id", userId)
-      .ilike("title", pattern)
-      .limit(limit),
-    supabase
-      .from("researches")
-      .select(`${base}, excerpt`)
-      .eq("user_id", userId)
-      .ilike("category", pattern)
-      .limit(limit),
-  ]);
+  // One query per phase: the columns are OR-ed and the database applies the
+  // same ranking as rank(), so the limit keeps the best matches.
+  const byTitle = await supabase
+    .from("researches")
+    .select(`${base}, excerpt`)
+    .eq("user_id", userId)
+    .or(orIlike(["title", "category"], query))
+    .order("is_starred", { ascending: false })
+    .order("updated_at", { ascending: false })
+    .limit(limit);
   if (byTitle.error) throw byTitle.error;
-  if (byCategory.error) throw byCategory.error;
 
-  const titleRows = rank([...(byTitle.data ?? []), ...(byCategory.data ?? [])]);
+  const titleRows = rank(byTitle.data ?? []);
   if (titleRows.length > 0) {
     const urls = await signCovers(
       supabase,
@@ -223,24 +217,17 @@ export async function searchResearches(
   }
 
   // Deep search: the full text, then markdown.
-  const [byText, byMarkdown] = await Promise.all([
-    supabase
-      .from("researches")
-      .select(`${base}, body_text, markdown`)
-      .eq("user_id", userId)
-      .ilike("body_text", pattern)
-      .limit(limit),
-    supabase
-      .from("researches")
-      .select(`${base}, body_text, markdown`)
-      .eq("user_id", userId)
-      .ilike("markdown", pattern)
-      .limit(limit),
-  ]);
+  const byText = await supabase
+    .from("researches")
+    .select(`${base}, body_text, markdown`)
+    .eq("user_id", userId)
+    .or(orIlike(["body_text", "markdown"], query))
+    .order("is_starred", { ascending: false })
+    .order("updated_at", { ascending: false })
+    .limit(limit);
   if (byText.error) throw byText.error;
-  if (byMarkdown.error) throw byMarkdown.error;
 
-  const textRows = rank([...(byText.data ?? []), ...(byMarkdown.data ?? [])]);
+  const textRows = rank(byText.data ?? []);
   const urls = await signCovers(
     supabase,
     textRows.map((r) => r.image_path),
