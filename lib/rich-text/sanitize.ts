@@ -96,8 +96,43 @@ const OPTIONS: sanitizeHtml.IOptions = {
   nonTextTags: ["script", "style", "textarea", "option", "noscript", "iframe"],
 };
 
-export function sanitizeRichText(html: string): string {
-  return sanitizeHtml(html, OPTIONS).trim();
+const SAFE_HREF = /^(https?:\/\/|mailto:)/i;
+
+/** Same as OPTIONS plus links (http, https, mailto) that open in a new tab. */
+const LINK_OPTIONS: sanitizeHtml.IOptions = {
+  ...OPTIONS,
+  allowedTags: [...(OPTIONS.allowedTags as string[]), "a"],
+  allowedAttributes: {
+    ...OPTIONS.allowedAttributes,
+    a: ["href", "target", "rel"],
+  },
+  allowedSchemes: ["http", "https", "mailto"],
+  allowedSchemesAppliedToAttributes: ["href"],
+  allowProtocolRelative: false,
+  transformTags: {
+    ...OPTIONS.transformTags,
+    // An unsafe or missing href turns the link into plain text.
+    a: (tagName, attribs): sanitizeHtml.Tag => {
+      const href = (attribs.href ?? "").trim();
+      if (!SAFE_HREF.test(href)) return { tagName: "span", attribs: {} };
+      return {
+        tagName,
+        attribs: {
+          href,
+          target: "_blank",
+          rel: "noopener noreferrer nofollow",
+        },
+      };
+    },
+  },
+};
+
+export function sanitizeRichText(
+  html: string,
+  /** links: keep http(s) / mailto links (only editors with allowLinks). */
+  { links = false }: { links?: boolean } = {},
+): string {
+  return sanitizeHtml(html, links ? LINK_OPTIONS : OPTIONS).trim();
 }
 
 /** True when the HTML has no visible text (e.g. `<p></p>`). */

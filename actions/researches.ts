@@ -121,19 +121,24 @@ function toColumns(input: ResearchFormInput):
         body_text: string;
         markdown: string | null;
         is_ltr: boolean;
+        speaker: string | null;
+        references_html: string | null;
       };
     }
   | { ok: false; result: Failure } {
   const parsed = researchFormSchema.safeParse(input);
   if (!parsed.success)
     return { ok: false, result: validationError(parsed.error) };
-  const { title, category, markdown, isLtr } = parsed.data;
+  const { title, category, markdown, isLtr, speaker } = parsed.data;
 
   const body = isRichTextEmpty(parsed.data.body)
     ? ""
     : sanitizeRichText(parsed.data.body);
   const bodyText = body ? richTextToPlain(body) : "";
   const md = markdown.trim() ? markdown : null;
+  const references = isRichTextEmpty(parsed.data.references)
+    ? null
+    : sanitizeRichText(parsed.data.references, { links: true });
 
   if (!bodyText && !md) {
     return {
@@ -153,6 +158,15 @@ function toColumns(input: ResearchFormInput):
       result: { status: "validation_error", message: "The text is too long" },
     };
   }
+  if (references && references.length > RESEARCH_LIMITS.referencesMax) {
+    return {
+      ok: false,
+      result: {
+        status: "validation_error",
+        message: "The references are too long",
+      },
+    };
+  }
 
   const finalTitle = title || autoTitle(bodyText || markdownToPlain(md ?? ""));
   return {
@@ -164,6 +178,8 @@ function toColumns(input: ResearchFormInput):
       body_text: bodyText,
       markdown: md,
       is_ltr: isLtr,
+      speaker: speaker || null,
+      references_html: references,
     },
   };
 }

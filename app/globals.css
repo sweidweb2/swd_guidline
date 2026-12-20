@@ -550,6 +550,11 @@
   font-weight: 650;
   color: var(--foreground);
 }
+.rich-text a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 /* Layered so a page can make its editor taller with a Tailwind class
    (e.g. [&_.ProseMirror]:min-h-[55vh]); unlayered CSS would always win. */
 @layer components {
