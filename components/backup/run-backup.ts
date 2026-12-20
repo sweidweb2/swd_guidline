@@ -16,7 +16,8 @@ import {
   isSafeImagePath,
   type BackupImage,
 } from "@/lib/backup/images";
-import { buildZip, type ZipEntry } from "@/lib/backup/zip";
+import type { ZipEntry } from "@/lib/backup/zip";
+import { buildZipOffMainThread } from "@/lib/backup/zip-in-worker";
 import type {
   BackupChunk,
   BackupData,
@@ -259,7 +260,9 @@ async function runImagesBackup(
     step: "Building file…",
     unit: "files",
   });
-  return buildZip(
+  // Off the main thread: checksumming hundreds of MB would freeze the tab.
+  // The files' bytes move to the worker (the manifest above is already built).
+  return buildZipOffMainThread(
     [
       ...files,
       {

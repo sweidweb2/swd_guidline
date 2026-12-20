@@ -13,6 +13,8 @@ import { PRICING_LIMITS } from "@/constants/pricings";
 import { publicPath } from "@/constants/routes";
 import { getAuthUser } from "@/data/auth";
 import { dbErrorMessage, validationError } from "@/lib/actions";
+import { coverThumbPath } from "@/lib/storage/cover-thumbs";
+import { forgetSignedPaths } from "@/lib/storage/signed-urls";
 import { createClient } from "@/lib/supabase/server";
 import {
   isOwnCoverPath,
@@ -41,10 +43,17 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 const COVER_TYPES = new Set(["image/webp", "image/jpeg"]);
 
+/** A cover and its card thumbnail (when it has one). */
+function coverObjects(path: string): string[] {
+  return [path, coverThumbPath(path)];
+}
+
 async function removeCover(supabase: Supabase, path: string) {
+  const paths = coverObjects(path);
+  forgetSignedPaths(PRICING_FILES_BUCKET, paths);
   const { error } = await supabase.storage
     .from(PRICING_FILES_BUCKET)
-    .remove([path]);
+    .remove(paths);
   if (error) console.error("[actions.pricings.cover.remove]", error);
 }
 
@@ -92,13 +101,21 @@ async function checkCover(
 }
 
 /**
- * Step 1 of a cover upload: a one-time signed URL for
- * covers/<user>/<uuid>.<ext>. The browser optimizes the image, uploads it,
- * then saves the pricing with the returned path.
+ * Step 1 of a cover upload: one-time signed URLs for
+ * covers/<user>/<uuid>.<ext> and its card thumbnail next to it. The browser
+ * optimizes the image, uploads both, then saves the pricing with the
+ * returned path.
  */
-export async function createPricingCoverUpload(
-  ext: PricingCoverExt,
-): Promise<{ status: "success"; path: string; token: string } | Failure> {
+export async function createPricingCoverUpload(ext: PricingCoverExt): Promise<
+  | {
+      status: "success";
+      path: string;
+      token: string;
+      thumbPath: string;
+      thumbToken: string;
+    }
+  | Failure
+> {
   const user = await getAuthUser();
   if (!user) return SIGNED_OUT;
   if (!(PRICING_COVER_EXTS as readonly string[]).includes(ext)) {
@@ -107,14 +124,22 @@ export async function createPricingCoverUpload(
 
   const path = `${PRICING_COVERS_FOLDER}/${user.id}/${crypto.randomUUID()}.${ext}`;
   const supabase = await createClient();
-  const { data, error } = await supabase.storage
-    .from(PRICING_FILES_BUCKET)
-    .createSignedUploadUrl(path);
-  if (error || !data) {
-    console.error("[actions.pricings.cover.sign]", error);
+  const bucket = supabase.storage.from(PRICING_FILES_BUCKET);
+  const [cover, thumb] = await Promise.all([
+    bucket.createSignedUploadUrl(path),
+    bucket.createSignedUploadUrl(coverThumbPath(path)),
+  ]);
+  if (cover.error || !cover.data || thumb.error || !thumb.data) {
+    console.error("[actions.pricings.cover.sign]", cover.error ?? thumb.error);
     return { status: "error", message: "Upload is not allowed" };
   }
-  return { status: "success", path: data.path, token: data.token };
+  return {
+    status: "success",
+    path: cover.data.path,
+    token: cover.data.token,
+    thumbPath: thumb.data.path,
+    thumbToken: thumb.data.token,
+  };
 }
 
 /** Removes an uploaded cover that never got saved (save failed). */
@@ -274,8 +299,11 @@ export async function deletePricing(id: string): Promise<PricingActionResult> {
 
   const objects = [
     ...(files ?? []).map((f) => f.path),
-    ...(data.cover_image ? [data.cover_image] : []),
+    ...(data.cover_image ? coverObjects(data.cover_image) : []),
   ];
+  if (data.cover_image) {
+    forgetSignedPaths(PRICING_FILES_BUCKET, coverObjects(data.cover_image));
+  }
   if (objects.length > 0) {
     const { error: removeError } = await supabase.storage
       .from(PRICING_FILES_BUCKET)

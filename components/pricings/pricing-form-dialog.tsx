@@ -70,12 +70,20 @@ async function saveCover(
   const upload = await createPricingCoverUpload(cover.ext);
   if (upload.status !== "success")
     return { ok: false, message: upload.message };
-  const { error } = await createPublicClient()
-    .storage.from(PRICING_FILES_BUCKET)
-    .uploadToSignedUrl(upload.path, upload.token, cover.blob, {
-      contentType: cover.mime,
-      cacheControl: "31536000",
-    });
+  const bucket = createPublicClient().storage.from(PRICING_FILES_BUCKET);
+  const options = { contentType: cover.mime, cacheControl: "31536000" };
+  const [{ error }] = await Promise.all([
+    bucket.uploadToSignedUrl(upload.path, upload.token, cover.blob, options),
+    // The card thumbnail is optional: without it cards show the cover.
+    cover.thumb
+      ? bucket.uploadToSignedUrl(
+          upload.thumbPath,
+          upload.thumbToken,
+          cover.thumb,
+          options,
+        )
+      : null,
+  ]);
   if (error) {
     return { ok: false, message: `Image upload failed: ${error.message}` };
   }

@@ -10,6 +10,6 @@ export type MyPricing = {
   fileCount: number;
   /** Cover image path in the pricing-files bucket, or null. */
   coverImage: string | null;
-  /** Short-lived signed URL of the cover (private bucket), or null. */
+  /** Signed URL of the cover's card thumbnail (or the cover), or null. */
   coverUrl: string | null;
 };

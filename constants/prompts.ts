@@ -7,3 +7,14 @@ export const PROMPT_LIMITS = {
   /** Most prompts one user can have. */
   maxPrompts: 500,
 } as const;
+
+/** Search through the prompts' full text (titles are filtered in the page). */
+export const PROMPT_SEARCH = {
+  minQuery: 2,
+  maxQuery: 100,
+  /** Wait after the last key before asking the server. */
+  debounceMs: 250,
+} as const;
+
+/** Longest list snippet sent to the page. */
+export const PROMPT_SNIPPET_MAX = 140;

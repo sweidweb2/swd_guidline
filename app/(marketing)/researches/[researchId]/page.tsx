@@ -9,9 +9,8 @@ import { ResearchCover } from "@/components/researches/research-cover";
 import { ResearchDetailActions } from "@/components/researches/research-detail-actions";
 import { ResearchForm } from "@/components/researches/research-form";
 import { publicPath } from "@/constants/routes";
-import { getCurrentPortalUser } from "@/data/auth";
-import { getResearch, getResearches } from "@/data/researches";
-import { researchCategories } from "@/lib/researches/text";
+import { getSessionUserId } from "@/data/auth";
+import { getResearch, getResearchCategories } from "@/data/researches";
 import type { Research } from "@/types/research";
 import { researchIdSchema } from "@/validations/research";
 
@@ -29,10 +28,11 @@ async function loadResearch(researchId: string) {
   // Malformed ids are a 404, not a database error.
   if (!researchIdSchema.safeParse(researchId).success) return null;
   // Signed out → nothing to show. Otherwise only the user's own research.
-  const user = await getCurrentPortalUser();
-  if (!user) return null;
-  const research = await getResearch(researchId, user.id);
-  return research ? { research, userId: user.id } : null;
+  // The id comes from the session claims, so no profile lookup comes first.
+  const userId = await getSessionUserId();
+  if (!userId) return null;
+  const research = await getResearch(researchId, userId);
+  return research ? { research, userId } : null;
 }
 
 export async function generateMetadata(
@@ -123,10 +123,16 @@ export default async function ResearchPage(
   props: PageProps<"/researches/[researchId]">,
 ) {
   const { researchId } = await props.params;
-  const found = await loadResearch(researchId);
-  if (!found) notFound();
-  const { research, userId } = found;
-  const categories = researchCategories(await getResearches(userId));
+  // The form's category suggestions load alongside the research (only the
+  // category column; a signed-out visitor gets a 404 either way).
+  const userId = await getSessionUserId();
+  const [found, suggestions] = await Promise.all([
+    loadResearch(researchId),
+    userId ? getResearchCategories(userId) : null,
+  ]);
+  if (!found || !suggestions) notFound();
+  const { research } = found;
+  const { categories } = suggestions;
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">

@@ -16,6 +16,8 @@ import { dbErrorMessage, validationError } from "@/lib/actions";
 import { autoTitle, markdownToPlain } from "@/lib/researches/text";
 import { richTextToPlain } from "@/lib/rich-text/plain-text";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
+import { coverThumbPath } from "@/lib/storage/cover-thumbs";
+import { forgetSignedPaths } from "@/lib/storage/signed-urls";
 import { createClient } from "@/lib/supabase/server";
 import {
   isOwnResearchImagePath,
@@ -52,10 +54,13 @@ function dbError(error: unknown): Failure {
 
 const IMAGE_TYPES = new Set(["image/webp", "image/jpeg"]);
 
+/** Removes a cover and its thumbnail (when it has one). */
 async function removeImage(supabase: Supabase, path: string) {
+  const paths = [path, coverThumbPath(path)];
+  forgetSignedPaths(RESEARCH_IMAGES_BUCKET, paths);
   const { error } = await supabase.storage
     .from(RESEARCH_IMAGES_BUCKET)
-    .remove([path]);
+    .remove(paths);
   if (error) console.error("[actions.researches.image.remove]", error);
 }
 
@@ -164,13 +169,21 @@ function toColumns(input: ResearchFormInput):
 }
 
 /**
- * Step 1 of a cover upload: a one-time signed URL for
- * researches/<user>/<uuid>.<ext>. The browser optimizes the image, uploads
- * it, then saves the research with the returned path.
+ * Step 1 of a cover upload: one-time signed URLs for
+ * researches/<user>/<uuid>.<ext> and its card thumbnail next to it. The
+ * browser optimizes the image, uploads both, then saves the research with
+ * the returned path.
  */
-export async function createResearchImageUpload(
-  ext: ResearchImageExt,
-): Promise<{ status: "success"; path: string; token: string } | Failure> {
+export async function createResearchImageUpload(ext: ResearchImageExt): Promise<
+  | {
+      status: "success";
+      path: string;
+      token: string;
+      thumbPath: string;
+      thumbToken: string;
+    }
+  | Failure
+> {
   const user = await getAuthUser();
   if (!user) return SIGNED_OUT;
   if (!(RESEARCH_IMAGE_EXTS as readonly string[]).includes(ext)) {
@@ -179,14 +192,25 @@ export async function createResearchImageUpload(
 
   const path = `${RESEARCH_IMAGES_FOLDER}/${user.id}/${crypto.randomUUID()}.${ext}`;
   const supabase = await createClient();
-  const { data, error } = await supabase.storage
-    .from(RESEARCH_IMAGES_BUCKET)
-    .createSignedUploadUrl(path);
-  if (error || !data) {
-    console.error("[actions.researches.image.sign]", error);
+  const bucket = supabase.storage.from(RESEARCH_IMAGES_BUCKET);
+  const [cover, thumb] = await Promise.all([
+    bucket.createSignedUploadUrl(path),
+    bucket.createSignedUploadUrl(coverThumbPath(path)),
+  ]);
+  if (cover.error || !cover.data || thumb.error || !thumb.data) {
+    console.error(
+      "[actions.researches.image.sign]",
+      cover.error ?? thumb.error,
+    );
     return { status: "error", message: "Upload is not allowed" };
   }
-  return { status: "success", path: data.path, token: data.token };
+  return {
+    status: "success",
+    path: cover.data.path,
+    token: cover.data.token,
+    thumbPath: thumb.data.path,
+    thumbToken: thumb.data.token,
+  };
 }
 
 /** Removes an uploaded cover that never got saved (save failed). */

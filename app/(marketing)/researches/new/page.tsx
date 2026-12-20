@@ -5,9 +5,8 @@ import { ArrowLeftIcon, LockIcon } from "lucide-react";
 import { ResearchForm } from "@/components/researches/research-form";
 import { RESEARCH_LIMITS } from "@/constants/researches";
 import { publicPath } from "@/constants/routes";
-import { getCurrentPortalUser } from "@/data/auth";
-import { getResearches } from "@/data/researches";
-import { researchCategories } from "@/lib/researches/text";
+import { getSessionUserId } from "@/data/auth";
+import { getResearchCategories } from "@/data/researches";
 
 export const metadata: Metadata = {
   title: "New research",
@@ -16,9 +15,10 @@ export const metadata: Metadata = {
 
 /** Full-page form for a new research (signed-in users only). */
 export default async function NewResearchPage() {
-  const user = await getCurrentPortalUser();
-  const researches = user ? await getResearches(user.id) : [];
-  const full = researches.length >= RESEARCH_LIMITS.maxResearches;
+  // Only the categories and the count: no bodies, no signed covers.
+  const userId = await getSessionUserId();
+  const user = userId ? await getResearchCategories(userId) : null;
+  const full = (user?.count ?? 0) >= RESEARCH_LIMITS.maxResearches;
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10">
@@ -43,7 +43,7 @@ export default async function NewResearchPage() {
           </p>
         </div>
       ) : (
-        <ResearchForm categories={researchCategories(researches)} />
+        <ResearchForm categories={user.categories} />
       )}
     </main>
   );

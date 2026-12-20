@@ -5,6 +5,7 @@ import {
   memo,
   useCallback,
   useDeferredValue,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -26,6 +27,12 @@ import { toast } from "sonner";
 import { deletePrompt, setPromptStarred } from "@/actions/prompts";
 import { LazyMarkdownPreview } from "@/components/prompts/lazy-markdown-preview";
 import {
+  copyLoadedText,
+  loadPromptText,
+  rememberPromptText,
+  usePromptText,
+} from "@/components/prompts/prompt-text";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -38,10 +45,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PROMPT_LIMITS } from "@/constants/prompts";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PROMPT_LIMITS, PROMPT_SEARCH } from "@/constants/prompts";
 import { useActionToast } from "@/hooks/use-action-toast";
 import { cn } from "@/lib/utils";
-import type { Prompt } from "@/types/prompt";
+import type { Prompt, PromptSummary } from "@/types/prompt";
 
 // Loaded the first time the dialog opens (keeps forms out of the page bundle).
 const PromptFormDialog = dynamic(
@@ -59,26 +67,15 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-/** First meaningful line without markdown symbols, for the list. */
-function snippetOf(markdown: string) {
-  const line =
-    markdown
-      .split("\n")
-      .map((l) => l.trim())
-      .find((l) => l && !/^(```|---|\*\*\*)/.test(l)) ?? "";
-  return line
-    .replace(/^#{1,6}\s+/, "")
-    .replace(/^[-*+]\s+|^\d+\.\s+|^>\s*/, "")
-    .replace(/[*_`~]/g, "")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
-}
-
-/** Copies text; `copied` is true for a moment afterwards. */
+/**
+ * Copies a prompt's text (loaded first when the page doesn't have it yet);
+ * `copied` is true for a moment afterwards.
+ */
 function useCopy() {
   const [copied, setCopied] = useState(false);
-  async function copy(text: string) {
+  async function copy(load: () => Promise<string>) {
     try {
-      await navigator.clipboard.writeText(text);
+      await copyLoadedText(load);
       setCopied(true);
       toast.success("Prompt copied");
       window.setTimeout(() => setCopied(false), 1800);
@@ -89,10 +86,10 @@ function useCopy() {
   return { copied, copy };
 }
 
-function CopyButton({ text }: { text: string }) {
+function CopyButton({ load }: { load: () => Promise<string> }) {
   const { copied, copy } = useCopy();
   return (
-    <Button type="button" size="sm" onClick={() => void copy(text)}>
+    <Button type="button" size="sm" onClick={() => void copy(load)}>
       {copied ? <CheckIcon /> : <CopyIcon />}
       {copied ? "Copied" : "Copy prompt"}
     </Button>
@@ -100,16 +97,16 @@ function CopyButton({ text }: { text: string }) {
 }
 
 /** One-click copy on a list card (sits over the card's right edge). */
-function QuickCopyButton({ title, text }: { title: string; text: string }) {
+function QuickCopyButton({ prompt: p }: { prompt: PromptSummary }) {
   const { copied, copy } = useCopy();
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon"
-      aria-label={copied ? `Copied ${title}` : `Copy ${title}`}
+      aria-label={copied ? `Copied ${p.title}` : `Copy ${p.title}`}
       title={copied ? "Copied" : "Copy prompt"}
-      onClick={() => void copy(text)}
+      onClick={() => void copy(() => loadPromptText(p.id, p.updatedAt))}
       className="absolute top-1/2 right-1.5 size-8 -translate-y-1/2 text-muted-foreground hover:text-foreground"
     >
       {copied ? (
@@ -127,7 +124,7 @@ const PromptRow = memo(function PromptRow({
   active,
   onSelect,
 }: {
-  prompt: Prompt;
+  prompt: PromptSummary;
   active: boolean;
   onSelect: (id: string) => void;
 }) {
@@ -159,11 +156,11 @@ const PromptRow = memo(function PromptRow({
             {p.title}
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-            {snippetOf(p.prompt) || "—"}
+            {p.snippet || "—"}
           </span>
         </span>
       </button>
-      <QuickCopyButton title={p.title} text={p.prompt} />
+      <QuickCopyButton prompt={p} />
     </>
   );
 });
@@ -180,7 +177,7 @@ function PromptList({
   selectedId,
   onSelect,
 }: {
-  prompts: Prompt[];
+  prompts: PromptSummary[];
   selectedId: string | undefined;
   onSelect: (id: string) => void;
 }) {
@@ -240,11 +237,18 @@ function PromptList({
  */
 export function PromptsWorkspace({
   prompts,
+  firstText = null,
   editable = false,
 }: {
-  prompts: Prompt[];
+  prompts: PromptSummary[];
+  /** Full text of prompts[0], sent with the page so it opens at once. */
+  firstText?: string | null;
   editable?: boolean;
 }) {
+  // Idempotent: the cache only ever gains this exact (id, version) text.
+  if (firstText !== null && prompts[0]) {
+    rememberPromptText(prompts[0].id, prompts[0].updatedAt, firstText);
+  }
   const router = useRouter();
   const panel = useRef<HTMLElement>(null);
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -280,19 +284,58 @@ export function PromptsWorkspace({
 
   // The input updates at once; filtering follows as a low-priority render.
   const deferredQuery = useDeferredValue(query);
+  const searchQuery = deferredQuery.trim();
+
+  // Titles and snippets are matched here at once; the full texts aren't in
+  // the page, so the server finds the prompts whose text matches (debounced,
+  // older requests cancelled).
+  const [textMatches, setTextMatches] = useState<{
+    query: string;
+    ids: Set<string>;
+  } | null>(null);
+  const searchesText = searchQuery.length >= PROMPT_SEARCH.minQuery;
+  useEffect(() => {
+    if (!searchesText) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const q = searchQuery.slice(0, PROMPT_SEARCH.maxQuery);
+        const res = await fetch(
+          `/api/prompts/search?q=${encodeURIComponent(q)}`,
+          { cache: "no-store", signal: controller.signal },
+        );
+        const body = (await res.json().catch(() => ({}))) as {
+          ids?: string[];
+        };
+        setTextMatches({ query: searchQuery, ids: new Set(body.ids ?? []) });
+      } catch {
+        // Aborted (a newer query) or offline: titles still filter.
+      }
+    }, PROMPT_SEARCH.debounceMs);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, searchesText]);
+  const matchedText =
+    searchesText && textMatches?.query === searchQuery ? textMatches.ids : null;
+  const searchingText = searchesText && matchedText === null;
+
   const visible = useMemo(() => {
-    const q = deferredQuery.trim().toLowerCase();
+    const q = searchQuery.toLowerCase();
     return all.filter(
       (p) =>
         (!starredOnly || p.isStarred) &&
         (!q ||
           p.title.toLowerCase().includes(q) ||
-          p.prompt.toLowerCase().includes(q)),
+          p.snippet.toLowerCase().includes(q) ||
+          Boolean(matchedText?.has(p.id))),
     );
-  }, [all, deferredQuery, starredOnly]);
+  }, [all, searchQuery, starredOnly, matchedText]);
 
   const selected =
     visible.find((p) => p.id === selectedId) ?? visible[0] ?? undefined;
+  const selectedText = usePromptText(selected?.id, selected?.updatedAt);
   const starredCount = all.filter((p) => p.isStarred).length;
 
   const select = useCallback((id: string) => {
@@ -303,7 +346,7 @@ export function PromptsWorkspace({
     }
   }, []);
 
-  async function toggleStar(prompt: Prompt) {
+  async function toggleStar(prompt: PromptSummary) {
     const next = !prompt.isStarred;
     setStarOverrides((o) => ({ ...o, [prompt.id]: next }));
     const result = await setPromptStarred(prompt.id, next);
@@ -376,7 +419,9 @@ export function PromptsWorkspace({
               ? editable
                 ? "No prompts yet — create your first one."
                 : "No prompts yet. Switch to Edit mode to add one."
-              : "No prompts match."}
+              : searchingText
+                ? "Searching the prompt texts…"
+                : "No prompts match."}
           </p>
         ) : (
           <PromptList
@@ -402,7 +447,7 @@ export function PromptsWorkspace({
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                   Updated {dateFormat.format(new Date(selected.updatedAt))} ·{" "}
-                  {selected.prompt.length.toLocaleString("en-US")} characters
+                  {selected.length.toLocaleString("en-US")} characters
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -431,8 +476,18 @@ export function PromptsWorkspace({
                       className="size-8"
                       aria-label="Edit prompt"
                       title="Edit"
+                      // The form needs the full text.
+                      disabled={selectedText.status !== "ready"}
                       onClick={() => {
-                        setEditing(selected);
+                        if (selectedText.status !== "ready") return;
+                        setEditing({
+                          id: selected.id,
+                          title: selected.title,
+                          prompt: selectedText.text,
+                          isStarred: selected.isStarred,
+                          createdAt: selected.createdAt,
+                          updatedAt: selected.updatedAt,
+                        });
                         setFormOpen(true);
                       }}
                     >
@@ -451,7 +506,9 @@ export function PromptsWorkspace({
                     </Button>
                   </>
                 ) : null}
-                <CopyButton text={selected.prompt} />
+                <CopyButton
+                  load={() => loadPromptText(selected.id, selected.updatedAt)}
+                />
               </div>
             </div>
 
@@ -460,14 +517,33 @@ export function PromptsWorkspace({
                 <TabsTrigger value="preview">Preview</TabsTrigger>
                 <TabsTrigger value="markdown">Markdown</TabsTrigger>
               </TabsList>
-              <TabsContent value="preview" className="mt-3">
-                <LazyMarkdownPreview source={selected.prompt} />
-              </TabsContent>
-              <TabsContent value="markdown" className="mt-3">
-                <pre className="overflow-x-auto rounded-lg border bg-muted/50 p-4 font-mono text-[0.8rem] leading-relaxed whitespace-pre-wrap text-foreground">
-                  {selected.prompt}
-                </pre>
-              </TabsContent>
+              {selectedText.status === "ready" ? (
+                <>
+                  <TabsContent value="preview" className="mt-3">
+                    <LazyMarkdownPreview source={selectedText.text} />
+                  </TabsContent>
+                  <TabsContent value="markdown" className="mt-3">
+                    <pre className="overflow-x-auto rounded-lg border bg-muted/50 p-4 font-mono text-[0.8rem] leading-relaxed whitespace-pre-wrap text-foreground">
+                      {selectedText.text}
+                    </pre>
+                  </TabsContent>
+                </>
+              ) : selectedText.status === "error" ? (
+                <p role="alert" className="mt-3 text-sm text-destructive">
+                  {selectedText.message}
+                </p>
+              ) : (
+                <div
+                  className="mt-3 flex flex-col gap-2.5"
+                  aria-busy="true"
+                  aria-label="Loading the prompt"
+                >
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-5/6" />
+                  <Skeleton className="h-4 w-2/3" />
+                </div>
+              )}
             </Tabs>
           </>
         ) : (

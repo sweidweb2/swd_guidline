@@ -1,12 +1,20 @@
 import "server-only";
 
+import { cache } from "react";
+
 import {
   RESEARCH_IMAGES_BUCKET,
   RESEARCH_IMAGE_URL_TTL_SECONDS,
   RESEARCH_SEARCH,
 } from "@/constants/researches";
-import { markdownToPlain, makeSnippet } from "@/lib/researches/text";
+import {
+  markdownToPlain,
+  makeSnippet,
+  researchCategories,
+} from "@/lib/researches/text";
 import { sanitizeRichText } from "@/lib/rich-text/sanitize";
+import { coverThumbPath } from "@/lib/storage/cover-thumbs";
+import { signPaths } from "@/lib/storage/signed-urls";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Research,
@@ -32,28 +40,32 @@ type SummaryRow = {
   updated_at: string;
 };
 
-/** Signed URLs for covers in the private bucket (missing ones are skipped). */
+/**
+ * Signed URLs for covers in the private bucket (missing ones are skipped),
+ * reused across requests so the browser can cache them. With `thumbs`, each
+ * cover path maps to its thumbnail's URL when it has one (cards), else to
+ * the cover's own.
+ */
 async function signCovers(
   supabase: Supabase,
   paths: (string | null)[],
+  { thumbs = false }: { thumbs?: boolean } = {},
 ): Promise<Map<string, string>> {
-  const urls = new Map<string, string>();
-  const wanted = [...new Set(paths.filter((p): p is string => !!p))];
-  if (wanted.length === 0) return urls;
-  const { data, error } = await supabase.storage
-    .from(RESEARCH_IMAGES_BUCKET)
-    .createSignedUrls(wanted, RESEARCH_IMAGE_URL_TTL_SECONDS);
-  // A missing cover just shows the placeholder; never break the page.
-  if (error || !data) {
-    console.error("[data.researches.covers]", error);
-    return urls;
+  const covers = paths.filter((p): p is string => !!p);
+  const urls = await signPaths(
+    supabase,
+    RESEARCH_IMAGES_BUCKET,
+    thumbs ? [...covers, ...covers.map(coverThumbPath)] : covers,
+    RESEARCH_IMAGE_URL_TTL_SECONDS,
+    "data.researches.covers",
+  );
+  if (!thumbs) return urls;
+  const result = new Map<string, string>();
+  for (const path of covers) {
+    const url = urls.get(coverThumbPath(path)) ?? urls.get(path);
+    if (url) result.set(path, url);
   }
-  for (const item of data) {
-    if (item.path && item.signedUrl && !item.error) {
-      urls.set(item.path, item.signedUrl);
-    }
-  }
-  return urls;
+  return result;
 }
 
 function toSummary(
@@ -93,12 +105,33 @@ export async function getResearches(
   const urls = await signCovers(
     supabase,
     rows.map((r) => r.image_path),
+    { thumbs: true },
   );
   return rows.map((row) => toSummary(row, urls));
 }
 
-/** One of the user's own researches (sanitized body), or null. */
-export async function getResearch(
+/**
+ * The user's research categories (the form's suggestions) and how many
+ * researches they have. Only the category column: no bodies, no covers.
+ */
+export const getResearchCategories = cache(
+  async (userId: string): Promise<{ categories: string[]; count: number }> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("researches")
+      .select("category")
+      .eq("user_id", userId);
+    if (error) throw error;
+    const rows = data ?? [];
+    return { categories: researchCategories(rows), count: rows.length };
+  },
+);
+
+/**
+ * One of the user's own researches (sanitized body), or null. Request-cached,
+ * so the page and its metadata share one read.
+ */
+export const getResearch = cache(async function getResearch(
   id: string,
   userId: string,
 ): Promise<Research | null> {
@@ -118,7 +151,7 @@ export async function getResearch(
     body: data.body ? sanitizeRichText(data.body) : "",
     markdown: data.markdown,
   };
-}
+});
 
 /** Escapes LIKE wildcards so the query is matched literally. */
 function likePattern(query: string): string {
@@ -186,6 +219,7 @@ export async function searchResearches(
     const urls = await signCovers(
       supabase,
       titleRows.map((r) => r.image_path),
+      { thumbs: true },
     );
     const results: ResearchSearchResult[] = titleRows.map((r) => ({
       id: r.id,
@@ -224,6 +258,7 @@ export async function searchResearches(
   const urls = await signCovers(
     supabase,
     textRows.map((r) => r.image_path),
+    { thumbs: true },
   );
   const q = query.toLowerCase();
   const results: ResearchSearchResult[] = textRows.map((r) => {

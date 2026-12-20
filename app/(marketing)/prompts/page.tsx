@@ -3,8 +3,8 @@ import { LockIcon } from "lucide-react";
 import { ModeSwitch } from "@/components/content/mode-switch";
 import { PromptsWorkspace } from "@/components/prompts/prompts-workspace";
 import { publicPath } from "@/constants/routes";
-import { getCurrentPortalUser } from "@/data/auth";
-import { getPrompts } from "@/data/prompts";
+import { getSessionUserId } from "@/data/auth";
+import { getPromptSummaries } from "@/data/prompts";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 
 export const metadata = buildMarketingMetadata({
@@ -30,19 +30,20 @@ function PromptsHeading({ count }: { count?: number }) {
 
 /** Only the signed-in user's own prompts, in both Edit and Preview. */
 async function SignedIn({ userId }: { userId: string }) {
-  const prompts = await getPrompts(userId);
+  // Summaries only (plus the first prompt's text); others load when opened.
+  const { prompts, firstText } = await getPromptSummaries(userId);
   return (
     <ModeSwitch
       edit={
         <div className="mt-6">
           <PromptsHeading count={prompts.length} />
-          <PromptsWorkspace prompts={prompts} editable />
+          <PromptsWorkspace prompts={prompts} firstText={firstText} editable />
         </div>
       }
       preview={
         <>
           <PromptsHeading count={prompts.length} />
-          <PromptsWorkspace prompts={prompts} />
+          <PromptsWorkspace prompts={prompts} firstText={firstText} />
         </>
       }
     />
@@ -50,12 +51,14 @@ async function SignedIn({ userId }: { userId: string }) {
 }
 
 export default async function PromptsPage() {
-  const user = await getCurrentPortalUser();
+  // The id from the session claims: the data query doesn't wait on a
+  // profile lookup.
+  const userId = await getSessionUserId();
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
-      {user ? (
-        <SignedIn userId={user.id} />
+      {userId ? (
+        <SignedIn userId={userId} />
       ) : (
         <>
           <PromptsHeading />

@@ -2,10 +2,10 @@ import type { CSSProperties } from "react";
 import type { StaticImageData } from "next/image";
 
 import { cn } from "@/lib/utils";
-import buildBlocksInk from "@/public/images/home/build-blocks-ink.png";
-import reviewAccent from "@/public/images/home/review-fine-print-accent.png";
-import reviewInk from "@/public/images/home/review-fine-print-ink.png";
-import untangleInk from "@/public/images/home/untangle-ink.png";
+import buildBlocksInk from "@/public/images/home/build-blocks-ink.webp";
+import reviewAccent from "@/public/images/home/review-fine-print-accent.webp";
+import reviewInk from "@/public/images/home/review-fine-print-ink.webp";
+import untangleInk from "@/public/images/home/untangle-ink.webp";
 
 type Card = {
   ink: StaticImageData;

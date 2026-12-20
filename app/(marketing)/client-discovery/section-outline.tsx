@@ -21,37 +21,79 @@ function useActiveSection(ids: string[], offset: number) {
   const locked = useRef(false);
 
   useEffect(() => {
-    let frame = 0;
-    const update = () => {
+    // Sections overlapping the band between the sticky bars and a line a
+    // quarter down the screen; the last of them is the one being read. The
+    // browser tracks this (IntersectionObserver), so scrolling doesn't
+    // measure every section each frame.
+    const inBand = new Set<string>();
+    let atBottom = false;
+    let observer: IntersectionObserver | null = null;
+
+    const pick = () => {
       if (locked.current) return;
+      if (atBottom) {
+        setActive(ids[ids.length - 1]);
+        return;
+      }
+      const current = ids.findLast((id) => inBand.has(id));
+      // Between two sections (a gap in the band): keep the last one.
+      if (current) setActive(current);
+    };
+
+    const observe = () => {
+      observer?.disconnect();
+      inBand.clear();
+      const line = offset + window.innerHeight * 0.25;
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const id = entry.target.id;
+            if (entry.isIntersecting) inBand.add(id);
+            else inBand.delete(id);
+          }
+          pick();
+        },
+        {
+          rootMargin: `-${offset}px 0px -${Math.max(0, window.innerHeight - line)}px 0px`,
+        },
+      );
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el) observer.observe(el);
+      }
+    };
+
+    // The last sections may never reach the line: at the very bottom of the
+    // page the last one is active (one cheap check per frame).
+    let frame = 0;
+    const checkBottom = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const line = offset + window.innerHeight * 0.25;
-        let current = ids[0];
-        for (const id of ids) {
-          const el = document.getElementById(id);
-          if (!el || el.offsetParent === null) continue; // hidden panel
-          if (el.getBoundingClientRect().top <= line) current = id;
-        }
-        const atBottom =
+        const bottom =
           window.innerHeight + window.scrollY >=
           document.documentElement.scrollHeight - 4;
-        setActive(atBottom ? ids[ids.length - 1] : current);
+        if (bottom !== atBottom) {
+          atBottom = bottom;
+          pick();
+        }
       });
     };
+
     const unlock = () => {
       locked.current = false;
     };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    observe();
+    checkBottom();
+    window.addEventListener("scroll", checkBottom, { passive: true });
+    window.addEventListener("resize", observe);
     for (const type of ["wheel", "touchstart", "keydown"] as const) {
       window.addEventListener(type, unlock, { passive: true });
     }
     return () => {
+      observer?.disconnect();
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", checkBottom);
+      window.removeEventListener("resize", observe);
       for (const type of ["wheel", "touchstart", "keydown"] as const) {
         window.removeEventListener(type, unlock);
       }

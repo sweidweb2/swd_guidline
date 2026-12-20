@@ -37,10 +37,12 @@ export function CategoryTabs({
   const measure = useCallback(() => {
     const el = row.current;
     if (!el) return;
-    setEdges({
-      left: el.scrollLeft > 1,
-      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
-    });
+    const left = el.scrollLeft > 1;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    // Same edges → same object, so scrolling doesn't re-render the row.
+    setEdges((prev) =>
+      prev.left === left && prev.right === right ? prev : { left, right },
+    );
   }, []);
 
   useEffect(() => {

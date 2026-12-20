@@ -1,32 +1,39 @@
+import "server-only";
+
+import { cache } from "react";
+
 import { PRICING_COVER_URL_TTL_SECONDS } from "@/constants/pricing-covers";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
+import { coverThumbPath } from "@/lib/storage/cover-thumbs";
+import { signPaths } from "@/lib/storage/signed-urls";
 import { createClient } from "@/lib/supabase/server";
 import type { MyPricing } from "@/types/my-pricing";
 import type { PricingFile } from "@/types/pricing-file";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-/** Signed URLs for cover paths in one request (the bucket is private). */
+/**
+ * Signed URLs for covers, in one request (the bucket is private) and reused
+ * across requests so the browser can cache them. Covers only ever show at
+ * card size, so each path maps to its thumbnail when it has one.
+ */
 async function signCovers(
   supabase: Supabase,
   paths: string[],
 ): Promise<Map<string, string>> {
-  const urls = new Map<string, string>();
-  if (paths.length === 0) return urls;
-  const { data, error } = await supabase.storage
-    .from(PRICING_FILES_BUCKET)
-    .createSignedUrls(paths, PRICING_COVER_URL_TTL_SECONDS);
-  // A missing cover just shows the placeholder; never break the page.
-  if (error || !data) {
-    console.error("[data.pricings.covers]", error);
-    return urls;
+  const urls = await signPaths(
+    supabase,
+    PRICING_FILES_BUCKET,
+    [...paths, ...paths.map(coverThumbPath)],
+    PRICING_COVER_URL_TTL_SECONDS,
+    "data.pricings.covers",
+  );
+  const result = new Map<string, string>();
+  for (const path of paths) {
+    const url = urls.get(coverThumbPath(path)) ?? urls.get(path);
+    if (url) result.set(path, url);
   }
-  for (const item of data) {
-    if (item.path && item.signedUrl && !item.error) {
-      urls.set(item.path, item.signedUrl);
-    }
-  }
-  return urls;
+  return result;
 }
 
 /**
@@ -63,8 +70,11 @@ export async function getPricings(userId: string): Promise<MyPricing[]> {
   }));
 }
 
-/** One of the user's own pricings, or null (missing or not theirs). */
-export async function getPricing(
+/**
+ * One of the user's own pricings, or null (missing or not theirs).
+ * Request-cached, so the page and its metadata share one read.
+ */
+export const getPricing = cache(async function getPricing(
   id: string,
   userId: string,
 ): Promise<MyPricing | null> {
@@ -93,7 +103,7 @@ export async function getPricing(
     coverImage: data.cover_image,
     coverUrl: data.cover_image ? (covers.get(data.cover_image) ?? null) : null,
   };
-}
+});
 
 /** Files of one of the user's own pricings, newest first. */
 export async function getPricingFiles(

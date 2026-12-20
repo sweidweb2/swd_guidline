@@ -3,7 +3,7 @@ import { LockIcon } from "lucide-react";
 import { ModeSwitch } from "@/components/content/mode-switch";
 import { ResearchesWorkspace } from "@/components/researches/researches-workspace";
 import { publicPath } from "@/constants/routes";
-import { getCurrentPortalUser } from "@/data/auth";
+import { getSessionUserId } from "@/data/auth";
 import { getResearches } from "@/data/researches";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 
@@ -55,12 +55,14 @@ async function SignedIn({ userId }: { userId: string }) {
 }
 
 export default async function ResearchesPage() {
-  const user = await getCurrentPortalUser();
+  // The id from the session claims: the data query doesn't wait on a
+  // profile lookup.
+  const userId = await getSessionUserId();
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
-      {user ? (
-        <SignedIn userId={user.id} />
+      {userId ? (
+        <SignedIn userId={userId} />
       ) : (
         <>
           <ResearchesHeading />

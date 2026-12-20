@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { PROMPT_LIMITS } from "@/constants/prompts";
+import { PROMPT_LIMITS, PROMPT_SEARCH } from "@/constants/prompts";
 
 /** Same schema for the form (zodResolver) and the server actions. */
 export const promptFormSchema = z.object({
@@ -26,6 +26,13 @@ export const promptFormSchema = z.object({
 });
 
 export const promptIdSchema = z.uuid("Invalid prompt");
+
+/** ?q= of the full-text prompt search. */
+export const promptSearchSchema = z
+  .string()
+  .trim()
+  .min(PROMPT_SEARCH.minQuery)
+  .max(PROMPT_SEARCH.maxQuery);
 
 export type PromptFormInput = z.input<typeof promptFormSchema>;
 export type PromptFormValues = z.output<typeof promptFormSchema>;

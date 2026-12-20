@@ -12,7 +12,7 @@ import {
 import { formatBytes, PRICING_FILE_LIMITS } from "@/constants/pricing-files";
 import { formatAmount } from "@/constants/pricings";
 import { publicPath } from "@/constants/routes";
-import { getCurrentPortalUser } from "@/data/auth";
+import { getSessionUserId } from "@/data/auth";
 import { getPricing, getPricingFiles } from "@/data/pricings";
 import type { MyPricing } from "@/types/my-pricing";
 import type { PricingFile } from "@/types/pricing-file";
@@ -25,10 +25,10 @@ async function loadPricing(pricingId: string) {
   // Malformed ids are a 404, not a database error.
   if (!pricingIdSchema.safeParse(pricingId).success) return null;
   // Signed out → nothing to show. Otherwise only the user's own pricing.
-  const user = await getCurrentPortalUser();
-  if (!user) return null;
-  const pricing = await getPricing(pricingId, user.id);
-  return pricing ? { pricing, userId: user.id } : null;
+  const userId = await getSessionUserId();
+  if (!userId) return null;
+  const pricing = await getPricing(pricingId, userId);
+  return pricing ? { pricing, userId } : null;
 }
 
 export async function generateMetadata(

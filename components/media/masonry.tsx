@@ -5,6 +5,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { LoadMore } from "@/components/content/load-more";
 import { useIncrementalList } from "@/hooks/use-incremental-list";
 import { distributeIntoColumns } from "@/lib/inspiration-images/masonry";
+import { cn } from "@/lib/utils";
 
 /** Tiles rendered per page; more load as the user scrolls. */
 export const MASONRY_PAGE_SIZE = 24;
@@ -35,8 +36,18 @@ function getColumns() {
   );
 }
 
-/** Server render assumes desktop; phones re-render right after hydration. */
-const getServerColumns = () => 3;
+/**
+ * The server can't know the screen width: it (and hydration) render every
+ * layout, and CSS shows the one that fits. Afterwards only the real one is
+ * rendered, under the same key, so its tiles neither move nor remount.
+ */
+const getServerColumns = () => null;
+
+const LAYOUTS = [
+  { columns: 1, className: "flex sm:hidden" },
+  { columns: 2, className: "hidden sm:flex lg:hidden" },
+  { columns: 3, className: "hidden lg:flex" },
+] as const;
 
 /**
  * Masonry board: each tile goes to the shortest column, so the order reads
@@ -63,31 +74,43 @@ export function Masonry({
     pageSize,
     resetKey,
   });
-  const columnCount = useSyncExternalStore(
+  const columnCount = useSyncExternalStore<number | null>(
     subscribe,
     getColumns,
     getServerColumns,
   );
-  const columns = distributeIntoColumns(
-    items.slice(0, shown),
-    columnCount,
-    (i) => i.heightRatio,
-  );
+  const page = items.slice(0, shown);
+  const layouts =
+    columnCount === null
+      ? LAYOUTS
+      : LAYOUTS.filter((l) => l.columns === columnCount);
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5 lg:gap-6">
-      <div className="flex items-start gap-4 sm:gap-5 lg:gap-6">
-        {columns.map((column, index) => (
-          <ul
-            key={index}
-            className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-5 lg:gap-6"
-          >
-            {column.map((item) => (
-              <li key={item.key}>{item.node}</li>
-            ))}
-          </ul>
-        ))}
-      </div>
+      {layouts.map((layout) => (
+        <div
+          key={layout.columns}
+          className={cn(
+            "items-start gap-4 sm:gap-5 lg:gap-6",
+            columnCount === null ? layout.className : "flex",
+          )}
+        >
+          {distributeIntoColumns(
+            page,
+            layout.columns,
+            (i) => i.heightRatio,
+          ).map((column, index) => (
+            <ul
+              key={index}
+              className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-5 lg:gap-6"
+            >
+              {column.map((item) => (
+                <li key={item.key}>{item.node}</li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      ))}
       <LoadMore
         remaining={remaining}
         shown={shown}

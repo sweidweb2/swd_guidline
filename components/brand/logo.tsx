@@ -18,6 +18,8 @@ export function BrandLogo({ className, priority = false }: BrandLogoProps) {
       alt="SWD Guideline"
       width={512}
       height={512}
+      // Shown at 32–64px: without this the browser fetches a 640–1080px copy.
+      sizes="64px"
       priority={priority}
       className={cn("size-8 shrink-0 object-contain", className)}
     />

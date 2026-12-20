@@ -12,6 +12,7 @@ import {
   type ImageLimits,
 } from "@/lib/inspiration-images/image-math";
 import { optimizeImage } from "@/lib/inspiration-images/optimize";
+import { COVER_THUMB_MAX_DIMENSION } from "@/lib/storage/cover-thumbs";
 import { cn } from "@/lib/utils";
 
 export type CoverState =
@@ -21,6 +22,8 @@ export type CoverState =
       kind: "new";
       /** Optimized image to upload. */
       blob: Blob;
+      /** Small copy for cards, saved next to the cover (none if already small). */
+      thumb: Blob | null;
       mime: string;
       ext: "webp" | "jpg";
       previewUrl: string;
@@ -78,10 +81,13 @@ export function CoverImageField({
     setOptimizing(true);
     onBusyChange?.(true);
     try {
-      const optimized = await optimizeImage(file, limits);
+      const optimized = await optimizeImage(file, limits, {
+        thumbMaxDimension: COVER_THUMB_MAX_DIMENSION,
+      });
       onChange({
         kind: "new",
         blob: optimized.blob,
+        thumb: optimized.thumb?.blob ?? null,
         mime: optimized.mime,
         ext: optimized.ext,
         previewUrl: URL.createObjectURL(optimized.blob),

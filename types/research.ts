@@ -9,7 +9,10 @@ export type ResearchSummary = {
   /** true = English (left to right), false = Arabic (right to left). */
   isLtr: boolean;
   imagePath: string | null;
-  /** Short-lived signed URL of the cover, or null. */
+  /**
+   * Signed URL of the cover, or null. In lists it's the card thumbnail when
+   * there is one; a single research (detail page) gets the full cover.
+   */
   imageUrl: string | null;
   createdAt: string;
   updatedAt: string;

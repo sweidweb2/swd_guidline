@@ -1,36 +1,89 @@
 "use client";
 
+import { INSPIRATION_IMAGE_LIMITS } from "@/constants/inspiration-images";
+import type { ImageLimits } from "@/lib/inspiration-images/image-math";
 import {
-  INSPIRATION_IMAGE_LIMITS,
-  INSPIRATION_IMAGE_UPLOAD_TYPES,
-  type InspirationImageUploadExt,
-  type InspirationImageUploadMime,
-} from "@/constants/inspiration-images";
-import {
-  checkDimensions,
-  fitWithin,
-  formatBytes,
-  shouldKeepOriginal,
-  type ImageLimits,
-} from "@/lib/inspiration-images/image-math";
+  domCanvasKit,
+  optimizeDecoded,
+  type Decoded,
+  type OptimizedImage,
+  type OptimizeOptions,
+} from "@/lib/inspiration-images/optimize-core";
+import type {
+  OptimizeRequest,
+  OptimizeResponse,
+} from "@/lib/inspiration-images/optimize.worker";
 
-export type OptimizedImage = {
-  blob: Blob;
-  mime: InspirationImageUploadMime;
-  ext: InspirationImageUploadExt;
-  width: number;
-  height: number;
-  originalSize: number;
-  /** True when the original file was already optimal and is uploaded as is. */
-  keptOriginal: boolean;
+export type { OptimizedImage, OptimizeOptions };
+
+/* ── Worker (preferred) ─────────────────────────────────────────────── */
+
+type Pending = {
+  resolve: (result: OptimizedImage | null) => void;
+  reject: (error: Error) => void;
 };
 
-type Decoded = {
-  source: CanvasImageSource;
-  width: number;
-  height: number;
-  release: () => void;
-};
+let worker: Worker | null = null;
+/** Set once the worker failed to start; everything then runs in the page. */
+let workerBroken = false;
+let nextId = 0;
+const pending = new Map<number, Pending>();
+
+function failAll() {
+  workerBroken = true;
+  worker?.terminate();
+  worker = null;
+  // null = "do it on the main thread instead".
+  for (const p of pending.values()) p.resolve(null);
+  pending.clear();
+}
+
+function getWorker(): Worker | null {
+  if (workerBroken || typeof Worker === "undefined") return null;
+  if (worker) return worker;
+  try {
+    worker = new Worker(new URL("./optimize.worker.ts", import.meta.url), {
+      type: "module",
+    });
+  } catch {
+    workerBroken = true;
+    return null;
+  }
+  worker.onmessage = ({ data }: MessageEvent<OptimizeResponse>) => {
+    const job = pending.get(data.id);
+    if (!job) return;
+    pending.delete(data.id);
+    if (data.ok) job.resolve(data.result);
+    else if ("fallback" in data) job.resolve(null);
+    else job.reject(new Error(data.message));
+  };
+  worker.onerror = failAll;
+  worker.onmessageerror = failAll;
+  return worker;
+}
+
+/** Optimized in the worker, or null when this one must run in the page. */
+function optimizeInWorker(
+  file: File,
+  limits: ImageLimits,
+  options: OptimizeOptions,
+): Promise<OptimizedImage | null> {
+  const w = getWorker();
+  if (!w) return Promise.resolve(null);
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    const request: OptimizeRequest = {
+      id,
+      file,
+      limits: { ...limits, qualities: [...limits.qualities] },
+      options,
+    };
+    w.postMessage(request);
+  });
+}
+
+/* ── Main-thread fallback ───────────────────────────────────────────── */
 
 /** Decodes with EXIF rotation applied, so phone photos aren't sideways. */
 async function decode(file: File): Promise<Decoded> {
@@ -66,43 +119,17 @@ async function decode(file: File): Promise<Decoded> {
   };
 }
 
-function canvasOf(width: number, height: number) {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Your browser can't process images");
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  return { canvas, ctx };
-}
-
-/**
- * Resizes in halving steps when shrinking a lot: one big downscale skips
- * pixels and looks jagged; stepping keeps fine detail sharp.
- */
-function resize(decoded: Decoded, width: number, height: number) {
-  let source: CanvasImageSource = decoded.source;
-  let w = decoded.width;
-  let h = decoded.height;
-  while (w / 2 >= width && h / 2 >= height) {
-    w = Math.round(w / 2);
-    h = Math.round(h / 2);
-    const step = canvasOf(w, h);
-    step.ctx.drawImage(source, 0, 0, w, h);
-    source = step.canvas;
+async function optimizeInPage(
+  file: File,
+  limits: ImageLimits,
+  options: OptimizeOptions,
+): Promise<OptimizedImage> {
+  const decoded = await decode(file);
+  try {
+    return await optimizeDecoded(file, decoded, limits, domCanvasKit, options);
+  } finally {
+    decoded.release();
   }
-  const final = canvasOf(width, height);
-  final.ctx.drawImage(source, 0, 0, width, height);
-  return final;
-}
-
-function toBlob(
-  canvas: HTMLCanvasElement,
-  mime: string,
-  quality: number,
-): Promise<Blob | null> {
-  return new Promise((resolve) => canvas.toBlob(resolve, mime, quality));
 }
 
 /**
@@ -110,70 +137,15 @@ function toBlob(
  * (2560px by default, never up) and encodes high-quality WebP (0.9, lowered in
  * small steps only if needed to fit `limits.uploadMaxBytes`, 5 MB by default).
  * Browsers that can't encode WebP get JPEG on a white background.
+ *
+ * Runs in a Web Worker so the page never freezes while big photos are
+ * processed; falls back to the main thread where the worker can't do it.
  */
 export async function optimizeImage(
   file: File,
   limits: ImageLimits = INSPIRATION_IMAGE_LIMITS,
+  options: OptimizeOptions = {},
 ): Promise<OptimizedImage> {
-  const decoded = await decode(file);
-  try {
-    const dims = checkDimensions(
-      decoded.width,
-      decoded.height,
-      limits.minDimension,
-    );
-    if (!dims.ok) throw new Error(dims.message);
-
-    const target = fitWithin(
-      decoded.width,
-      decoded.height,
-      limits.maxDimension,
-    );
-    const { canvas, ctx } = resize(decoded, target.width, target.height);
-
-    let mime: InspirationImageUploadMime = "image/webp";
-    let blob: Blob | null = null;
-    for (const quality of limits.qualities) {
-      blob = await toBlob(canvas, mime, quality);
-      if (blob && blob.type !== "image/webp" && mime === "image/webp") {
-        // No WebP encoder (older Safari): JPEG has no transparency, so
-        // flatten onto white before re-encoding.
-        mime = "image/jpeg";
-        ctx.globalCompositeOperation = "destination-over";
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        blob = await toBlob(canvas, mime, quality);
-      }
-      if (blob && blob.size <= limits.uploadMaxBytes) break;
-    }
-    if (!blob) throw new Error("This image could not be converted");
-    if (blob.size > limits.uploadMaxBytes) {
-      throw new Error(
-        `Even optimized this image is ${formatBytes(blob.size)}; the limit is ${formatBytes(limits.uploadMaxBytes)}`,
-      );
-    }
-
-    const keep = shouldKeepOriginal(
-      {
-        type: file.type,
-        size: file.size,
-        width: decoded.width,
-        height: decoded.height,
-      },
-      blob.size,
-      limits,
-    );
-    const finalMime: InspirationImageUploadMime = keep ? "image/webp" : mime;
-    return {
-      blob: keep ? file : blob,
-      mime: finalMime,
-      ext: INSPIRATION_IMAGE_UPLOAD_TYPES[finalMime],
-      width: keep ? decoded.width : target.width,
-      height: keep ? decoded.height : target.height,
-      originalSize: file.size,
-      keptOriginal: keep,
-    };
-  } finally {
-    decoded.release();
-  }
+  const fromWorker = await optimizeInWorker(file, limits, options);
+  return fromWorker ?? optimizeInPage(file, limits, options);
 }
