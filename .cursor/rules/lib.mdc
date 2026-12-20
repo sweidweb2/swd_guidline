@@ -8,7 +8,7 @@ alwaysApply: false
 
 No React, no Server Actions, no `data/` / `actions/` / `components/` imports. Per-feature folders (`lib/cv/`, `lib/standards/`, `lib/researches/`…) hold pure logic (parsing, formatting, tree building) that is easy to unit test.
 
-- Supabase clients: `lib/supabase/server.ts`, `admin.ts` (server-only), `public.ts` (no cookies, cacheable reads), `public-browser.ts` (cookie-less browser client, only for token-authorized calls such as `uploadToSignedUrl`). Auth cookies are httpOnly; there is no browser client that acts as the user.
+- Supabase clients: `lib/supabase/server.ts`, `admin.ts` (server-only; also for reads inside `unstable_cache`, where `cookies()` is not allowed; content tables are admin-only in RLS), `public-browser.ts` (cookie-less browser client, only for token-authorized calls such as `uploadToSignedUrl`). Auth cookies are httpOnly; there is no browser client that acts as the user.
 - Storage (`lib/storage/`):
   - `covers.ts` (server): sign, check, remove and sign URLs for cover images (pricings, researches) — configure with a `CoverStore`
   - `cover-upload.ts` (browser): `saveWithCover()` — upload a picked cover, save the record, discard the upload if the save fails
