@@ -8,7 +8,6 @@ import { ChevronDownIcon, MenuIcon } from "lucide-react";
 import { BrandLogo } from "@/components/brand/logo";
 import {
   isNavGroup,
-  visibleNavItems,
   type NavItem,
   type SiteNavLabels,
 } from "@/components/layout/site-nav-labels";
@@ -29,13 +28,10 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { ROUTES } from "@/constants/routes";
-import { useSession } from "@/hooks/use-session";
 import { cn } from "@/lib/utils";
 
 type SiteNavbarProps = {
   labels: SiteNavLabels;
-  /** Visitor is known to be signed out (auth pages): skip the session request. */
-  anonymous?: boolean;
 };
 
 function isNavActive(pathname: string, href: string) {
@@ -51,21 +47,15 @@ function firstHref(labels: SiteNavLabels) {
   return isNavGroup(first) ? (first.items[0]?.href ?? ROUTES.home) : first.href;
 }
 
-export function SiteNavbar({ labels, anonymous = false }: SiteNavbarProps) {
-  // Resolved client-side so marketing pages can be statically rendered. The
-  // proxy only lets signed-in admins reach pages with this navbar, so it
-  // starts signed in (links and Dashboard in place from the first paint, no
-  // layout shift) and the session only corrects that if it says otherwise.
-  const session = useSession({ fresh: true, skip: anonymous });
-  const authenticated = !anonymous && (session?.authenticated ?? true);
-  const items = visibleNavItems(labels.items, authenticated);
+/** Only signed-in admins reach pages with this navbar (admin-only app). */
+export function SiteNavbar({ labels }: SiteNavbarProps) {
+  const items = labels.items;
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const dashboardHref = labels.dashboard?.href ?? ROUTES.dashboard;
-  const loginHref = labels.login?.href ?? ROUTES.login;
   const menuLabel = labels.menuLabel ?? "Menu";
 
-  const authLinks = authenticated ? (
+  const authLinks = (
     <Button
       variant="default"
       size="sm"
@@ -74,17 +64,6 @@ export function SiteNavbar({ labels, anonymous = false }: SiteNavbarProps) {
     >
       <Link href={dashboardHref} onClick={() => setOpen(false)}>
         {labels.dashboard?.label ?? "Dashboard"}
-      </Link>
-    </Button>
-  ) : (
-    <Button
-      variant="default"
-      size="sm"
-      asChild
-      className="min-h-11 w-full justify-center xl:min-h-8 xl:w-auto"
-    >
-      <Link href={loginHref} onClick={() => setOpen(false)}>
-        {labels.login?.label ?? "Login"}
       </Link>
     </Button>
   );

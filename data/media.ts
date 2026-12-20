@@ -3,7 +3,7 @@ import {
   INSPIRATION_IMAGES_BUCKET,
   type ImageOrientation,
 } from "@/constants/inspiration-images";
-import { createPublicClient } from "@/lib/supabase/public";
+import { createClient } from "@/lib/supabase/server";
 import type { Illustration } from "@/types/illustration";
 
 export type MediaOverview = {
@@ -14,18 +14,12 @@ export type MediaOverview = {
   };
 };
 
-const EMPTY: MediaOverview = {
-  illustrations: { count: 0, preview: [] },
-  images: { count: 0, preview: [] },
-};
-
 /**
- * Counts + a few newest items per media group for the /media hub. Uses the
- * cookie-less client so the hub can be statically rendered; writes call
- * revalidatePath("/media").
+ * Counts + a few newest items per media group for the /media hub (read as
+ * the signed-in admin; the tables are admin-only).
  */
 export async function getMediaOverview(): Promise<MediaOverview> {
-  const supabase = createPublicClient();
+  const supabase = await createClient();
   const [illustrations, images] = await Promise.all([
     supabase
       .from("illustrations")
@@ -40,12 +34,7 @@ export async function getMediaOverview(): Promise<MediaOverview> {
   ]);
 
   const error = illustrations.error ?? images.error;
-  if (error) {
-    // CI builds use placeholder Supabase credentials; prerender an empty hub
-    // there instead of failing. At runtime errors still surface.
-    if (process.env.NEXT_PHASE === "phase-production-build") return EMPTY;
-    throw error;
-  }
+  if (error) throw error;
 
   const bucket = supabase.storage.from(INSPIRATION_IMAGES_BUCKET);
   return {

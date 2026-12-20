@@ -5,7 +5,7 @@ export const AUTH_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
 /**
  * Auth cookies are only read on the server (Server Components, actions,
- * middleware, /api/session), so they are httpOnly: page scripts — and any
+ * route handlers, the proxy), so they are httpOnly: page scripts — and any
  * injected script — cannot read the session tokens.
  */
 export const authCookieOptions: CookieOptionsWithName = {

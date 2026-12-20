@@ -15,10 +15,6 @@ export const metadata = buildMarketingMetadata({
   description: "Illustrations and inspirational images.",
 });
 
-// Static (ISR): rebuilt when an illustration or image is saved
-// (revalidatePath("/media")); hourly revalidation is only a safety net.
-export const revalidate = 3600;
-
 export default async function MediaPage() {
   const { illustrations, images } = await getMediaOverview();
 

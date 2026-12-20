@@ -5,8 +5,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ unstable_cache: <T>(fn: T) => fn }));
 
 const order = vi.fn();
-vi.mock("@/lib/supabase/public", () => ({
-  createPublicClient: () => ({
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
     from: () => ({ select: () => ({ order }) }),
   }),
 }));

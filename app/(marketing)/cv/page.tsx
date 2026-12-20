@@ -4,7 +4,7 @@ import { ModeSwitch } from "@/components/content/mode-switch";
 import { CvCard } from "@/components/cv/cv-card";
 import { CvsEditGrid } from "@/components/cv/cvs-edit-grid";
 import { publicPath } from "@/constants/routes";
-import { getCurrentPortalUser } from "@/data/auth";
+import { getSessionUserId } from "@/data/auth";
 import { getCvs } from "@/data/cv";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 import type { CvSummary } from "@/types/cv";
@@ -54,33 +54,26 @@ function CvGrid({ cvs }: { cvs: CvSummary[] }) {
 }
 
 export default async function CvPage() {
-  const user = await getCurrentPortalUser();
-  // Signed-in users manage their own CVs; visitors see all published CVs.
-  const cvs = await getCvs(user?.id);
+  // Each admin manages their own CVs.
+  const userId = await getSessionUserId();
+  const cvs = await getCvs(userId ?? undefined);
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
-      {user ? (
-        <ModeSwitch
-          edit={
-            <div className="mt-6">
-              <CvHeading count={cvs.length} />
-              <CvsEditGrid cvs={cvs} />
-            </div>
-          }
-          preview={
-            <>
-              <CvHeading count={cvs.length} />
-              <CvGrid cvs={cvs} />
-            </>
-          }
-        />
-      ) : (
-        <>
-          <CvHeading count={cvs.length} />
-          <CvGrid cvs={cvs} />
-        </>
-      )}
+      <ModeSwitch
+        edit={
+          <div className="mt-6">
+            <CvHeading count={cvs.length} />
+            <CvsEditGrid cvs={cvs} />
+          </div>
+        }
+        preview={
+          <>
+            <CvHeading count={cvs.length} />
+            <CvGrid cvs={cvs} />
+          </>
+        }
+      />
     </main>
   );
 }

@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 
 import { updateClientDiscovery } from "@/actions/client-discovery";
-import { BackLink } from "@/components/content/back-link";
 import { ModeSwitch } from "@/components/content/mode-switch";
 import {
   PAGE_DETAILS_SECTION_ID,
@@ -9,7 +8,6 @@ import {
 } from "@/components/content/page-details-form";
 import { StepLabel } from "@/components/content/step-label";
 import { ROUTES } from "@/constants/routes";
-import { getCurrentPortalUser } from "@/data/auth";
 import {
   getClientDiscovery,
   getClientDiscoveryPhases,
@@ -37,15 +35,12 @@ export const metadata = buildMarketingMetadata({
 });
 
 export default async function ClientDiscoveryPage() {
-  const [user, content, phases] = await Promise.all([
-    getCurrentPortalUser(),
+  const [content, phases] = await Promise.all([
     getClientDiscovery(),
     getClientDiscoveryPhases(),
   ]);
 
   if (!content) notFound();
-
-  const isAdmin = Boolean(user?.isAdmin);
 
   const viewProps = {
     name: content.name,
@@ -70,47 +65,34 @@ export default async function ClientDiscoveryPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
-      {isAdmin ? null : (
-        <BackLink href={`${ROUTES.home}#lifecycle-heading`}>
-          Project lifecycle
-        </BackLink>
-      )}
-
-      {isAdmin ? (
-        <ModeSwitch
-          back={{
-            href: `${ROUTES.home}#lifecycle-heading`,
-            label: "Project lifecycle",
-          }}
-          editActions={<AddPhaseBarButton />}
-          edit={
-            <div className={cn("mt-6", PAGE_GRID)}>
-              <OutlineSidebar
-                items={editOutline}
-                offset={outlineOffset(true)}
-                withModeBar
+      <ModeSwitch
+        back={{
+          href: `${ROUTES.home}#lifecycle-heading`,
+          label: "Project lifecycle",
+        }}
+        editActions={<AddPhaseBarButton />}
+        edit={
+          <div className={cn("mt-6", PAGE_GRID)}>
+            <OutlineSidebar
+              items={editOutline}
+              offset={outlineOffset(true)}
+              withModeBar
+            />
+            <div className="min-w-0">
+              <OutlineMobile items={editOutline} offset={outlineOffset(true)} />
+              <StepLabel step={1} accent={CLIENT_DISCOVERY_ACCENT} />
+              <PageDetailsForm
+                initial={content}
+                action={updateClientDiscovery}
+                idPrefix="client-discovery"
+                openEvent={OPEN_SECTION_EVENT}
               />
-              <div className="min-w-0">
-                <OutlineMobile
-                  items={editOutline}
-                  offset={outlineOffset(true)}
-                />
-                <StepLabel step={1} accent={CLIENT_DISCOVERY_ACCENT} />
-                <PageDetailsForm
-                  initial={content}
-                  action={updateClientDiscovery}
-                  idPrefix="client-discovery"
-                  openEvent={OPEN_SECTION_EVENT}
-                />
-                <PhasesEditor phases={phases} />
-              </div>
+              <PhasesEditor phases={phases} />
             </div>
-          }
-          preview={<ClientDiscoveryView {...viewProps} withModeBar />}
-        />
-      ) : (
-        <ClientDiscoveryView {...viewProps} />
-      )}
+          </div>
+        }
+        preview={<ClientDiscoveryView {...viewProps} withModeBar />}
+      />
     </main>
   );
 }

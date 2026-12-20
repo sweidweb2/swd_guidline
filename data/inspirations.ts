@@ -1,18 +1,20 @@
 import { unstable_cache } from "next/cache";
 
-import { createPublicClient } from "@/lib/supabase/public";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { hostLabel } from "@/lib/url";
 import type { Inspiration } from "@/types/inspiration";
 import { INSPIRATIONS_TAG } from "@/constants/inspirations";
 
 /**
- * Public inspirations list, cached across requests until a write calls
- * `updateTag(INSPIRATIONS_TAG)`, which also purges the statically rendered
- * /inspirations page, so page views don't hit the database.
+ * Inspirations list, cached across requests until a write calls
+ * `updateTag(INSPIRATIONS_TAG)`, so page views don't hit the database.
+ * The table is admin-only (RLS) and `cookies()` isn't allowed inside
+ * `unstable_cache`, so this reads with the service-role client; only admins
+ * reach the /inspirations page (proxy + marketing layout).
  */
 export const getInspirations = unstable_cache(
   async (): Promise<Inspiration[]> => {
-    const supabase = createPublicClient();
+    const supabase = createAdminClient();
     const { data, error } = await supabase
       .from("inspirations")
       .select("id, path, category, starred")

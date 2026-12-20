@@ -2,8 +2,8 @@
 
 import dynamic from "next/dynamic";
 
-// Admin-only: loaded once AdminOnly renders it, so visitors never download
-// the form (react-hook-form, zod schema, upload logic).
+// Loaded lazily so the page doesn't ship the form (react-hook-form, zod
+// schema, upload logic) until it renders.
 export const LazyCreateInspirationDialog = dynamic(
   () =>
     import("@/components/marketing/create-inspiration-dialog").then(

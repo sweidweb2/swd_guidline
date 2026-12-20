@@ -7,7 +7,6 @@ export const ROUTES = {
   scopeDefinition: "/scope-definition",
   /** Pricing guide (was /pricing — redirected in next.config.ts). */
   pricingGuide: "/pricing-guide",
-  /** Internal (signed-in) page, not in the sitemap. */
   standards: "/standards",
   dashboard: "/dashboard",
   users: "/dashboard/users",
@@ -45,23 +44,4 @@ export function researchPath(id: string): string {
 /** Details page of a pricing (its files). */
 export function pricingPath(id: string): string {
   return `/pricings/${id}`;
-}
-
-/**
- * Pages only signed-in users can open. Visitors who aren't signed in don't see
- * their links (navbar, footer) and the proxy sends them to /login. Subpaths
- * are included (e.g. /pricings/<id>). /standards belongs to Pricings.
- */
-export const SIGNED_IN_ONLY_PATHS = [
-  "/pricings",
-  "/standards",
-  "/prompts",
-  "/researches",
-  "/media",
-] as const;
-
-export function isSignedInOnlyPath(pathname: string): boolean {
-  return SIGNED_IN_ONLY_PATHS.some(
-    (base) => pathname === base || pathname.startsWith(`${base}/`),
-  );
 }

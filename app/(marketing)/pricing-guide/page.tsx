@@ -1,13 +1,11 @@
 import { notFound } from "next/navigation";
 
 import { updatePricing } from "@/actions/pricing";
-import { BackLink } from "@/components/content/back-link";
 import { ModeSwitch } from "@/components/content/mode-switch";
 import { OverviewSection } from "@/components/content/overview-section";
 import { PageDetailsForm } from "@/components/content/page-details-form";
 import { StepLabel } from "@/components/content/step-label";
 import { ROUTES } from "@/constants/routes";
-import { getCurrentPortalUser } from "@/data/auth";
 import { getPricing } from "@/data/pricing";
 import { sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
@@ -23,13 +21,9 @@ export const metadata = buildMarketingMetadata({
 });
 
 export default async function PricingPage() {
-  const [user, content] = await Promise.all([
-    getCurrentPortalUser(),
-    getPricing(),
-  ]);
+  const content = await getPricing();
   if (!content) notFound();
 
-  const isAdmin = Boolean(user?.isAdmin);
   const html = content.body ? sanitizeRichText(content.body) : "";
   const back = {
     href: `${ROUTES.home}#lifecycle-heading`,
@@ -49,30 +43,23 @@ export default async function PricingPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
-      {isAdmin ? (
-        <ModeSwitch
-          back={back}
-          edit={
-            <div className="mt-6">
-              <StepLabel step={3} accent={PRICING_ACCENT} />
-              <PageDetailsForm
-                saveInBar
-                initial={{ name: content.name, description: content.body }}
-                action={updatePricing}
-                idPrefix="pricing"
-                textLabel="Body"
-                allowTables
-              />
-            </div>
-          }
-          preview={view}
-        />
-      ) : (
-        <>
-          <BackLink href={back.href}>{back.label}</BackLink>
-          {view}
-        </>
-      )}
+      <ModeSwitch
+        back={back}
+        edit={
+          <div className="mt-6">
+            <StepLabel step={3} accent={PRICING_ACCENT} />
+            <PageDetailsForm
+              saveInBar
+              initial={{ name: content.name, description: content.body }}
+              action={updatePricing}
+              idPrefix="pricing"
+              textLabel="Body"
+              allowTables
+            />
+          </div>
+        }
+        preview={view}
+      />
     </main>
   );
 }

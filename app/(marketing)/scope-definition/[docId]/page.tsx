@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { BackLink } from "@/components/content/back-link";
 import { ModeSwitch } from "@/components/content/mode-switch";
 import { ROUTES, scopeDefinitionDocPath } from "@/constants/routes";
-import { getCurrentPortalUser } from "@/data/auth";
 import { getScopeDefinitionDoc } from "@/data/scope-definition";
 import { sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
@@ -36,13 +34,8 @@ export default async function ScopeDefinitionDocPage(
   props: PageProps<"/scope-definition/[docId]">,
 ) {
   const { docId } = await props.params;
-  const [user, doc] = await Promise.all([
-    getCurrentPortalUser(),
-    loadDoc(docId),
-  ]);
+  const doc = await loadDoc(docId);
   if (!doc) notFound();
-
-  const isAdmin = Boolean(user?.isAdmin);
 
   const view = (
     <DocView
@@ -54,18 +47,11 @@ export default async function ScopeDefinitionDocPage(
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
-      {isAdmin ? (
-        <ModeSwitch
-          back={{ href: ROUTES.scopeDefinition, label: "Scope definition" }}
-          edit={<DocForm doc={doc} />}
-          preview={view}
-        />
-      ) : (
-        <>
-          <BackLink href={ROUTES.scopeDefinition}>Scope definition</BackLink>
-          {view}
-        </>
-      )}
+      <ModeSwitch
+        back={{ href: ROUTES.scopeDefinition, label: "Scope definition" }}
+        edit={<DocForm doc={doc} />}
+        preview={view}
+      />
     </main>
   );
 }

@@ -1,4 +1,3 @@
-import { AdminOnly } from "@/components/marketing/admin-only";
 import { LazyCreateInspirationDialog } from "@/components/marketing/lazy-create-inspiration-dialog";
 import { InspirationsGrid } from "@/components/marketing/inspirations-grid";
 import { getInspirationCategories, getInspirations } from "@/data/inspirations";
@@ -11,10 +10,6 @@ export const metadata = buildMarketingMetadata({
     "Browse design and product sites as cards. Filter by category and open any site.",
 });
 
-// Static (ISR): rebuilt when createInspiration calls updateTag(INSPIRATIONS_TAG).
-// Hourly revalidation is only a safety net (e.g. rows edited in Studio).
-export const revalidate = 3600;
-
 export default async function InspirationsPage() {
   const items = await getInspirations();
   const categories = getInspirationCategories(items);
@@ -26,11 +21,7 @@ export default async function InspirationsPage() {
       <InspirationsGrid
         items={items}
         categories={categories}
-        actions={
-          <AdminOnly>
-            <LazyCreateInspirationDialog categories={categories} />
-          </AdminOnly>
-        }
+        actions={<LazyCreateInspirationDialog categories={categories} />}
       />
     </main>
   );

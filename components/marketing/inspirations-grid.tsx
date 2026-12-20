@@ -22,7 +22,6 @@ import { LinkKindFilter } from "@/components/marketing/link-kind-filter";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { useSession } from "@/hooks/use-session";
 import {
   ALL_LINK_KINDS_VALUE,
   getInspirationLinkKind,
@@ -51,8 +50,6 @@ export function InspirationsGrid({
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
 
-  const session = useSession();
-  const canStar = session?.isAdmin === true;
   const [, startTransition] = useTransition();
   // Stars flip instantly; when the action settles React drops the optimistic
   // value and falls back to `items` — refreshed by updateTag on success, the
@@ -170,7 +167,7 @@ export function InspirationsGrid({
               <li key={item.id} className="min-w-0">
                 <InspirationCard
                   item={item}
-                  canStar={canStar}
+                  canStar
                   onToggleStar={toggleStar}
                 />
               </li>

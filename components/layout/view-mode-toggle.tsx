@@ -11,10 +11,12 @@ const OPTIONS: { mode: ViewMode; label: string; icon: typeof EyeIcon }[] = [
   { mode: "preview", label: "Preview", icon: EyeIcon },
 ];
 
-/** Navbar Edit / Preview switch for signed-in admins (applies to every page). */
+/** Navbar Edit / Preview switch (applies to every page). */
 export function ViewModeToggle({ className }: { className?: string }) {
-  const { isAdmin, mode, setMode } = useViewMode();
-  if (!isAdmin) return null;
+  const viewMode = useViewMode();
+  // Outside a ViewModeProvider (e.g. the 404 page) there is nothing to switch.
+  if (!viewMode) return null;
+  const { mode, setMode } = viewMode;
 
   return (
     <div
