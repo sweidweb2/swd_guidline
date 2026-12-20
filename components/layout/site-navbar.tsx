@@ -52,10 +52,12 @@ function firstHref(labels: SiteNavLabels) {
 }
 
 export function SiteNavbar({ labels, anonymous = false }: SiteNavbarProps) {
-  // Resolved client-side so marketing pages can be statically rendered.
-  const authenticated =
-    useSession({ fresh: true, skip: anonymous })?.authenticated === true;
-  // Sign-in-only links stay hidden until the session says signed in.
+  // Resolved client-side so marketing pages can be statically rendered. The
+  // proxy only lets signed-in admins reach pages with this navbar, so it
+  // starts signed in (links and Dashboard in place from the first paint, no
+  // layout shift) and the session only corrects that if it says otherwise.
+  const session = useSession({ fresh: true, skip: anonymous });
+  const authenticated = !anonymous && (session?.authenticated ?? true);
   const items = visibleNavItems(labels.items, authenticated);
   const pathname = usePathname();
   const [open, setOpen] = useState(false);

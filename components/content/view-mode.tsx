@@ -23,12 +23,15 @@ type ViewModeContextValue = {
   /** Signed-in admin (only admins have a mode to switch). */
   isAdmin: boolean;
   mode: ViewMode;
+  /** False until the saved mode was read from its cookie (after hydration). */
+  ready: boolean;
   setMode: (mode: ViewMode) => void;
 };
 
 const ViewModeContext = createContext<ViewModeContextValue>({
   isAdmin: false,
   mode: "preview",
+  ready: true,
   setMode: () => {},
 });
 
@@ -42,13 +45,20 @@ function readViewModeCookie(): ViewMode {
 /**
  * Global Edit / Preview mode for admins. Resolved in the browser (admin role
  * via the shared /api/session request, mode from its cookie) so marketing
- * pages stay statically rendered. Visitors and the first paint get
- * "preview"; admins switch to their saved mode once the session is known.
- * Switching updates every page instantly and saves the cookie.
+ * pages can stay statically rendered.
+ *
+ * The proxy only lets signed-in admins reach these pages, so the first paint
+ * already assumes an admin (no toggle or editor popping in, no layout shift)
+ * and /api/session only corrects it in the rare case it says otherwise.
+ * Pages rendered per request pass their mode from the cookie to ModeSwitch,
+ * which uses it until `ready`. Switching updates every page instantly and
+ * saves the cookie.
  */
 export function ViewModeProvider({ children }: { children: ReactNode }) {
-  const isAdmin = useSession()?.isAdmin === true;
-  const [mode, setModeState] = useState<ViewMode>(DEFAULT_VIEW_MODE);
+  const session = useSession();
+  const isAdmin = session === null ? true : session.isAdmin;
+  // null until the cookie is read (it isn't readable during hydration).
+  const [mode, setModeState] = useState<ViewMode | null>(null);
 
   useEffect(() => {
     // Sync from the cookie (an external store) after hydration.
@@ -62,7 +72,12 @@ export function ViewModeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ isAdmin, mode: isAdmin ? mode : ("preview" as const), setMode }),
+    () => ({
+      isAdmin,
+      mode: isAdmin ? (mode ?? DEFAULT_VIEW_MODE) : ("preview" as const),
+      ready: mode !== null,
+      setMode,
+    }),
     [isAdmin, mode, setMode],
   );
 
