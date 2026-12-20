@@ -54,6 +54,8 @@ function ResearchArticle({
   actions: React.ReactNode;
 }) {
   const edited = research.updatedAt !== research.createdAt;
+  // English reads left to right, Arabic right to left.
+  const dir = research.isLtr ? "ltr" : "rtl";
   return (
     <article className="mx-auto w-full max-w-3xl">
       <Link
@@ -69,7 +71,10 @@ function ResearchArticle({
           {research.category}
         </p>
         <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <h1 className="min-w-0 font-heading text-3xl font-semibold tracking-tight break-words text-foreground sm:text-4xl">
+          <h1
+            dir={dir}
+            className="min-w-0 font-heading text-3xl font-semibold tracking-tight break-words text-foreground sm:text-4xl"
+          >
             {research.title}
           </h1>
           <div className="shrink-0">{actions}</div>
@@ -92,6 +97,8 @@ function ResearchArticle({
 
       {research.body ? (
         <div
+          dir={dir}
+          lang={research.isLtr ? undefined : "ar"}
           className="rich-text mt-8 text-foreground"
           // Sanitized in getResearch() with sanitizeRichText().
           dangerouslySetInnerHTML={{ __html: research.body }}
@@ -101,6 +108,8 @@ function ResearchArticle({
       {research.markdown ? (
         <section
           aria-label="Markdown"
+          dir={dir}
+          lang={research.isLtr ? undefined : "ar"}
           className={research.body ? "mt-10 border-t pt-8" : "mt-8"}
         >
           <MarkdownPreview source={research.markdown} />

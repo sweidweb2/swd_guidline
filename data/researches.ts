@@ -18,7 +18,7 @@ import type {
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 const SUMMARY_COLUMNS =
-  "id, title, category, excerpt, is_starred, image_path, created_at, updated_at";
+  "id, title, category, excerpt, is_starred, is_ltr, image_path, created_at, updated_at";
 
 type SummaryRow = {
   id: string;
@@ -26,6 +26,7 @@ type SummaryRow = {
   category: string;
   excerpt: string | null;
   is_starred: boolean;
+  is_ltr: boolean;
   image_path: string | null;
   created_at: string;
   updated_at: string;
@@ -65,6 +66,7 @@ function toSummary(
     category: row.category,
     excerpt: markdownToPlain(row.excerpt ?? ""),
     isStarred: row.is_starred,
+    isLtr: row.is_ltr,
     imagePath: row.image_path,
     imageUrl: row.image_path ? (urls.get(row.image_path) ?? null) : null,
     createdAt: row.created_at,
@@ -128,6 +130,7 @@ type SearchRow = {
   title: string;
   category: string;
   is_starred: boolean;
+  is_ltr: boolean;
   image_path: string | null;
   updated_at: string;
 };
@@ -157,7 +160,8 @@ export async function searchResearches(
   const supabase = await createClient();
   const pattern = likePattern(query);
   const limit = RESEARCH_SEARCH.maxResults;
-  const base = "id, title, category, is_starred, image_path, updated_at";
+  const base =
+    "id, title, category, is_starred, is_ltr, image_path, updated_at";
   const radius = RESEARCH_SEARCH.snippetRadius;
 
   const [byTitle, byCategory] = await Promise.all([
@@ -189,6 +193,7 @@ export async function searchResearches(
       category: r.category,
       imageUrl: r.image_path ? (urls.get(r.image_path) ?? null) : null,
       isStarred: r.is_starred,
+      isLtr: r.is_ltr,
       matchedIn: r.title.toLowerCase().includes(query.toLowerCase())
         ? "title"
         : "category",
@@ -235,6 +240,7 @@ export async function searchResearches(
       category: r.category,
       imageUrl: r.image_path ? (urls.get(r.image_path) ?? null) : null,
       isStarred: r.is_starred,
+      isLtr: r.is_ltr,
       matchedIn: "text",
       snippet: makeSnippet(source, query, radius),
     };

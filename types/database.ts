@@ -462,6 +462,7 @@ export type Database = {
           excerpt: string | null;
           id: string;
           image_path: string | null;
+          is_ltr: boolean;
           is_starred: boolean;
           markdown: string | null;
           title: string;
@@ -476,6 +477,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           image_path?: string | null;
+          is_ltr?: boolean;
           is_starred?: boolean;
           markdown?: string | null;
           title: string;
@@ -489,6 +491,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           image_path?: string | null;
+          is_ltr?: boolean;
           is_starred?: boolean;
           markdown?: string | null;
           title?: string;

@@ -64,7 +64,10 @@ export function ResearchCard({
         <p className="truncate text-xs font-semibold tracking-[0.12em] text-[color:var(--link)] uppercase">
           <Highlighted text={research.category} query={query} />
         </p>
-        <h2 className="mt-1.5 line-clamp-2 font-heading text-lg leading-snug font-semibold break-words text-foreground">
+        <h2
+          dir={research.isLtr ? "ltr" : "rtl"}
+          className="mt-1.5 line-clamp-2 font-heading text-lg leading-snug font-semibold break-words text-foreground"
+        >
           {/* Stretched link: the whole card opens the details page. */}
           <Link
             href={researchPath(research.id)}
@@ -74,7 +77,10 @@ export function ResearchCard({
           </Link>
         </h2>
         {research.excerpt ? (
-          <p className="mt-2 line-clamp-3 text-sm leading-relaxed break-words text-muted-foreground">
+          <p
+            dir={research.isLtr ? "ltr" : "rtl"}
+            className="mt-2 line-clamp-3 text-sm leading-relaxed break-words text-muted-foreground"
+          >
             {research.excerpt}
           </p>
         ) : null}

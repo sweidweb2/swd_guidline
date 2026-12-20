@@ -6,6 +6,8 @@ export type ResearchSummary = {
   /** First characters of the text, for the card. */
   excerpt: string;
   isStarred: boolean;
+  /** true = English (left to right), false = Arabic (right to left). */
+  isLtr: boolean;
   imagePath: string | null;
   /** Short-lived signed URL of the cover, or null. */
   imageUrl: string | null;
@@ -27,6 +29,8 @@ export type ResearchSearchResult = {
   category: string;
   imageUrl: string | null;
   isStarred: boolean;
+  /** true = English (left to right), false = Arabic (right to left). */
+  isLtr: boolean;
   /** Where the query was found. */
   matchedIn: "title" | "category" | "text";
   /** Text around the match (or the start of the text). */

@@ -60,6 +60,7 @@ function defaultsOf(research?: Research): ResearchFormInput {
     category: research?.category ?? "",
     body: research?.body ?? "",
     markdown: research?.markdown ?? "",
+    isLtr: research?.isLtr ?? true,
   };
 }
 
@@ -195,15 +196,72 @@ function ContentDot({
   );
 }
 
+/** "ltr" / "rtl" for the dir attribute. */
+function dirOf(isLtr: boolean | undefined): "ltr" | "rtl" {
+  return isLtr === false ? "rtl" : "ltr";
+}
+
+const LANGUAGES = [
+  { isLtr: true, label: "English", hint: "Left to right" },
+  { isLtr: false, label: "العربية", hint: "Right to left" },
+] as const;
+
+/** English / Arabic switch: sets how the research is written and shown. */
+function LanguageToggle({
+  labelId,
+  value,
+  onChange,
+  disabled,
+}: {
+  labelId: string;
+  value: boolean;
+  onChange: (isLtr: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-labelledby={labelId}
+      className="inline-flex h-10 w-full rounded-md border bg-muted/40 p-1"
+    >
+      {LANGUAGES.map((lang) => {
+        const selected = value === lang.isLtr;
+        return (
+          <button
+            key={lang.label}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            title={lang.hint}
+            disabled={disabled}
+            onClick={() => onChange(lang.isLtr)}
+            className={cn(
+              "flex-1 rounded-sm px-3 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50",
+              selected
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <span dir={lang.isLtr ? "ltr" : "rtl"}>{lang.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Rendered markdown (only mounted while the Preview tab is open). */
 function MarkdownPreviewPane({
   control,
 }: {
   control: Control<ResearchFormInput>;
 }) {
-  const markdown = useWatch({ control, name: "markdown" });
+  const [markdown, isLtr] = useWatch({ control, name: ["markdown", "isLtr"] });
   return (
-    <div className="min-h-[40vh] rounded-md border bg-background p-5">
+    <div
+      dir={dirOf(isLtr)}
+      className="min-h-[40vh] rounded-md border bg-background p-5"
+    >
       {markdown?.trim() ? (
         <LazyMarkdownPreview source={markdown} />
       ) : (
@@ -253,6 +311,8 @@ export function ResearchForm({
     reValidateMode: "onChange",
     defaultValues: defaultsOf(research),
   });
+  // Direction of the title, text and markdown (English LTR / Arabic RTL).
+  const dir = dirOf(useWatch({ control, name: "isLtr" }));
   // Bumped by "Discard changes" to reload the editor with the saved text
   // (the editor keeps its own content after it starts).
   const [editorKey, setEditorKey] = useState(0);
@@ -328,6 +388,7 @@ export function ResearchForm({
           aria-invalid={Boolean(errors.title)}
           aria-describedby={`${ids}-title-hint`}
           readOnly={pending}
+          dir={dir}
           className="h-auto rounded-none border-0 border-b bg-transparent px-0 py-2 font-heading text-2xl font-semibold tracking-tight shadow-none placeholder:text-muted-foreground/60 focus-visible:border-primary focus-visible:ring-0 md:text-4xl dark:bg-transparent"
           {...register("title")}
         />
@@ -361,6 +422,21 @@ export function ResearchForm({
             ))}
           </datalist>
           <FieldError message={errors.category?.message} />
+          <Label id={`${ids}-language`} className="mt-3">
+            Language
+          </Label>
+          <Controller
+            control={control}
+            name="isLtr"
+            render={({ field }) => (
+              <LanguageToggle
+                labelId={`${ids}-language`}
+                value={field.value}
+                onChange={field.onChange}
+                disabled={pending}
+              />
+            )}
+          />
         </div>
         <div className="grid content-start gap-2">
           <Label htmlFor={`${ids}-cover`}>Cover image</Label>
@@ -397,22 +473,25 @@ export function ResearchForm({
           forceMount
           className="grid gap-2 data-[state=inactive]:hidden"
         >
-          <Controller
-            key={editorKey}
-            control={control}
-            name="body"
-            render={({ field }) => (
-              <RichTextEditor
-                value={field.value}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                disabled={pending}
-                invalid={Boolean(errors.body)}
-                aria-labelledby={`${ids}-body-label`}
-                contentClassName="[&_.ProseMirror]:min-h-[55vh] [&_.ProseMirror]:text-base"
-              />
-            )}
-          />
+          {/* The editor's writing area takes its direction from here. */}
+          <div dir={dir} className="min-w-0">
+            <Controller
+              key={editorKey}
+              control={control}
+              name="body"
+              render={({ field }) => (
+                <RichTextEditor
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  disabled={pending}
+                  invalid={Boolean(errors.body)}
+                  aria-labelledby={`${ids}-body-label`}
+                  contentClassName="[&_.ProseMirror]:min-h-[55vh] [&_.ProseMirror]:text-base"
+                />
+              )}
+            />
+          </div>
         </TabsContent>
 
         <TabsContent
@@ -450,6 +529,7 @@ export function ResearchForm({
                 }
                 aria-invalid={Boolean(errors.markdown)}
                 readOnly={pending}
+                dir={dir}
                 className="min-h-[40vh] rounded-t-none font-mono text-sm leading-relaxed"
                 {...markdownField}
                 ref={(el) => {

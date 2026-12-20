@@ -115,13 +115,14 @@ function toColumns(input: ResearchFormInput):
         body: string;
         body_text: string;
         markdown: string | null;
+        is_ltr: boolean;
       };
     }
   | { ok: false; result: Failure } {
   const parsed = researchFormSchema.safeParse(input);
   if (!parsed.success)
     return { ok: false, result: validationError(parsed.error) };
-  const { title, category, markdown } = parsed.data;
+  const { title, category, markdown, isLtr } = parsed.data;
 
   const body = isRichTextEmpty(parsed.data.body)
     ? ""
@@ -157,6 +158,7 @@ function toColumns(input: ResearchFormInput):
       body,
       body_text: bodyText,
       markdown: md,
+      is_ltr: isLtr,
     },
   };
 }

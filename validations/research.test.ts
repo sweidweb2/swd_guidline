@@ -8,7 +8,13 @@ import {
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const FILE = "0b6f2a8e-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
-const base = { title: "", category: "AI", body: "<p>Hi</p>", markdown: "" };
+const base = {
+  title: "",
+  category: "AI",
+  body: "<p>Hi</p>",
+  markdown: "",
+  isLtr: true,
+};
 
 describe("researchFormSchema", () => {
   it("allows an empty title (taken from the text)", () => {
@@ -38,6 +44,20 @@ describe("researchFormSchema", () => {
     expect(
       researchFormSchema.safeParse({ ...base, markdown: "m".repeat(50_001) })
         .success,
+    ).toBe(false);
+  });
+});
+
+describe("researchFormSchema isLtr", () => {
+  it("needs a boolean direction", () => {
+    expect(
+      researchFormSchema.safeParse({ ...base, isLtr: false }).success,
+    ).toBe(true);
+    const noDirection: Partial<typeof base> = { ...base };
+    delete noDirection.isLtr;
+    expect(researchFormSchema.safeParse(noDirection).success).toBe(false);
+    expect(
+      researchFormSchema.safeParse({ ...base, isLtr: "rtl" }).success,
     ).toBe(false);
   });
 });
