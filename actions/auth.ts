@@ -84,11 +84,16 @@ export async function login(input: LoginInput): Promise<ActionResult> {
     .eq("id", data.user.id)
     .maybeSingle();
   if (profileError || profile?.role !== "admin") {
-    await supabase.auth.signOut();
+    const { error: signOutError } = await supabase.auth.signOut();
+    // The proxy still blocks a leftover non-admin session; just record it.
+    if (signOutError) console.error("[auth.login.signOut]", signOutError);
     if (profileError) {
       return internalError("auth.login.profile", profileError);
     }
-    return actionError("This account does not have access.");
+    // Same message as a wrong password: don't confirm that the credentials
+    // of a non-admin account are valid.
+    console.error("[auth.login]", "non_admin");
+    return actionError("Invalid email or password");
   }
 
   await admin.rpc("reset_rate_limit", { p_key: accountKey });

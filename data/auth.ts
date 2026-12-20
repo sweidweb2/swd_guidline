@@ -45,11 +45,18 @@ async function loadPortalUser(
   fallback: { email?: string; fullName?: string },
 ): Promise<PortalUser> {
   const supabase = await createClient();
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from("profiles")
     .select("id, email, full_name, role")
     .eq("id", id)
     .maybeSingle();
+
+  // A failed lookup is not "no profile": don't silently demote an admin
+  // (callers would redirect them, fighting the proxy's cached role).
+  if (error) {
+    console.error("[data.auth.profile]", error);
+    throw new Error("Could not load the user profile");
+  }
 
   if (profile) {
     return {
@@ -91,7 +98,12 @@ export const getVerifiedAdminUser = cache(
   async (): Promise<PortalUser | null> => {
     const user = await getAuthUser();
     if (!user) return null;
-    const portalUser = await loadPortalUser(user.id, { email: user.email });
-    return portalUser.isAdmin ? portalUser : null;
+    try {
+      const portalUser = await loadPortalUser(user.id, { email: user.email });
+      return portalUser.isAdmin ? portalUser : null;
+    } catch {
+      // Already logged; actions treat an unverifiable role as "not admin".
+      return null;
+    }
   },
 );

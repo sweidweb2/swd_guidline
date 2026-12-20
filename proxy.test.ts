@@ -13,7 +13,7 @@ const { proxy, config } = await import("@/proxy");
 const request = (path: string) =>
   new NextRequest(new URL(path, "http://localhost:3000"));
 
-type Who = "anonymous" | "member" | "admin";
+type Who = "anonymous" | "member" | "admin" | "unavailable";
 
 function session(who: Who) {
   const response = NextResponse.next();
@@ -23,6 +23,7 @@ function session(who: Who) {
   updateSession.mockResolvedValue({
     user: who === "anonymous" ? null : { id: "u1" },
     isAdmin: who === "admin",
+    unavailable: who === "unavailable",
     response,
     cookiesToSet,
   });
@@ -89,6 +90,31 @@ describe("proxy: admin-only app", () => {
     expect(page.cookies.get("sb-refresh")?.value).toBe("rotated");
     const api = await proxy(request("/api/session"));
     expect(api.cookies.get("sb-refresh")?.value).toBe("rotated");
+  });
+});
+
+describe("proxy: Supabase unavailable", () => {
+  it("answers pages with 503 instead of redirecting to /login", async () => {
+    session("unavailable");
+    const res = await proxy(request("/dashboard"));
+    expect(res.status).toBe(503);
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    expect(res.cookies.get("sb-refresh")?.value).toBe("rotated");
+  });
+
+  it("answers API calls with 503 JSON", async () => {
+    session("unavailable");
+    const res = await proxy(request("/api/session"));
+    expect(res.status).toBe(503);
+    await expect(res.json()).resolves.toEqual({
+      error: "Service unavailable",
+    });
+  });
+
+  it("still shows /login", async () => {
+    const response = session("unavailable");
+    await expect(proxy(request("/login"))).resolves.toBe(response);
   });
 });
 

@@ -71,6 +71,14 @@ describe("getCurrentPortalUser (renders: claims-based)", () => {
       isAdmin: false,
     });
   });
+
+  it("throws on a profile query error instead of demoting to non-admin", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    auth.getClaims.mockResolvedValue({ data: { claims: { sub: USER_ID } } });
+    maybeSingle.mockResolvedValue({ data: null, error: { message: "down" } });
+    await expect(getCurrentPortalUser()).rejects.toThrow();
+    spy.mockRestore();
+  });
 });
 
 describe("getVerifiedAdminUser (server actions: Auth-verified)", () => {
@@ -95,6 +103,14 @@ describe("getVerifiedAdminUser (server actions: Auth-verified)", () => {
       data: { id: USER_ID, email: "m@x.com", full_name: "M", role: "member" },
     });
     await expect(getVerifiedAdminUser()).resolves.toBeNull();
+  });
+
+  it("returns null (not a throw) when the profile query fails", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    auth.getUser.mockResolvedValue({ data: { user: { id: USER_ID } } });
+    maybeSingle.mockResolvedValue({ data: null, error: { message: "down" } });
+    await expect(getVerifiedAdminUser()).resolves.toBeNull();
+    spy.mockRestore();
   });
 
   it("returns null when signed out", async () => {

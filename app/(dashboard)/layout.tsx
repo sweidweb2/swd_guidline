@@ -12,8 +12,18 @@ export default async function DashboardLayout({
 }) {
   const user = await getCurrentPortalUser();
   if (!user) redirect(ROUTES.login);
-  // The whole app is admin-only (the proxy also enforces this).
-  if (!user.isAdmin) redirect(ROUTES.login);
+  // The whole app is admin-only (the proxy also enforces this). Don't redirect
+  // a non-admin to /login: the proxy may still have them cached as an admin
+  // (e.g. just demoted) and would bounce them back here, looping.
+  if (!user.isAdmin) {
+    return (
+      <main className="flex flex-1 items-center justify-center px-4 py-16">
+        <p className="text-muted-foreground">
+          This account does not have access.
+        </p>
+      </main>
+    );
+  }
 
   return <DashboardShell user={user}>{children}</DashboardShell>;
 }

@@ -13,12 +13,15 @@ const isUnder = (pathname: string, base: string) =>
  *     dashboard).
  *   • Other pages redirect non-admins to /login.
  *   • API routes answer non-admins with 401 JSON (no redirect for fetch()).
+ *   • If Supabase can't be reached, everything but /login gets a 503 (fail
+ *     closed, but don't send a real admin to the login form).
  * Server actions and pages still check auth themselves; the proxy is the
  * outer wall, not the only one.
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const { isAdmin, response, cookiesToSet } = await updateSession(request);
+  const { isAdmin, unavailable, response, cookiesToSet } =
+    await updateSession(request);
 
   if (isUnder(pathname, ROUTES.login)) {
     return isAdmin
@@ -28,18 +31,47 @@ export async function proxy(request: NextRequest) {
 
   if (isAdmin) return response;
 
-  if (isUnder(pathname, "/api")) {
-    const denied = NextResponse.json(
-      { error: "Unauthorized" },
-      { status: 401, headers: { "Cache-Control": "private, no-store" } },
+  const isApi = isUnder(pathname, "/api");
+  if (unavailable) {
+    const headers = {
+      "Cache-Control": "private, no-store",
+      "Retry-After": "5",
+    };
+    return withSession(
+      isApi
+        ? NextResponse.json(
+            { error: "Service unavailable" },
+            { status: 503, headers },
+          )
+        : new NextResponse(
+            "Service temporarily unavailable. Please try again shortly.",
+            { status: 503, headers },
+          ),
+      cookiesToSet,
     );
-    cookiesToSet.forEach(({ name, value, options }) => {
-      denied.cookies.set(name, value, options);
-    });
-    return denied;
+  }
+
+  if (isApi) {
+    return withSession(
+      NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "private, no-store" } },
+      ),
+      cookiesToSet,
+    );
   }
 
   return redirectWithSession(request, ROUTES.login, cookiesToSet);
+}
+
+function withSession(
+  res: NextResponse,
+  cookiesToSet: Awaited<ReturnType<typeof updateSession>>["cookiesToSet"],
+) {
+  cookiesToSet.forEach(({ name, value, options }) => {
+    res.cookies.set(name, value, options);
+  });
+  return res;
 }
 
 /**
