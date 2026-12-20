@@ -7,7 +7,7 @@ import {
   STORAGE_WARN_RATIO,
 } from "@/constants/storage";
 import type { StorageUsage } from "@/data/storage";
-import { formatBytes } from "@/lib/inspiration-images/image-math";
+import { formatBytes } from "@/lib/format-bytes";
 import { cn } from "@/lib/utils";
 
 /** Compact "used / quota" meter for the edit bar (all buckets combined). */

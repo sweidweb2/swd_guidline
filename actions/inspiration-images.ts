@@ -14,6 +14,11 @@ import {
   requireAdminUser,
   type ActionResult,
 } from "@/actions/_shared";
+import {
+  objectExists,
+  removeObjects,
+  type Supabase,
+} from "@/lib/storage/objects";
 import { createClient } from "@/lib/supabase/server";
 import {
   inspirationImageIdSchema,
@@ -24,32 +29,21 @@ import {
   type InspirationImagesBatchInput,
 } from "@/validations/inspiration-image";
 
-type Supabase = Awaited<ReturnType<typeof createClient>>;
-
 const NOT_FOUND = "That image no longer exists";
 const UPLOAD_MISSING = "The image upload was not found. Please upload it again";
 
 /** The object must already be uploaded to the bucket. */
-async function imageExists(supabase: Supabase, path: string) {
-  const { data } = await supabase.storage
-    .from(INSPIRATION_IMAGES_BUCKET)
-    .exists(path);
-  return data === true;
+function imageExists(supabase: Supabase, path: string) {
+  return objectExists(supabase, INSPIRATION_IMAGES_BUCKET, path);
 }
 
-async function removeImage(supabase: Supabase, path: string) {
-  const { error } = await supabase.storage
-    .from(INSPIRATION_IMAGES_BUCKET)
-    .remove([path]);
-  if (error) console.error("[inspiration-images.remove]", error);
-}
-
-async function removeImages(supabase: Supabase, paths: string[]) {
-  if (paths.length === 0) return;
-  const { error } = await supabase.storage
-    .from(INSPIRATION_IMAGES_BUCKET)
-    .remove(paths);
-  if (error) console.error("[inspiration-images.remove]", error);
+function removeImages(supabase: Supabase, paths: string[]) {
+  return removeObjects(
+    supabase,
+    INSPIRATION_IMAGES_BUCKET,
+    paths,
+    "inspiration-images.remove",
+  );
 }
 
 function revalidateMedia() {
@@ -118,7 +112,7 @@ export async function createInspirationImage(
 
   if (error) {
     // Nothing references the upload now; don't leave it in the bucket.
-    await removeImage(supabase, imagePath);
+    await removeImages(supabase, [imagePath]);
     return internalError("inspiration-images.create", error);
   }
   revalidateMedia();
@@ -209,13 +203,13 @@ export async function updateInspirationImage(
     .select("id");
 
   if (error || !data?.length) {
-    if (imageChanged) await removeImage(supabase, imagePath);
+    if (imageChanged) await removeImages(supabase, [imagePath]);
     return error
       ? internalError("inspiration-images.update", error)
       : actionError(NOT_FOUND);
   }
   // The replaced file is no longer used by any row.
-  if (imageChanged) await removeImage(supabase, current.image_path);
+  if (imageChanged) await removeImages(supabase, [current.image_path]);
   revalidateMedia();
   return { status: "success" };
 }
@@ -240,7 +234,7 @@ export async function deleteInspirationImage(
   const row = data?.[0];
   if (!row) return actionError(NOT_FOUND);
 
-  await removeImage(supabase, row.image_path);
+  await removeImages(supabase, [row.image_path]);
   revalidateMedia();
   return { status: "success" };
 }
@@ -266,6 +260,6 @@ export async function discardInspirationImageUpload(
     .eq("image_path", parsed.data);
   if (error) return internalError("inspiration-images.discard", error);
   // Never delete a file a saved image still uses.
-  if ((count ?? 0) === 0) await removeImage(supabase, parsed.data);
+  if ((count ?? 0) === 0) await removeImages(supabase, [parsed.data]);
   return { status: "success" };
 }

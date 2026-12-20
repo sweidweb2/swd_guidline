@@ -8,30 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
   checkSourceImage,
-  formatBytes,
   type ImageLimits,
 } from "@/lib/inspiration-images/image-math";
+import { formatBytes } from "@/lib/format-bytes";
 import { optimizeImage } from "@/lib/inspiration-images/optimize";
 import { COVER_THUMB_MAX_DIMENSION } from "@/lib/storage/cover-thumbs";
 import { cn } from "@/lib/utils";
-
-export type CoverState =
-  | { kind: "none" }
-  | { kind: "existing"; path: string; url: string | null }
-  | {
-      kind: "new";
-      /** Optimized image to upload. */
-      blob: Blob;
-      /** Small copy for cards, saved next to the cover (none if already small). */
-      thumb: Blob | null;
-      mime: string;
-      ext: "webp" | "jpg";
-      previewUrl: string;
-      fileName: string;
-      originalSize: number;
-      width: number;
-      height: number;
-    };
+import type { CoverState } from "@/types/cover";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
 

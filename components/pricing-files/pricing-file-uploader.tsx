@@ -14,15 +14,17 @@ import { FileIconTile } from "@/components/pricing-files/file-icon";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
-  formatBytes,
   PRICING_FILE_ACCEPT,
   PRICING_FILE_LIMITS,
   PRICING_FILE_TYPES_LABEL,
+  PRICING_FILES_BUCKET,
 } from "@/constants/pricing-files";
+import { formatBytes } from "@/lib/format-bytes";
 import {
+  signedUploadUrl,
   UploadAbortedError,
-  uploadToSignedUrlWithProgress,
-} from "@/lib/pricing-files/upload";
+  uploadWithProgress,
+} from "@/lib/storage/upload-with-progress";
 import { cn } from "@/lib/utils";
 import { checkPricingFile } from "@/validations/pricing-file";
 
@@ -128,10 +130,14 @@ export function PricingFileUploader({
     }
 
     try {
-      await uploadToSignedUrlWithProgress({
-        path: prepared.path,
-        token: prepared.token,
+      await uploadWithProgress({
+        signedUrl: signedUploadUrl(
+          PRICING_FILES_BUCKET,
+          prepared.path,
+          prepared.token,
+        ),
         file: item.file,
+        fileName: item.file.name,
         contentType: prepared.contentType,
         signal: controller.signal,
         onProgress: (progress) => patch(item.key, { progress }),

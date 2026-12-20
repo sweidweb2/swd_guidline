@@ -56,7 +56,5 @@ export function isPricingFileExt(ext: string): ext is PricingFileExt {
   return Object.hasOwn(PRICING_FILE_TYPES, ext);
 }
 
-export { formatBytes } from "@/lib/format-bytes";
-
 /** Signed download links live this long. */
 export const PRICING_FILE_URL_TTL_SECONDS = 60;

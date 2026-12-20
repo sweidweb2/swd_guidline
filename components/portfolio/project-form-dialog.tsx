@@ -33,8 +33,8 @@ import {
   PROJECT_IMAGES_BUCKET,
   PROJECT_LIMITS,
 } from "@/constants/projects";
-import { checkImageFile } from "@/lib/projects/image-file";
-import { createPublicClient } from "@/lib/supabase/public-browser";
+import { checkImageFile, readFileHead } from "@/lib/projects/image-file";
+import { uploadToSignedPath } from "@/lib/storage/signed-upload";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/types/project";
 import {
@@ -64,10 +64,6 @@ function imageOf(project?: Project): ImageState {
   return project?.imagePath && project.imageUrl
     ? { kind: "existing", path: project.imagePath, url: project.imageUrl }
     : { kind: "none" };
-}
-
-async function readHead(file: File) {
-  return new Uint8Array(await file.slice(0, 16).arrayBuffer());
 }
 
 /** Create or edit a project. The image goes to Supabase Storage first. */
@@ -125,7 +121,7 @@ export function ProjectFormDialog({
 
   async function pickFile(file: File | undefined) {
     if (!file) return;
-    const check = checkImageFile(file, await readHead(file));
+    const check = checkImageFile(file, await readFileHead(file));
     if (!check.ok) {
       setImageError(check.message);
       return;
@@ -147,7 +143,10 @@ export function ProjectFormDialog({
 
       if (image.kind === "new") {
         // Re-check right before upload (the bucket checks size/type too).
-        const check = checkImageFile(image.file, await readHead(image.file));
+        const check = checkImageFile(
+          image.file,
+          await readFileHead(image.file),
+        );
         if (!check.ok) {
           setImageError(check.message);
           return;
@@ -158,14 +157,15 @@ export function ProjectFormDialog({
           return;
         }
         const { path } = upload;
-        const { error } = await createPublicClient()
-          .storage.from(PROJECT_IMAGES_BUCKET)
-          .uploadToSignedUrl(path, upload.token, image.file, {
-            contentType: check.mime,
-            cacheControl: "31536000",
-          });
+        const error = await uploadToSignedPath({
+          bucket: PROJECT_IMAGES_BUCKET,
+          path,
+          token: upload.token,
+          file: image.file,
+          contentType: check.mime,
+        });
         if (error) {
-          toast.error(`Image upload failed: ${error.message}`);
+          toast.error(error);
           return;
         }
         imagePath = uploaded = path;

@@ -18,6 +18,12 @@ import {
 } from "@/actions/_shared";
 import { coverThumbPath } from "@/lib/storage/cover-thumbs";
 import { forgetSignedPaths } from "@/lib/storage/signed-urls";
+import {
+  checkCover,
+  removeCover,
+  signCoverUpload,
+  type CoverStore,
+} from "@/lib/storage/covers";
 import { createClient } from "@/lib/supabase/server";
 import {
   isOwnCoverPath,
@@ -31,114 +37,24 @@ export type PricingActionResult =
   | { status: "error"; message: string }
   | { status: "validation_error"; message: string };
 
-type Failure = Exclude<PricingActionResult, { status: "success" }>;
-
 function revalidatePricings() {
   revalidatePath(publicPath("pricings"));
 }
 
-type Supabase = Awaited<ReturnType<typeof createClient>>;
+const COVERS: CoverStore = {
+  bucket: PRICING_FILES_BUCKET,
+  folder: PRICING_COVERS_FOLDER,
+  maxBytes: PRICING_COVER_LIMITS.uploadMaxBytes,
+  exts: PRICING_COVER_EXTS,
+  isOwnPath: isOwnCoverPath,
+  context: "actions.pricings.cover",
+};
 
-const COVER_TYPES = new Set(["image/webp", "image/jpeg"]);
-
-/** A cover and its card thumbnail (when it has one). */
-function coverObjects(path: string): string[] {
-  return [path, coverThumbPath(path)];
-}
-
-async function removeCover(supabase: Supabase, path: string) {
-  const paths = coverObjects(path);
-  forgetSignedPaths(PRICING_FILES_BUCKET, paths);
-  const { error } = await supabase.storage
-    .from(PRICING_FILES_BUCKET)
-    .remove(paths);
-  if (error) console.error("[actions.pricings.cover.remove]", error);
-}
-
-/**
- * Checks a cover path before saving it: the user's own covers folder, the
- * object really exists, and it's a small webp/jpg (the browser optimizes it,
- * but nothing from the browser is trusted).
- */
-async function checkCover(
-  supabase: Supabase,
-  userId: string,
-  cover: unknown,
-): Promise<{ ok: true; path: string | null } | { ok: false; result: Failure }> {
-  if (cover === null || cover === undefined) return { ok: true, path: null };
-  if (!isOwnCoverPath(cover, userId)) {
-    return {
-      ok: false,
-      result: { status: "error", message: "Invalid cover image" },
-    };
-  }
-  const path = cover as string;
-  const { data, error } = await supabase.storage
-    .from(PRICING_FILES_BUCKET)
-    .info(path);
-  if (error || !data) {
-    return {
-      ok: false,
-      result: { status: "error", message: "The cover image was not found" },
-    };
-  }
-  const size = Number(data.size ?? 0);
-  const type = String(data.contentType ?? "");
-  if (
-    size <= 0 ||
-    size > PRICING_COVER_LIMITS.uploadMaxBytes ||
-    !COVER_TYPES.has(type)
-  ) {
-    await removeCover(supabase, path);
-    return {
-      ok: false,
-      result: { status: "error", message: "The cover image is not allowed" },
-    };
-  }
-  return { ok: true, path };
-}
-
-/**
- * Step 1 of a cover upload: one-time signed URLs for
- * covers/<user>/<uuid>.<ext> and its card thumbnail next to it. The browser
- * optimizes the image, uploads both, then saves the pricing with the
- * returned path.
- */
-export async function createPricingCoverUpload(ext: PricingCoverExt): Promise<
-  | {
-      status: "success";
-      path: string;
-      token: string;
-      thumbPath: string;
-      thumbToken: string;
-    }
-  | Failure
-> {
+/** Step 1 of a cover upload (see signCoverUpload). */
+export async function createPricingCoverUpload(ext: PricingCoverExt) {
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.result;
-  const { user } = auth;
-  if (!(PRICING_COVER_EXTS as readonly string[]).includes(ext)) {
-    return { status: "validation_error", message: "Use a WebP or JPG image" };
-  }
-
-  const path = `${PRICING_COVERS_FOLDER}/${user.id}/${crypto.randomUUID()}.${ext}`;
-  const supabase = await createClient();
-  const bucket = supabase.storage.from(PRICING_FILES_BUCKET);
-  const [cover, thumb] = await Promise.all([
-    bucket.createSignedUploadUrl(path),
-    bucket.createSignedUploadUrl(coverThumbPath(path)),
-  ]);
-  if (cover.error || !cover.data || thumb.error || !thumb.data) {
-    console.error("[actions.pricings.cover.sign]", cover.error ?? thumb.error);
-    return { status: "error", message: "Upload is not allowed" };
-  }
-  return {
-    status: "success",
-    path: cover.data.path,
-    token: cover.data.token,
-    thumbPath: thumb.data.path,
-    thumbToken: thumb.data.token,
-  };
+  return signCoverUpload(COVERS, auth.user.id, ext);
 }
 
 /** Removes an uploaded cover that never got saved (save failed). */
@@ -153,7 +69,7 @@ export async function discardPricingCover(path: string): Promise<void> {
     .eq("cover_image", path)
     .eq("user_id", auth.user.id)
     .maybeSingle();
-  if (!data) await removeCover(supabase, path);
+  if (!data) await removeCover(supabase, COVERS, path);
 }
 
 export async function createPricing(
@@ -169,7 +85,7 @@ export async function createPricing(
   if (!parsed.success) return validationError(parsed.error);
 
   const supabase = await createClient();
-  const cover = await checkCover(supabase, user.id, coverImage);
+  const cover = await checkCover(supabase, COVERS, user.id, coverImage);
   if (!cover.ok) return cover.result;
 
   const { count, error: countError } = await supabase
@@ -226,7 +142,7 @@ export async function updatePricing(
   if (currentError) return internalError("actions.pricings", currentError);
   if (!current) return { status: "error", message: "Pricing not found" };
 
-  const cover = await checkCover(supabase, user.id, coverImage);
+  const cover = await checkCover(supabase, COVERS, user.id, coverImage);
   if (!cover.ok) return cover.result;
 
   const { data, error } = await supabase
@@ -246,7 +162,7 @@ export async function updatePricing(
 
   // The old cover was replaced or removed: delete its file.
   if (current.cover_image && current.cover_image !== cover.path) {
-    await removeCover(supabase, current.cover_image);
+    await removeCover(supabase, COVERS, current.cover_image);
   }
 
   revalidatePricings();
@@ -281,10 +197,15 @@ export async function deletePricing(id: string): Promise<PricingActionResult> {
 
   const objects = [
     ...(files ?? []).map((f) => f.path),
-    ...(data.cover_image ? coverObjects(data.cover_image) : []),
+    ...(data.cover_image
+      ? [data.cover_image, coverThumbPath(data.cover_image)]
+      : []),
   ];
   if (data.cover_image) {
-    forgetSignedPaths(PRICING_FILES_BUCKET, coverObjects(data.cover_image));
+    forgetSignedPaths(PRICING_FILES_BUCKET, [
+      data.cover_image,
+      coverThumbPath(data.cover_image),
+    ]);
   }
   if (objects.length > 0) {
     const { error: removeError } = await supabase.storage

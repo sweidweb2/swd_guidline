@@ -20,19 +20,9 @@ import {
 import { useCvPages } from "@/components/cv/cv-pages";
 import { splitBody } from "@/lib/cv/blocks";
 import { buildCvHtml, buildCvPdfDefinition, cvFileBase } from "@/lib/cv/export";
+import { downloadBlob } from "@/lib/download";
 import { cn } from "@/lib/utils";
 import type { Cv } from "@/types/cv";
-
-function downloadBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
 
 /** pdfmake and its fonts load only when a PDF is exported. */
 async function exportPdf(cv: Cv, pageStarts: string[] | null) {

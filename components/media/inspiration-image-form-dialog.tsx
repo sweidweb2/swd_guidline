@@ -36,14 +36,15 @@ import {
 } from "@/constants/inspiration-images";
 import {
   checkSourceImage,
-  formatBytes,
   suggestOrientation,
 } from "@/lib/inspiration-images/image-math";
+import { formatBytes } from "@/lib/format-bytes";
 import {
   optimizeImage,
   type OptimizedImage,
 } from "@/lib/inspiration-images/optimize";
-import { uploadWithProgress } from "@/lib/inspiration-images/upload";
+import { readFileHead } from "@/lib/projects/image-file";
+import { uploadWithProgress } from "@/lib/storage/upload-with-progress";
 import { cn } from "@/lib/utils";
 import type { InspirationImage } from "@/types/inspiration-image";
 import {
@@ -94,10 +95,6 @@ function defaultsOf(image?: InspirationImage): InspirationImageFormInput {
     // Create: chosen from the picked image's shape (still required).
     orientation: image?.orientation ?? ("" as ImageOrientation),
   };
-}
-
-async function readHead(file: File) {
-  return new Uint8Array(await file.slice(0, 16).arrayBuffer());
 }
 
 function typeLabel(mime: string) {
@@ -230,7 +227,7 @@ export function InspirationImageFormDialog({
     const added: Picked[] = [];
     for (const [i, file] of take.entries()) {
       try {
-        const check = checkSourceImage(file, await readHead(file));
+        const check = checkSourceImage(file, await readFileHead(file));
         if (!check.ok) throw new Error(check.message);
         const optimized = await optimizeImage(file);
         const previewUrl = URL.createObjectURL(optimized.blob);
@@ -295,6 +292,7 @@ export function InspirationImageFormDialog({
           await uploadWithProgress({
             signedUrl: upload.signedUrl,
             file: item.optimized.blob,
+            cacheControl: "31536000",
             onProgress: (p) =>
               setPhase({
                 kind: "uploading",

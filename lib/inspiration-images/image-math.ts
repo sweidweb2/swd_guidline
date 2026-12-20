@@ -101,10 +101,3 @@ export function shouldKeepOriginal(
     original.size <= optimizedSize
   );
 }
-
-/** "2.4 MB", "640 KB". */
-export function formatBytes(bytes: number): string {
-  return bytes >= MB
-    ? `${(bytes / MB).toFixed(1)} MB`
-    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}

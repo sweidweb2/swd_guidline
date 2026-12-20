@@ -19,8 +19,12 @@ import {
 import { autoTitle, markdownToPlain } from "@/lib/researches/text";
 import { richTextToPlain } from "@/lib/rich-text/plain-text";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
-import { coverThumbPath } from "@/lib/storage/cover-thumbs";
-import { forgetSignedPaths } from "@/lib/storage/signed-urls";
+import {
+  checkCover,
+  removeCover,
+  signCoverUpload,
+  type CoverStore,
+} from "@/lib/storage/covers";
 import { createClient } from "@/lib/supabase/server";
 import {
   isOwnResearchImagePath,
@@ -35,7 +39,6 @@ export type ResearchActionResult =
   | { status: "validation_error"; message: string };
 
 type Failure = Exclude<ResearchActionResult, { status: "success" }>;
-type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 const NOT_FOUND: Failure = { status: "error", message: "Research not found" };
 
@@ -44,60 +47,14 @@ function revalidateResearches(id?: string) {
   if (id) revalidatePath(researchPath(id));
 }
 
-const IMAGE_TYPES = new Set(["image/webp", "image/jpeg"]);
-
-/** Removes a cover and its thumbnail (when it has one). */
-async function removeImage(supabase: Supabase, path: string) {
-  const paths = [path, coverThumbPath(path)];
-  forgetSignedPaths(RESEARCH_IMAGES_BUCKET, paths);
-  const { error } = await supabase.storage
-    .from(RESEARCH_IMAGES_BUCKET)
-    .remove(paths);
-  if (error) console.error("[actions.researches.image.remove]", error);
-}
-
-/**
- * Checks a cover path before saving it: the user's own folder, the object
- * really exists, and it's a small webp/jpg (the browser optimizes it, but
- * nothing from the browser is trusted).
- */
-async function checkImage(
-  supabase: Supabase,
-  userId: string,
-  image: unknown,
-): Promise<{ ok: true; path: string | null } | { ok: false; result: Failure }> {
-  if (image === null || image === undefined) return { ok: true, path: null };
-  if (!isOwnResearchImagePath(image, userId)) {
-    return {
-      ok: false,
-      result: { status: "error", message: "Invalid cover image" },
-    };
-  }
-  const path = image as string;
-  const { data, error } = await supabase.storage
-    .from(RESEARCH_IMAGES_BUCKET)
-    .info(path);
-  if (error || !data) {
-    return {
-      ok: false,
-      result: { status: "error", message: "The cover image was not found" },
-    };
-  }
-  const size = Number(data.size ?? 0);
-  const type = String(data.contentType ?? "");
-  if (
-    size <= 0 ||
-    size > RESEARCH_IMAGE_LIMITS.uploadMaxBytes ||
-    !IMAGE_TYPES.has(type)
-  ) {
-    await removeImage(supabase, path);
-    return {
-      ok: false,
-      result: { status: "error", message: "The cover image is not allowed" },
-    };
-  }
-  return { ok: true, path };
-}
+const COVERS: CoverStore = {
+  bucket: RESEARCH_IMAGES_BUCKET,
+  folder: RESEARCH_IMAGES_FOLDER,
+  maxBytes: RESEARCH_IMAGE_LIMITS.uploadMaxBytes,
+  exts: RESEARCH_IMAGE_EXTS,
+  isOwnPath: isOwnResearchImagePath,
+  context: "actions.researches.image",
+};
 
 /**
  * Turns form input into the columns to save: sanitized HTML, its plain text
@@ -176,50 +133,11 @@ function toColumns(input: ResearchFormInput):
   };
 }
 
-/**
- * Step 1 of a cover upload: one-time signed URLs for
- * researches/<user>/<uuid>.<ext> and its card thumbnail next to it. The
- * browser optimizes the image, uploads both, then saves the research with
- * the returned path.
- */
-export async function createResearchImageUpload(ext: ResearchImageExt): Promise<
-  | {
-      status: "success";
-      path: string;
-      token: string;
-      thumbPath: string;
-      thumbToken: string;
-    }
-  | Failure
-> {
+/** Step 1 of a cover upload (see signCoverUpload). */
+export async function createResearchImageUpload(ext: ResearchImageExt) {
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.result;
-  const { user } = auth;
-  if (!(RESEARCH_IMAGE_EXTS as readonly string[]).includes(ext)) {
-    return { status: "validation_error", message: "Use a WebP or JPG image" };
-  }
-
-  const path = `${RESEARCH_IMAGES_FOLDER}/${user.id}/${crypto.randomUUID()}.${ext}`;
-  const supabase = await createClient();
-  const bucket = supabase.storage.from(RESEARCH_IMAGES_BUCKET);
-  const [cover, thumb] = await Promise.all([
-    bucket.createSignedUploadUrl(path),
-    bucket.createSignedUploadUrl(coverThumbPath(path)),
-  ]);
-  if (cover.error || !cover.data || thumb.error || !thumb.data) {
-    console.error(
-      "[actions.researches.image.sign]",
-      cover.error ?? thumb.error,
-    );
-    return { status: "error", message: "Upload is not allowed" };
-  }
-  return {
-    status: "success",
-    path: cover.data.path,
-    token: cover.data.token,
-    thumbPath: thumb.data.path,
-    thumbToken: thumb.data.token,
-  };
+  return signCoverUpload(COVERS, auth.user.id, ext);
 }
 
 /** Removes an uploaded cover that never got saved (save failed). */
@@ -234,7 +152,7 @@ export async function discardResearchImage(path: string): Promise<void> {
     .eq("image_path", path)
     .eq("user_id", auth.user.id)
     .maybeSingle();
-  if (!data) await removeImage(supabase, path);
+  if (!data) await removeCover(supabase, COVERS, path);
 }
 
 export async function createResearch(
@@ -262,7 +180,7 @@ export async function createResearch(
     };
   }
 
-  const image = await checkImage(supabase, user.id, imagePath);
+  const image = await checkCover(supabase, COVERS, user.id, imagePath);
   if (!image.ok) return image.result;
 
   // user_id defaults to auth.uid() in the database.
@@ -306,7 +224,7 @@ export async function updateResearch(
   const image =
     imagePath !== null && imagePath === current.image_path
       ? ({ ok: true, path: imagePath } as const)
-      : await checkImage(supabase, user.id, imagePath);
+      : await checkCover(supabase, COVERS, user.id, imagePath);
   if (!image.ok) return image.result;
 
   const { data, error } = await supabase
@@ -321,7 +239,7 @@ export async function updateResearch(
 
   // The old cover was replaced or removed: delete its file.
   if (current.image_path && current.image_path !== image.path) {
-    await removeImage(supabase, current.image_path);
+    await removeCover(supabase, COVERS, current.image_path);
   }
 
   revalidateResearches(data.id);
@@ -375,7 +293,7 @@ export async function deleteResearch(
   if (error) return internalError("actions.researches", error);
   if (!data) return NOT_FOUND;
 
-  if (data.image_path) await removeImage(supabase, data.image_path);
+  if (data.image_path) await removeCover(supabase, COVERS, data.image_path);
   revalidateResearches();
   return { status: "success", id: data.id };
 }

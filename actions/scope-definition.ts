@@ -11,7 +11,7 @@ import {
   requireAdminUser,
   validationError,
 } from "@/actions/_shared";
-import { SCOPE_DEFINITION_ID } from "@/data/scope-definition";
+import { SCOPE_DEFINITION_ID } from "@/constants/scope-definition";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
 import {

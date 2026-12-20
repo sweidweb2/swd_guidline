@@ -13,8 +13,8 @@ import {
   researchCategories,
 } from "@/lib/researches/text";
 import { sanitizeRichText } from "@/lib/rich-text/sanitize";
-import { coverThumbPath } from "@/lib/storage/cover-thumbs";
-import { signPaths } from "@/lib/storage/signed-urls";
+import { signCoverUrls } from "@/lib/storage/covers";
+import { likePattern } from "@/lib/db/like";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Research,
@@ -40,32 +40,19 @@ type SummaryRow = {
   updated_at: string;
 };
 
-/**
- * Signed URLs for covers in the private bucket (missing ones are skipped),
- * reused across requests so the browser can cache them. With `thumbs`, each
- * cover path maps to its thumbnail's URL when it has one (cards), else to
- * the cover's own.
- */
-async function signCovers(
+const COVER_URLS = {
+  bucket: RESEARCH_IMAGES_BUCKET,
+  ttlSeconds: RESEARCH_IMAGE_URL_TTL_SECONDS,
+  context: "data.researches.covers",
+};
+
+/** Signed cover URLs; `thumbs` maps each to its thumbnail (cards). */
+function signCovers(
   supabase: Supabase,
   paths: (string | null)[],
-  { thumbs = false }: { thumbs?: boolean } = {},
-): Promise<Map<string, string>> {
-  const covers = paths.filter((p): p is string => !!p);
-  const urls = await signPaths(
-    supabase,
-    RESEARCH_IMAGES_BUCKET,
-    thumbs ? [...covers, ...covers.map(coverThumbPath)] : covers,
-    RESEARCH_IMAGE_URL_TTL_SECONDS,
-    "data.researches.covers",
-  );
-  if (!thumbs) return urls;
-  const result = new Map<string, string>();
-  for (const path of covers) {
-    const url = urls.get(coverThumbPath(path)) ?? urls.get(path);
-    if (url) result.set(path, url);
-  }
-  return result;
+  options?: { thumbs?: boolean },
+) {
+  return signCoverUrls(supabase, COVER_URLS, paths, options);
 }
 
 function toSummary(
@@ -156,11 +143,6 @@ export const getResearch = cache(async function getResearch(
       : "",
   };
 });
-
-/** Escapes LIKE wildcards so the query is matched literally. */
-function likePattern(query: string): string {
-  return `%${query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-}
 
 type SearchRow = {
   id: string;

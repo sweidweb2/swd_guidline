@@ -7,9 +7,7 @@ import type {
   ScopeDefinitionDoc,
   ScopeDefinitionDocCover,
 } from "@/types/scope-definition";
-
-/** Single-row content table — the row always has id 1. */
-export const SCOPE_DEFINITION_ID = 1;
+import { SCOPE_DEFINITION_ID } from "@/constants/scope-definition";
 
 export async function getScopeDefinition(): Promise<ScopeDefinition | null> {
   const supabase = await createClient();

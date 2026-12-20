@@ -27,10 +27,7 @@ import {
   discardResearchImage,
   updateResearch,
 } from "@/actions/researches";
-import {
-  CoverImageField,
-  type CoverState,
-} from "@/components/forms/cover-image-field";
+import { CoverImageField } from "@/components/forms/cover-image-field";
 import { FieldError } from "@/components/forms/field-error";
 import { MarkdownSelectionToolbar } from "@/components/markdown/markdown-selection-toolbar";
 import {
@@ -52,9 +49,10 @@ import {
 import { publicPath, researchPath } from "@/constants/routes";
 import { useActionToast } from "@/hooks/use-action-toast";
 import { autoTitle, markdownToPlain } from "@/lib/researches/text";
-import { createPublicClient } from "@/lib/supabase/public-browser";
+import { coverStateOf, saveWithCover } from "@/lib/storage/cover-upload";
 import { cn } from "@/lib/utils";
 import type { Research } from "@/types/research";
+import type { CoverState } from "@/types/cover";
 import {
   researchFormSchema,
   type ResearchFormInput,
@@ -73,12 +71,6 @@ function defaultsOf(research?: Research): ResearchFormInput {
   };
 }
 
-function coverOf(research?: Research): CoverState {
-  return research?.imagePath
-    ? { kind: "existing", path: research.imagePath, url: research.imageUrl }
-    : { kind: "none" };
-}
-
 /** Rough plain text of editor HTML (only for the auto-title hint). */
 function htmlToText(html: string): string {
   return html
@@ -89,40 +81,6 @@ function htmlToText(html: string): string {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'");
-}
-
-/** Uploads a new cover; returns its path, the kept one, or null. */
-async function saveCover(
-  cover: CoverState,
-): Promise<
-  | { ok: true; path: string | null; uploaded: string | null }
-  | { ok: false; message: string }
-> {
-  if (cover.kind === "none") return { ok: true, path: null, uploaded: null };
-  if (cover.kind === "existing")
-    return { ok: true, path: cover.path, uploaded: null };
-
-  const upload = await createResearchImageUpload(cover.ext);
-  if (upload.status !== "success")
-    return { ok: false, message: upload.message };
-  const bucket = createPublicClient().storage.from(RESEARCH_IMAGES_BUCKET);
-  const options = { contentType: cover.mime, cacheControl: "31536000" };
-  const [{ error }] = await Promise.all([
-    bucket.uploadToSignedUrl(upload.path, upload.token, cover.blob, options),
-    // The card thumbnail is optional: without it cards show the cover.
-    cover.thumb
-      ? bucket.uploadToSignedUrl(
-          upload.thumbPath,
-          upload.thumbToken,
-          cover.thumb,
-          options,
-        )
-      : null,
-  ]);
-  if (error) {
-    return { ok: false, message: `Image upload failed: ${error.message}` };
-  }
-  return { ok: true, path: upload.path, uploaded: upload.path };
 }
 
 /*
@@ -351,7 +309,9 @@ export function ResearchForm({
   const ids = useId();
   const router = useRouter();
   const { pending, run } = useActionToast();
-  const [cover, setCover] = useState<CoverState>(() => coverOf(research));
+  const [cover, setCover] = useState<CoverState>(() =>
+    coverStateOf(research?.imagePath, research?.imageUrl),
+  );
   const [optimizing, setOptimizing] = useState(false);
   const [tab, setTab] = useState("write");
   // Open on markdown only when that's all the research has.
@@ -396,20 +356,17 @@ export function ResearchForm({
 
   function onSubmit(values: ResearchFormValues) {
     run(
-      async () => {
-        const stored = await saveCover(cover);
-        if (!stored.ok) {
-          return { status: "error" as const, message: stored.message };
-        }
-        const result = research
-          ? await updateResearch(research.id, values, stored.path)
-          : await createResearch(values, stored.path);
-        // The research wasn't saved: don't leave the new file behind.
-        if (result.status !== "success" && stored.uploaded) {
-          await discardResearchImage(stored.uploaded);
-        }
-        return result;
-      },
+      () =>
+        saveWithCover({
+          cover,
+          bucket: RESEARCH_IMAGES_BUCKET,
+          createUpload: createResearchImageUpload,
+          save: (coverPath) =>
+            research
+              ? updateResearch(research.id, values, coverPath)
+              : createResearch(values, coverPath),
+          discard: discardResearchImage,
+        }),
       {
         success: editing ? "Research saved" : "Research created",
         onSuccess: (result) => {
@@ -686,7 +643,9 @@ export function ResearchForm({
                 onClick={() => {
                   if (!window.confirm("Discard your unsaved changes?")) return;
                   reset(defaultsOf(research));
-                  setCover(coverOf(research));
+                  setCover(
+                    coverStateOf(research?.imagePath, research?.imageUrl),
+                  );
                   setEditorKey((k) => k + 1);
                 }}
               >

@@ -311,12 +311,3 @@ export async function runBackup(
   }
   return { blob, fileName };
 }
-
-export function downloadBlob(url: string, fileName: string) {
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  document.body.append(a);
-  a.click();
-  a.remove();
-}

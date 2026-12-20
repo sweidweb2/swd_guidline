@@ -34,7 +34,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
-import { formatBytes } from "@/constants/pricing-files";
+import { formatBytes } from "@/lib/format-bytes";
 import { useActionToast } from "@/hooks/use-action-toast";
 import type { PricingFile } from "@/types/pricing-file";
 

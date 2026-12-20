@@ -8,3 +8,6 @@ export const PHASE_LIMITS = {
   /** Most phases the page can hold. */
   maxPhases: 50,
 } as const;
+
+/** Single-row content table — the row always has id 1. */
+export const CLIENT_DISCOVERY_ID = 1;

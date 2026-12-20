@@ -10,3 +10,6 @@ export const DOC_LIMITS = {
   /** Most docs the page can hold. */
   maxDocs: 100,
 } as const;
+
+/** Single-row content table — the row always has id 1. */
+export const SCOPE_DEFINITION_ID = 1;

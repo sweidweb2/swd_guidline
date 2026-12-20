@@ -23,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
 
 const { createInspiration, setInspirationStarred } =
   await import("@/actions/inspirations");
-const { INSPIRATIONS_TAG } = await import("@/data/inspirations");
+const { INSPIRATIONS_TAG } = await import("@/constants/inspirations");
 
 const ADMIN = { id: "admin-1", email: "a@x.com", fullName: "A", isAdmin: true };
 const VALID = { path: "example.com", category: "Design" };

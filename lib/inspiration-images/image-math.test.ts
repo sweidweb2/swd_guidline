@@ -5,7 +5,6 @@ import {
   checkDimensions,
   checkSourceImage,
   fitWithin,
-  formatBytes,
   shouldKeepOriginal,
   suggestOrientation,
 } from "@/lib/inspiration-images/image-math";
@@ -101,13 +100,5 @@ describe("shouldKeepOriginal", () => {
     expect(
       shouldKeepOriginal({ ...webp, size: 6 * 1024 * 1024 }, 7 * 1024 * 1024),
     ).toBe(false);
-  });
-});
-
-describe("formatBytes", () => {
-  it("formats KB and MB", () => {
-    expect(formatBytes(512)).toBe("1 KB");
-    expect(formatBytes(640 * 1024)).toBe("640 KB");
-    expect(formatBytes(2.4 * 1024 * 1024)).toBe("2.4 MB");
   });
 });

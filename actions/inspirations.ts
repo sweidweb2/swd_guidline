@@ -2,7 +2,7 @@
 
 import { updateTag } from "next/cache";
 
-import { INSPIRATIONS_TAG } from "@/data/inspirations";
+import { INSPIRATIONS_TAG } from "@/constants/inspirations";
 import {
   actionError,
   internalError,

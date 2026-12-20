@@ -4,36 +4,22 @@ import { cache } from "react";
 
 import { PRICING_COVER_URL_TTL_SECONDS } from "@/constants/pricing-covers";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
-import { coverThumbPath } from "@/lib/storage/cover-thumbs";
-import { signPaths } from "@/lib/storage/signed-urls";
+import { signCoverUrls } from "@/lib/storage/covers";
 import { createClient } from "@/lib/supabase/server";
 import type { MyPricing } from "@/types/my-pricing";
 import type { PricingFile } from "@/types/pricing-file";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-/**
- * Signed URLs for covers, in one request (the bucket is private) and reused
- * across requests so the browser can cache them. Covers only ever show at
- * card size, so each path maps to its thumbnail when it has one.
- */
-async function signCovers(
-  supabase: Supabase,
-  paths: string[],
-): Promise<Map<string, string>> {
-  const urls = await signPaths(
-    supabase,
-    PRICING_FILES_BUCKET,
-    [...paths, ...paths.map(coverThumbPath)],
-    PRICING_COVER_URL_TTL_SECONDS,
-    "data.pricings.covers",
-  );
-  const result = new Map<string, string>();
-  for (const path of paths) {
-    const url = urls.get(coverThumbPath(path)) ?? urls.get(path);
-    if (url) result.set(path, url);
-  }
-  return result;
+const COVER_URLS = {
+  bucket: PRICING_FILES_BUCKET,
+  ttlSeconds: PRICING_COVER_URL_TTL_SECONDS,
+  context: "data.pricings.covers",
+};
+
+/** Covers only ever show at card size: each maps to its thumbnail's URL. */
+function signCovers(supabase: Supabase, paths: string[]) {
+  return signCoverUrls(supabase, COVER_URLS, paths, { thumbs: true });
 }
 
 /**

@@ -8,6 +8,11 @@ export type ImageFileCheck =
   | { ok: true; mime: ProjectImageMime; ext: string }
   | { ok: false; message: string };
 
+/** The first bytes of a file: enough for `sniffImageType`. */
+export async function readFileHead(file: Blob): Promise<Uint8Array> {
+  return new Uint8Array(await file.slice(0, 16).arrayBuffer());
+}
+
 /** Detects the real image type from the first bytes of the file. */
 export function sniffImageType(bytes: Uint8Array): ProjectImageMime | null {
   const at = (i: number, ...values: number[]) =>

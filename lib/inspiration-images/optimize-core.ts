@@ -11,10 +11,10 @@ import {
 import {
   checkDimensions,
   fitWithin,
-  formatBytes,
   shouldKeepOriginal,
   type ImageLimits,
 } from "@/lib/inspiration-images/image-math";
+import { formatBytes } from "@/lib/format-bytes";
 
 export type OptimizedImage = {
   blob: Blob;

@@ -9,7 +9,7 @@ import {
   requireAdminUser,
   validationError,
 } from "@/actions/_shared";
-import { CLIENT_DISCOVERY_ID } from "@/data/client-discovery";
+import { CLIENT_DISCOVERY_ID } from "@/constants/client-discovery";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { createClient } from "@/lib/supabase/server";
 import {

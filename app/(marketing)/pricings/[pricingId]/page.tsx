@@ -9,7 +9,8 @@ import {
   SpoilerText,
   SpoilerToggle,
 } from "@/components/ui/spoiler";
-import { formatBytes, PRICING_FILE_LIMITS } from "@/constants/pricing-files";
+import { PRICING_FILE_LIMITS } from "@/constants/pricing-files";
+import { formatBytes } from "@/lib/format-bytes";
 import { formatAmount } from "@/constants/pricings";
 import { publicPath } from "@/constants/routes";
 import { getSessionUserId } from "@/data/auth";

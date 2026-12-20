@@ -8,7 +8,7 @@ import {
   requireAdminUser,
   validationError,
 } from "@/actions/_shared";
-import { PRICING_ID } from "@/data/pricing";
+import { PRICING_ID } from "@/constants/pricing";
 import { isRichTextEmpty, sanitizeRichText } from "@/lib/rich-text/sanitize";
 import { MAX_TABLE_COLUMNS, tablesFit } from "@/lib/rich-text/tables";
 import { createClient } from "@/lib/supabase/server";

@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  fileExtension,
-  formatBytes,
-  PRICING_FILE_LIMITS,
-} from "@/constants/pricing-files";
+import { fileExtension, PRICING_FILE_LIMITS } from "@/constants/pricing-files";
+import { formatBytes } from "@/lib/format-bytes";
 import {
   checkPricingFile,
   pricingFileNameSchema,

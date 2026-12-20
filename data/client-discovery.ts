@@ -4,9 +4,7 @@ import type {
   ClientDiscovery,
   ClientDiscoveryPhase,
 } from "@/types/client-discovery";
-
-/** Single-row content table — the row always has id 1. */
-export const CLIENT_DISCOVERY_ID = 1;
+import { CLIENT_DISCOVERY_ID } from "@/constants/client-discovery";
 
 export async function getClientDiscovery(): Promise<ClientDiscovery | null> {
   const supabase = await createClient();

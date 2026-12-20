@@ -3,9 +3,7 @@ import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { hostLabel } from "@/lib/url";
 import type { Inspiration } from "@/types/inspiration";
-
-/** Cache tag for inspirations data; invalidate with `updateTag` after writes. */
-export const INSPIRATIONS_TAG = "inspirations";
+import { INSPIRATIONS_TAG } from "@/constants/inspirations";
 
 /**
  * Public inspirations list, cached across requests until a write calls

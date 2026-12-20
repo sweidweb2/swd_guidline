@@ -12,10 +12,7 @@ import {
   updatePricing,
 } from "@/actions/pricings";
 import { FieldError } from "@/components/forms/field-error";
-import {
-  CoverImageField,
-  type CoverState,
-} from "@/components/forms/cover-image-field";
+import { CoverImageField } from "@/components/forms/cover-image-field";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,8 +28,9 @@ import { PRICING_COVER_LIMITS } from "@/constants/pricing-covers";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { PRICING_CURRENCY, PRICING_LIMITS } from "@/constants/pricings";
 import { useActionToast } from "@/hooks/use-action-toast";
-import { createPublicClient } from "@/lib/supabase/public-browser";
+import { coverStateOf, saveWithCover } from "@/lib/storage/cover-upload";
 import type { MyPricing } from "@/types/my-pricing";
+import type { CoverState } from "@/types/cover";
 import {
   pricingFormSchema,
   type PricingFormInput,
@@ -50,46 +48,6 @@ function defaultsOf(pricing?: MyPricing): PricingFormInput {
   };
 }
 
-function coverOf(pricing?: MyPricing): CoverState {
-  return pricing?.coverImage
-    ? { kind: "existing", path: pricing.coverImage, url: pricing.coverUrl }
-    : { kind: "none" };
-}
-
-/** Uploads a new cover; returns its path, the kept one, or null. */
-async function saveCover(
-  cover: CoverState,
-): Promise<
-  | { ok: true; path: string | null; uploaded: string | null }
-  | { ok: false; message: string }
-> {
-  if (cover.kind === "none") return { ok: true, path: null, uploaded: null };
-  if (cover.kind === "existing")
-    return { ok: true, path: cover.path, uploaded: null };
-
-  const upload = await createPricingCoverUpload(cover.ext);
-  if (upload.status !== "success")
-    return { ok: false, message: upload.message };
-  const bucket = createPublicClient().storage.from(PRICING_FILES_BUCKET);
-  const options = { contentType: cover.mime, cacheControl: "31536000" };
-  const [{ error }] = await Promise.all([
-    bucket.uploadToSignedUrl(upload.path, upload.token, cover.blob, options),
-    // The card thumbnail is optional: without it cards show the cover.
-    cover.thumb
-      ? bucket.uploadToSignedUrl(
-          upload.thumbPath,
-          upload.thumbToken,
-          cover.thumb,
-          options,
-        )
-      : null,
-  ]);
-  if (error) {
-    return { ok: false, message: `Image upload failed: ${error.message}` };
-  }
-  return { ok: true, path: upload.path, uploaded: upload.path };
-}
-
 /** Create or edit a pricing (project name, amounts, optional cover). */
 export function PricingFormDialog({
   open,
@@ -104,7 +62,9 @@ export function PricingFormDialog({
   const ids = useId();
   const router = useRouter();
   const { pending, run } = useActionToast();
-  const [cover, setCover] = useState<CoverState>(() => coverOf(pricing));
+  const [cover, setCover] = useState<CoverState>(() =>
+    coverStateOf(pricing?.coverImage, pricing?.coverUrl),
+  );
   const [optimizing, setOptimizing] = useState(false);
   const {
     register,
@@ -120,20 +80,17 @@ export function PricingFormDialog({
 
   function onSubmit(values: PricingFormValues) {
     run(
-      async () => {
-        const saved = await saveCover(cover);
-        if (!saved.ok) {
-          return { status: "error" as const, message: saved.message };
-        }
-        const result = pricing
-          ? await updatePricing(pricing.id, values, saved.path)
-          : await createPricing(values, saved.path);
-        // The pricing wasn't saved: don't leave the new file behind.
-        if (result.status !== "success" && saved.uploaded) {
-          await discardPricingCover(saved.uploaded);
-        }
-        return result;
-      },
+      () =>
+        saveWithCover({
+          cover,
+          bucket: PRICING_FILES_BUCKET,
+          createUpload: createPricingCoverUpload,
+          save: (coverPath) =>
+            pricing
+              ? updatePricing(pricing.id, values, coverPath)
+              : createPricing(values, coverPath),
+          discard: discardPricingCover,
+        }),
       {
         success: editing ? "Pricing saved" : "Pricing created",
         onSuccess: () => {
@@ -156,7 +113,7 @@ export function PricingFormDialog({
         onOpenChange(next);
         if (!next) {
           reset(defaultsOf(pricing));
-          setCover(coverOf(pricing));
+          setCover(coverStateOf(pricing?.coverImage, pricing?.coverUrl));
         }
       }}
     >

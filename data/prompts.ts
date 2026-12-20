@@ -1,6 +1,7 @@
 import "server-only";
 
 import { promptSnippet } from "@/lib/prompts/snippet";
+import { likePattern } from "@/lib/db/like";
 import { createClient } from "@/lib/supabase/server";
 import type { PromptSummary } from "@/types/prompt";
 
@@ -55,11 +56,6 @@ export async function getPromptText(
     .maybeSingle();
   if (error) throw error;
   return data?.prompt ?? null;
-}
-
-/** Escapes LIKE wildcards so the query is matched literally. */
-function likePattern(query: string): string {
-  return `%${query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
 /** Ids of the user's prompts whose text contains `query` (any case). */

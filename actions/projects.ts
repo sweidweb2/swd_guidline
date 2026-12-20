@@ -14,6 +14,11 @@ import {
   requireAdminUser,
   validationError,
 } from "@/actions/_shared";
+import {
+  objectExists,
+  removeObjects,
+  type Supabase,
+} from "@/lib/storage/objects";
 import { createClient } from "@/lib/supabase/server";
 import {
   projectIdSchema,
@@ -26,20 +31,19 @@ export type ProjectActionResult =
   | { status: "error"; message: string }
   | { status: "validation_error"; message: string };
 
-type Supabase = Awaited<ReturnType<typeof createClient>>;
-
 /** The image must already be uploaded to the bucket by this session. */
 async function imageExists(supabase: Supabase, path: string | null) {
-  if (!path) return true;
-  const { data } = await supabase.storage
-    .from(PROJECT_IMAGES_BUCKET)
-    .exists(path);
-  return data === true;
+  return !path || objectExists(supabase, PROJECT_IMAGES_BUCKET, path);
 }
 
 async function removeImage(supabase: Supabase, path: string | null) {
   if (!path) return;
-  await supabase.storage.from(PROJECT_IMAGES_BUCKET).remove([path]);
+  await removeObjects(
+    supabase,
+    PROJECT_IMAGES_BUCKET,
+    [path],
+    "actions.projects.image.remove",
+  );
 }
 
 /** Uploads younger than this are never swept: their save may be in flight. */

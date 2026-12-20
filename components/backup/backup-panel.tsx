@@ -30,14 +30,10 @@ import {
   type BackupFormat,
 } from "@/constants/backup";
 import type { BackupManifest } from "@/lib/backup/types";
+import { downloadUrl } from "@/lib/download";
 import { cn } from "@/lib/utils";
 
-import {
-  downloadBlob,
-  fetchManifest,
-  runBackup,
-  type BackupProgress,
-} from "./run-backup";
+import { fetchManifest, runBackup, type BackupProgress } from "./run-backup";
 
 type Job = {
   id: string;
@@ -114,7 +110,7 @@ export function BackupPanel() {
           fileName,
           progress: { rowsDone: 1, rowsTotal: 1, step: "Done" },
         });
-        downloadBlob(url, fileName);
+        downloadUrl(url, fileName);
         toast.success(`Backup ready: ${fileName}`);
         notify("Backup ready", `${fileName} has been downloaded.`);
       })
@@ -368,7 +364,7 @@ function JobRow({ job, onCancel }: { job: Job; onCancel: () => void }) {
             size="sm"
             className="min-h-9 shrink-0"
             aria-label="Download again"
-            onClick={() => downloadBlob(job.url!, job.fileName!)}
+            onClick={() => downloadUrl(job.url!, job.fileName!)}
           >
             <DownloadIcon />
             <span className="hidden sm:inline">Download again</span>
