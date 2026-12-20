@@ -31,8 +31,12 @@ const from = vi.fn(() => ({
     opts?.head ? { eq: headCountEq } : { eq: () => ({ maybeSingle }) },
 }));
 
+// existing_storage_objects RPC; by default "not deployed", so the batch
+// falls back to per-file exists() checks.
+const rpc = vi.fn();
+
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ from, storage: { from: storageFrom } }),
+  createClient: async () => ({ from, rpc, storage: { from: storageFrom } }),
 }));
 
 const {
@@ -58,6 +62,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   remove.mockResolvedValue({ error: null });
+  rpc.mockResolvedValue({
+    data: null,
+    error: { code: "PGRST202", message: "function not found" },
+  });
 });
 
 describe("admin gate", () => {
@@ -331,6 +339,30 @@ describe("createInspirationImages (batch)", () => {
     expect(result.status).toBe("error");
     expect(insert).not.toHaveBeenCalled();
     expect(remove).toHaveBeenCalledWith([PATH]);
+  });
+
+  it("checks every upload in one query when the RPC is available", async () => {
+    getVerifiedAdminUser.mockResolvedValue(ADMIN);
+    rpc.mockResolvedValue({ data: PATHS, error: null });
+    insert.mockResolvedValue({ error: null });
+    await expect(createInspirationImages(BATCH)).resolves.toEqual({
+      status: "success",
+    });
+    expect(rpc).toHaveBeenCalledWith("existing_storage_objects", {
+      p_bucket: "inspiration-images",
+      p_paths: PATHS,
+    });
+    expect(exists).not.toHaveBeenCalled();
+  });
+
+  it("refuses via the RPC when an upload is missing and cleans up the others", async () => {
+    getVerifiedAdminUser.mockResolvedValue(ADMIN);
+    rpc.mockResolvedValue({ data: [PATH], error: null });
+    const result = await createInspirationImages(BATCH);
+    expect(result.status).toBe("error");
+    expect(insert).not.toHaveBeenCalled();
+    expect(remove).toHaveBeenCalledWith([PATH]);
+    expect(exists).not.toHaveBeenCalled();
   });
 
   it("removes every upload when the insert fails (e.g. the 500 limit)", async () => {

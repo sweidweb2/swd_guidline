@@ -53,46 +53,49 @@ function authUserRow(user: {
   };
 }
 
-async function countSource(admin: Admin, source: BackupSource) {
-  if (source === AUTH_USERS_SOURCE) {
-    const { data, error } = await admin.auth.admin.listUsers({
-      page: 1,
-      perPage: 1,
-    });
-    if (error) throw error;
-    return data.total ?? data.users.length;
-  }
-  const { count, error } = await admin
-    .from(tableOf(source))
-    .select("*", { count: "exact", head: true });
-  if (error) throw error;
-  return count ?? 0;
-}
-
-async function fingerprintSource(admin: Admin, source: BackupSource) {
-  const { data, error } = await admin.rpc("backup_fingerprint", {
-    p_source: source,
+/**
+ * Auth users are exported through the Auth admin API, so they're counted
+ * there too (the export checks that it read exactly this many).
+ */
+async function countAuthUsers(admin: Admin) {
+  const { data, error } = await admin.auth.admin.listUsers({
+    page: 1,
+    perPage: 1,
   });
   if (error) throw error;
-  return data;
+  return data.total ?? data.users.length;
 }
 
+/**
+ * Every source's fingerprint and every public table's row count in one RPC
+ * (backup_manifest), alongside the auth users count: two requests in total
+ * instead of two per table.
+ */
 export async function readBackupManifest(): Promise<BackupManifest> {
   const admin = createAdminClient();
   const sources: BackupSource[] = [
     ...BACKUP_PUBLIC_TABLES.map((t) => `public.${t}` as const),
     AUTH_USERS_SOURCE,
   ];
-  const [counts, fingerprints] = await Promise.all([
-    Promise.all(sources.map((s) => countSource(admin, s))),
-    Promise.all(sources.map((s) => fingerprintSource(admin, s))),
+  const [manifest, authUsers] = await Promise.all([
+    admin.rpc("backup_manifest", { p_sources: sources }),
+    countAuthUsers(admin),
   ]);
+  if (manifest.error) throw manifest.error;
+  const bySource = new Map(
+    (manifest.data ?? []).map((row) => [row.source, row]),
+  );
   return {
-    sources: sources.map((source, i) => ({
-      source,
-      rows: counts[i] ?? 0,
-      fingerprint: fingerprints[i] ?? "",
-    })),
+    sources: sources.map((source) => {
+      const row = bySource.get(source);
+      if (!row) throw new Error(`Backup manifest is missing ${source}`);
+      return {
+        source,
+        rows:
+          source === AUTH_USERS_SOURCE ? authUsers : Number(row.row_count ?? 0),
+        fingerprint: row.fingerprint ?? "",
+      };
+    }),
   };
 }
 

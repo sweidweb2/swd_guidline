@@ -17,6 +17,7 @@ import {
   type ActionResult,
 } from "@/actions/_shared";
 import {
+  existingObjects,
   objectExists,
   removeObjects,
   type Supabase,
@@ -145,13 +146,15 @@ export async function createInspirationImages(
   const { category, orientation, imagePaths } = parsed.data;
 
   const supabase = await createClient();
-  const found = await Promise.all(
-    imagePaths.map((path) => imageExists(supabase, path)),
+  const found = await existingObjects(
+    supabase,
+    INSPIRATION_IMAGES_BUCKET,
+    imagePaths,
   );
-  if (found.some((ok) => !ok)) {
+  if (imagePaths.some((path) => !found.has(path))) {
     await removeImages(
       supabase,
-      imagePaths.filter((_, i) => found[i]),
+      imagePaths.filter((path) => found.has(path)),
     );
     return actionError(UPLOAD_MISSING);
   }

@@ -712,6 +712,18 @@ export type Database = {
     };
     Functions: {
       backup_fingerprint: { Args: { p_source: string }; Returns: string };
+      backup_manifest: {
+        Args: { p_sources: string[] };
+        Returns: {
+          source: string;
+          row_count: number | null;
+          fingerprint: string;
+        }[];
+      };
+      existing_storage_objects: {
+        Args: { p_bucket: string; p_paths: string[] };
+        Returns: string[];
+      };
       create_project: {
         Args: {
           p_description: string | null;
