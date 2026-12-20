@@ -1,10 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import type { StorageMap, StorageUsage } from "@/types/storage";
 import type { StorageObjectRow } from "@/lib/storage-map/tree";
-
-export type StorageUsage = {
-  totalBytes: number;
-  buckets: { id: string; bytes: number; objects: number }[];
-};
 
 /**
  * Bytes stored per bucket (admins only — the RPC refuses everyone else).
@@ -25,20 +21,6 @@ export async function getStorageUsage(): Promise<StorageUsage | null> {
     buckets,
   };
 }
-
-export type StorageMapBucket = {
-  id: string;
-  public: boolean;
-  /** Bytes, or null when the bucket has no limit. */
-  fileSizeLimit: number | null;
-  /** null = any type. */
-  allowedMimeTypes: string[] | null;
-  objects: StorageObjectRow[];
-};
-
-export type StorageMap =
-  | { status: "success"; buckets: StorageMapBucket[]; truncated: boolean }
-  | { status: "error"; message: string };
 
 /** Limit of storage_map_objects(); reaching it means the list is cut. */
 const OBJECTS_CAP = 5000;

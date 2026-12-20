@@ -4,7 +4,7 @@ import {
   STORAGE_MAP_LIMIT_LABEL,
   STORAGE_WARN_RATIO,
 } from "@/constants/storage";
-import type { StorageUsage } from "@/data/storage";
+import type { StorageUsage } from "@/types/storage";
 import { formatBytes } from "@/lib/format-bytes";
 import { cn } from "@/lib/utils";
 

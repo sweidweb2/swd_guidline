@@ -1,17 +1,24 @@
 ---
-description: lib/ is infrastructure only — no domain/business logic
+description: lib/ is framework-free code — clients, Storage helpers, utils and pure per-feature logic
 globs: lib/**/*.ts
 alwaysApply: false
 ---
 
-# lib/ — infrastructure, not domain
+# lib/ — framework-free code
 
-If it does not know about app entities (projects, users, teams), it belongs here.
+No React, no Server Actions, no `data/` / `actions/` / `components/` imports. Per-feature folders (`lib/cv/`, `lib/standards/`, `lib/researches/`…) hold pure logic (parsing, formatting, tree building) that is easy to unit test.
 
-- Supabase clients: `lib/supabase/server.ts`, `admin.ts` (server-only), `public.ts` (no cookies, cacheable reads). Auth cookies are httpOnly; there is no browser client.
-- Generic utils: `lib/utils.ts` (`cn()` via clsx + tailwind-merge)
+- Supabase clients: `lib/supabase/server.ts`, `admin.ts` (server-only), `public.ts` (no cookies, cacheable reads), `public-browser.ts` (cookie-less browser client, only for token-authorized calls such as `uploadToSignedUrl`). Auth cookies are httpOnly; there is no browser client that acts as the user.
+- Storage (`lib/storage/`):
+  - `covers.ts` (server): sign, check, remove and sign URLs for cover images (pricings, researches) — configure with a `CoverStore`
+  - `cover-upload.ts` (browser): `saveWithCover()` — upload a picked cover, save the record, discard the upload if the save fails
+  - `signed-upload.ts` / `upload-with-progress.ts` (browser): upload to a signed URL, with or without byte progress
+  - `objects.ts` (server): `objectExists`, `removeObjects`
+  - `signed-urls.ts` (server): cached signed URLs for private objects
+- Generic utils: `lib/utils.ts` (`cn()`), `lib/format-bytes.ts`, `lib/download.ts`, `lib/db/like.ts`
 - Fonts: `lib/fonts.ts` (`next/font`). Used by `app/layout.tsx` and `app/global-error.tsx`
-- Dates: `date-fns` named imports. Client temp IDs: `nanoid`
-- Third-party SDK setup (Stripe, Resend, etc.)
+- Dates: `date-fns` named imports
+
+Before adding a helper, check here first — one implementation per job (e.g. there is one `formatBytes`).
 
 `admin.ts` is server-only. Import it only from `actions/` or `app/api/` — never from Client Components, hooks, or `data/` called on the client.

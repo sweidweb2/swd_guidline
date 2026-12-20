@@ -42,7 +42,7 @@ import {
   isTrackedBucket,
   type StorageTrackedBucket,
 } from "@/constants/storage-map";
-import type { StorageMapBucket, StorageUsage } from "@/data/storage";
+import type { StorageMapBucket, StorageUsage } from "@/types/storage";
 import { useActionToast } from "@/hooks/use-action-toast";
 import { formatBytes } from "@/lib/format-bytes";
 import {

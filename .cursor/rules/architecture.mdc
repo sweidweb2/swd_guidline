@@ -11,27 +11,42 @@ Colocate by feature, separate by layer. Route folders own UI. Business logic, da
 
 - `app/` — routes only (pages, layouts, route handlers, one-off route UI)
 - `components/` — shared UI (`ui/` primitives, `[feature]/` reused widgets)
-- `lib/` — infra only (Supabase clients, utils, third-party SDKs)
+- `lib/` — framework-free code: Supabase clients, Storage helpers (`lib/storage/`), utils, third-party SDKs, and pure per-feature logic (`lib/cv/`, `lib/standards/`… — parsing, formatting, tree building; no React, no DB queries)
 - `data/` — reads (SELECT)
-- `actions/` — Server Actions (INSERT/UPDATE/DELETE)
+- `actions/` — Server Actions (INSERT/UPDATE/DELETE). Shared helpers live in `actions/_shared.ts` (not a "use server" file)
 - `types/` — shared TypeScript types
 - `validations/` — Zod schemas (client + server)
 - `hooks/` — custom React hooks
 - `stores/` — Zustand only. Do not create this folder or install Zustand until client global state cannot live in Server Components or URL search params. Never Redux.
-- `constants/` — enums, route paths, flags
-- `proxy.ts` — Next.js proxy (formerly middleware): session refresh + auth gating for /dashboard and /login
+- `constants/` — enums, route paths, flags, ids, cache tags. Values only: put formatting/logic in `lib/`
+- `proxy.ts` — Next.js proxy (formerly middleware): session refresh + admin gating on every route (the whole app is admin-only)
 - `supabase/migrations/` — append-only SQL (never edit applied/merged files)
 
 ## Dependency flow (one direction)
 
 ```
-app/  →  actions/, data/  →  lib/  →  Supabase
+app/  →  data/  →  lib/  →  Supabase
+  ↓       ↑
+components/, hooks/  →  actions/ (call Server Actions)  →  data/auth, lib/
   ↓
-components/, hooks/  →  types/, validations/, constants/
+types/, validations/, constants/  (importable from every layer)
 ```
 
-- Components and hooks never import Supabase
-- `data/` and `actions/` never import from `app/`
+- Components and hooks never import a Supabase client. Browser uploads to signed URLs go through `lib/storage/` (`signed-upload.ts`, `cover-upload.ts`, `upload-with-progress.ts`)
+- Components call Server Actions; they never import `data/` (type-only imports belong in `types/`)
+- `data/`, `actions/` and `lib/` never import from `app/` or `components/`; `lib/` never imports `data/` or `actions/`
+- `actions/` imports from `data/` only for auth (`data/auth.ts`); constants they share live in `constants/`
 - `lib/supabase/admin.ts` only from server-only files (`actions/`, `app/api/`)
+
+## Server Actions
+
+Every action starts with the admin guard, before parsing input or touching Supabase:
+
+```ts
+const auth = await requireAdminUser(); // actions/_shared.ts
+if (!auth.ok) return auth.result;
+```
+
+Signed in is not enough (the app is admin-only), and the proxy's role check is cached, so actions re-verify. Report backend errors with `internalError(context, error)` and invalid input with `validationError` / `parseInput` from the same file — no per-file copies.
 
 `data/` (reads during render) and `actions/` (writes from forms) stay separate. They are service + repository in one — do not add a extra repository layer unless we swap databases later.
