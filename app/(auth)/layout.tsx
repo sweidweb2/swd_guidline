@@ -1,17 +1,15 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { siteFooterLabels } from "@/components/layout/site-footer-labels";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { siteNavLabels } from "@/components/layout/site-nav-labels";
-import { SiteNavbar } from "@/components/layout/site-navbar";
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
+/**
+ * Bare shell: no navbar or footer. Visitors who aren't signed-in admins only
+ * ever see this page (the proxy sends them here), so it exposes no links or
+ * page names.
+ */
 export default function AuthLayout({ children }: { children: ReactNode }) {
-  return (
-    <>
-      {/* The proxy redirects signed-in users away from auth pages. */}
-      <SiteNavbar labels={siteNavLabels()} anonymous />
-      <div className="flex flex-1 flex-col">{children}</div>
-      <SiteFooter labels={siteFooterLabels()} />
-    </>
-  );
+  return <div className="flex flex-1 flex-col">{children}</div>;
 }

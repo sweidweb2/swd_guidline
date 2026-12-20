@@ -13,76 +13,112 @@ const { proxy, config } = await import("@/proxy");
 const request = (path: string) =>
   new NextRequest(new URL(path, "http://localhost:3000"));
 
-function session(user: { id: string } | null) {
+type Who = "anonymous" | "member" | "admin";
+
+function session(who: Who) {
   const response = NextResponse.next();
   const cookiesToSet = [
     { name: "sb-refresh", value: "rotated", options: { path: "/" } },
   ];
-  updateSession.mockResolvedValue({ user, response, cookiesToSet });
+  updateSession.mockResolvedValue({
+    user: who === "anonymous" ? null : { id: "u1" },
+    isAdmin: who === "admin",
+    response,
+    cookiesToSet,
+  });
   return response;
 }
 
+const PAGES = [
+  "/",
+  "/about",
+  "/inspirations",
+  "/portfolio",
+  "/cv/abc",
+  "/pricings/p1",
+  "/researches",
+  "/dashboard",
+  "/dashboard/users",
+];
+
 beforeEach(() => vi.clearAllMocks());
 
-describe("proxy auth gating", () => {
-  it.each(["/dashboard", "/dashboard/users"])(
-    "redirects signed-out visitors from %s to /login",
-    async (path) => {
-      session(null);
-      const res = await proxy(request(path));
-      expect(res.status).toBe(307);
-      expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+describe("proxy: admin-only app", () => {
+  it.each(
+    PAGES.flatMap((p) => [[p, "anonymous"] as const, [p, "member"] as const]),
+  )("redirects %s to /login for a %s visitor", async (path, who) => {
+    session(who);
+    const res = await proxy(request(path));
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
+  });
+
+  it.each(PAGES)("lets admins open %s", async (path) => {
+    const response = session("admin");
+    await expect(proxy(request(path))).resolves.toBe(response);
+  });
+
+  it.each(["anonymous", "member"] as const)(
+    "answers API calls from a %s visitor with 401 JSON",
+    async (who) => {
+      session(who);
+      const res = await proxy(request("/api/researches/search?q=x"));
+      expect(res.status).toBe(401);
+      expect(res.headers.get("location")).toBeNull();
+      await expect(res.json()).resolves.toEqual({ error: "Unauthorized" });
     },
   );
 
-  it("redirects signed-in users away from /login to /dashboard", async () => {
-    session({ id: "u1" });
+  it.each(["anonymous", "member"] as const)(
+    "lets a %s visitor open /login",
+    async (who) => {
+      const response = session(who);
+      await expect(proxy(request("/login"))).resolves.toBe(response);
+    },
+  );
+
+  it("sends admins from /login to /dashboard", async () => {
+    session("admin");
     const res = await proxy(request("/login"));
     expect(new URL(res.headers.get("location")!).pathname).toBe("/dashboard");
   });
 
-  it("lets signed-in users through to the dashboard", async () => {
-    const response = session({ id: "u1" });
-    await expect(proxy(request("/dashboard/users"))).resolves.toBe(response);
+  it("carries refreshed session cookies onto redirects and 401s", async () => {
+    session("anonymous");
+    const page = await proxy(request("/dashboard"));
+    expect(page.cookies.get("sb-refresh")?.value).toBe("rotated");
+    const api = await proxy(request("/api/session"));
+    expect(api.cookies.get("sb-refresh")?.value).toBe("rotated");
   });
-
-  it("lets signed-out visitors open /login", async () => {
-    const response = session(null);
-    await expect(proxy(request("/login"))).resolves.toBe(response);
-  });
-
-  it("carries refreshed session cookies onto redirects", async () => {
-    session(null);
-    const res = await proxy(request("/dashboard"));
-    expect(res.cookies.get("sb-refresh")?.value).toBe("rotated");
-  });
-});
-
-it("refreshes the session on content pages without forcing a login", async () => {
-  const response = session(null);
-  await expect(proxy(request("/portfolio"))).resolves.toBe(response);
-  await expect(proxy(request("/cv/abc"))).resolves.toBe(response);
 });
 
 describe("proxy matcher", () => {
-  it("skips static pages so they need no per-request Auth call", () => {
-    const matcher = config.matcher.join(" ");
-    for (const path of ["/", "/sections", "/inspirations", "/about"]) {
-      expect(matcher).not.toContain(`"${path}/`);
-      expect(config.matcher).not.toContain(`${path}/:path*`);
-    }
+  const matcher = new RegExp(`^${config.matcher[0]}$`);
+
+  it.each([
+    "/",
+    "/about",
+    "/login",
+    "/dashboard/users",
+    "/researches/r1",
+    "/api/session",
+    "/api/backup/manifest",
+    "/sitemap.xml",
+    "/_next/data/x.json",
+  ])("runs on %s", (path) => {
+    expect(matcher.test(path)).toBe(true);
   });
 
-  it("covers every route that reads the session on the server", () => {
-    for (const route of [
-      "/dashboard",
-      "/login",
-      "/media",
-      "/portfolio",
-      "/pricings",
-      "/standards",
-    ]) {
-      expect(config.matcher).toContain(`${route}/:path*`);
-    }
+  it.each([
+    "/_next/static/chunks/main.js",
+    "/_next/image",
+    "/favicon.ico",
+    "/icon.png",
+    "/apple-icon.png",
+    "/robots.txt",
+    "/brand/logo.png",
+    "/images/home/marble-coder.png",
+  ])("skips static asset %s", (path) => {
+    expect(matcher.test(path)).toBe(false);
   });
 });

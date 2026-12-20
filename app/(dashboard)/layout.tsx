@@ -12,8 +12,8 @@ export default async function DashboardLayout({
 }) {
   const user = await getCurrentPortalUser();
   if (!user) redirect(ROUTES.login);
-  // The portal is admin-only; signed-in members have nothing to see here.
-  if (!user.isAdmin) redirect(ROUTES.home);
+  // The whole app is admin-only (the proxy also enforces this).
+  if (!user.isAdmin) redirect(ROUTES.login);
 
   return <DashboardShell user={user}>{children}</DashboardShell>;
 }

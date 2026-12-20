@@ -69,12 +69,26 @@ export async function login(input: LoginInput): Promise<ActionResult> {
   if (!account.data || !perIp.data) return actionError(TOO_MANY);
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
     if (error.code === "over_request_rate_limit") return actionError(TOO_MANY);
     // One generic message: no hints about which part was wrong.
     console.error("[auth.login]", error.code ?? error.message);
     return actionError("Invalid email or password");
+  }
+
+  // The whole app is admin-only: don't leave a non-admin session behind.
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", data.user.id)
+    .maybeSingle();
+  if (profileError || profile?.role !== "admin") {
+    await supabase.auth.signOut();
+    if (profileError) {
+      return internalError("auth.login.profile", profileError);
+    }
+    return actionError("This account does not have access.");
   }
 
   await admin.rpc("reset_rate_limit", { p_key: accountKey });

@@ -13,6 +13,8 @@ export const metadata: Metadata = {
     template: "%s",
   },
   description: "SWD Guideline: internal guidelines and tooling.",
+  // Admin-only app: keep every page out of search engines.
+  robots: { index: false, follow: false },
   icons: {
     icon: [
       { url: "/icon.png?v=pen", type: "image/png", sizes: "48x48" },
