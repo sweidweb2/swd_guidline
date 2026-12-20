@@ -25,7 +25,11 @@ export async function listUsers(
     .order("created_at", { ascending: false })
     .range(from, from + pageSize - 1);
 
-  if (error) return { status: "error", message: error.message };
+  if (error) {
+    // Log the database error; never show its internals in the page.
+    console.error("[data.users.list]", error);
+    return { status: "error", message: "Could not load users" };
+  }
 
   const total = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
