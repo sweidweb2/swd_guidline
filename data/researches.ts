@@ -105,7 +105,7 @@ export async function getResearch(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("researches")
-    .select(`${SUMMARY_COLUMNS}, body, markdown`)
+    .select(`${SUMMARY_COLUMNS}, body, markdown, speaker, references_html`)
     .eq("id", id)
     .eq("user_id", userId)
     .maybeSingle();
@@ -117,6 +117,10 @@ export async function getResearch(
     // Stored HTML is always rendered through the sanitizer.
     body: data.body ? sanitizeRichText(data.body) : "",
     markdown: data.markdown,
+    speaker: data.speaker,
+    references: data.references_html
+      ? sanitizeRichText(data.references_html, { links: true })
+      : "",
   };
 }
 

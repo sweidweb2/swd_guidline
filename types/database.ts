@@ -465,6 +465,8 @@ export type Database = {
           is_ltr: boolean;
           is_starred: boolean;
           markdown: string | null;
+          references_html: string | null;
+          speaker: string | null;
           title: string;
           updated_at: string;
           user_id: string;
@@ -480,6 +482,8 @@ export type Database = {
           is_ltr?: boolean;
           is_starred?: boolean;
           markdown?: string | null;
+          references_html?: string | null;
+          speaker?: string | null;
           title: string;
           updated_at?: string;
           user_id?: string;
@@ -494,6 +498,8 @@ export type Database = {
           is_ltr?: boolean;
           is_starred?: boolean;
           markdown?: string | null;
+          references_html?: string | null;
+          speaker?: string | null;
           title?: string;
           updated_at?: string;
           user_id?: string;

@@ -7,6 +7,9 @@ export const RESEARCH_LIMITS = {
   /** Plain text of the body (what you actually read). */
   bodyTextMax: 100_000,
   markdownMax: 50_000,
+  speakerMax: 120,
+  /** Sanitized references HTML (bullets and links). */
+  referencesMax: 20_000,
   /** Most researches one user can have. */
   maxResearches: 300,
 } as const;

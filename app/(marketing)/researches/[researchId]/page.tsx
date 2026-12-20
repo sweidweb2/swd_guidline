@@ -56,6 +56,7 @@ function ResearchArticle({
   const edited = research.updatedAt !== research.createdAt;
   // English reads left to right, Arabic right to left.
   const dir = research.isLtr ? "ltr" : "rtl";
+  const lang = research.isLtr ? undefined : "ar";
   return (
     <article className="mx-auto w-full max-w-3xl">
       <Link
@@ -71,15 +72,28 @@ function ResearchArticle({
           {research.category}
         </p>
         <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          {/* flex-1 so an Arabic (RTL) title starts at the right edge. */}
           <h1
             dir={dir}
-            className="min-w-0 font-heading text-3xl font-semibold tracking-tight break-words text-foreground sm:text-4xl"
+            lang={lang}
+            className="min-w-0 flex-1 text-start font-heading text-3xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] text-foreground sm:text-4xl"
           >
             {research.title}
           </h1>
           <div className="shrink-0">{actions}</div>
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
+          {research.speaker ? (
+            <>
+              <span className="text-foreground">
+                By{" "}
+                <bdi dir={dir} lang={lang} className="font-medium">
+                  {research.speaker}
+                </bdi>
+              </span>
+              <span aria-hidden> · </span>
+            </>
+          ) : null}
           {edited ? "Updated" : "Created"}{" "}
           {dateFormat.format(
             new Date(edited ? research.updatedAt : research.createdAt),
@@ -98,7 +112,7 @@ function ResearchArticle({
       {research.body ? (
         <div
           dir={dir}
-          lang={research.isLtr ? undefined : "ar"}
+          lang={lang}
           className="rich-text mt-8 text-foreground"
           // Sanitized in getResearch() with sanitizeRichText().
           dangerouslySetInnerHTML={{ __html: research.body }}
@@ -109,10 +123,31 @@ function ResearchArticle({
         <section
           aria-label="Markdown"
           dir={dir}
-          lang={research.isLtr ? undefined : "ar"}
+          lang={lang}
           className={research.body ? "mt-10 border-t pt-8" : "mt-8"}
         >
           <MarkdownPreview source={research.markdown} />
+        </section>
+      ) : null}
+
+      {research.references ? (
+        <section
+          aria-labelledby="research-references"
+          dir={dir}
+          lang={lang}
+          className="mt-10 border-t pt-6"
+        >
+          <h2
+            id="research-references"
+            className="font-heading text-lg font-semibold tracking-tight text-foreground"
+          >
+            {research.isLtr ? "References" : "المراجع"}
+          </h2>
+          <div
+            className="rich-text mt-3 text-sm text-foreground"
+            // Sanitized in getResearch() with sanitizeRichText().
+            dangerouslySetInnerHTML={{ __html: research.references }}
+          />
         </section>
       ) : null}
     </article>

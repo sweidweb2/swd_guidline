@@ -21,6 +21,10 @@ export type Research = ResearchSummary & {
   body: string;
   /** Markdown, or null. */
   markdown: string | null;
+  /** Who presented the research, or null. */
+  speaker: string | null;
+  /** Sanitized references HTML (bullets, links; "" when there's none). */
+  references: string;
 };
 
 export type ResearchSearchResult = {

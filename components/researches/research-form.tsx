@@ -4,6 +4,7 @@ import {
   useDeferredValue,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -12,7 +13,13 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "nextjs-toploader/app";
-import { Controller, useForm, useWatch, type Control } from "react-hook-form";
+import {
+  Controller,
+  useForm,
+  useWatch,
+  type Control,
+  type UseFormRegisterReturn,
+} from "react-hook-form";
 
 import {
   createResearch,
@@ -61,6 +68,8 @@ function defaultsOf(research?: Research): ResearchFormInput {
     body: research?.body ?? "",
     markdown: research?.markdown ?? "",
     isLtr: research?.isLtr ?? true,
+    speaker: research?.speaker ?? "",
+    references: research?.references ?? "",
   };
 }
 
@@ -124,15 +133,58 @@ function useSuggestedTitle(control: Control<ResearchFormInput>) {
   }, [text]);
 }
 
-/** Title input whose placeholder shows the suggested title. */
+/**
+ * Title box whose placeholder shows the suggested title. It wraps and grows
+ * with the text up to a few lines (4 on desktop), then scrolls. Enter doesn't
+ * add a line: a title is one line of text, only wrapped.
+ */
 function TitleInput({
   control,
+  field,
+  className,
   ...props
-}: ComponentProps<typeof Input> & {
+}: Omit<ComponentProps<"textarea">, "name" | "ref" | "onChange" | "onBlur"> & {
   control: Control<ResearchFormInput>;
+  field: UseFormRegisterReturn<"title">;
 }) {
   const suggested = useSuggestedTitle(control);
-  return <Input {...props} placeholder={suggested || "Untitled research"} />;
+  const title = useWatch({ control, name: "title" });
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  // Fit the height to the text (also for the placeholder, and when the window resizes);
+  // max-height caps it and the rest scrolls.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight + (el.offsetHeight - el.clientHeight)}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [title, suggested]);
+  return (
+    <textarea
+      {...props}
+      {...field}
+      ref={(el) => {
+        field.ref(el);
+        ref.current = el;
+      }}
+      rows={1}
+      placeholder={suggested || "Untitled research"}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.preventDefault();
+      }}
+      className={cn(
+        "w-full resize-none overflow-y-auto border-b border-input bg-transparent py-2 leading-tight outline-none [overflow-wrap:anywhere]",
+        // py-2 + border-b on top of the lines.
+        "max-h-[calc(6lh_+_1rem_+_1px)] md:max-h-[calc(4lh_+_1rem_+_1px)]",
+        "transition-colors placeholder:text-muted-foreground/60 focus-visible:border-primary aria-invalid:border-destructive",
+        className,
+      )}
+    />
+  );
 }
 
 /** "Title (optional) · will be …" hint under the title. */
@@ -382,6 +434,7 @@ export function ResearchForm({
         </Label>
         <TitleInput
           control={control}
+          field={register("title")}
           id={`${ids}-title`}
           autoComplete="off"
           maxLength={RESEARCH_LIMITS.titleMax}
@@ -389,8 +442,7 @@ export function ResearchForm({
           aria-describedby={`${ids}-title-hint`}
           readOnly={pending}
           dir={dir}
-          className="h-auto rounded-none border-0 border-b bg-transparent px-0 py-2 font-heading text-2xl font-semibold tracking-tight shadow-none placeholder:text-muted-foreground/60 focus-visible:border-primary focus-visible:ring-0 md:text-4xl dark:bg-transparent"
-          {...register("title")}
+          className="font-heading text-2xl font-semibold tracking-tight md:text-4xl"
         />
         <TitleHint id={`${ids}-title-hint`} control={control} />
         <FieldError message={errors.title?.message} />
@@ -437,6 +489,24 @@ export function ResearchForm({
               />
             )}
           />
+          <Label htmlFor={`${ids}-speaker`} className="mt-3">
+            Speaker{" "}
+            <span className="font-normal text-muted-foreground">
+              (optional)
+            </span>
+          </Label>
+          <Input
+            id={`${ids}-speaker`}
+            autoComplete="off"
+            maxLength={RESEARCH_LIMITS.speakerMax}
+            placeholder="Who presented it"
+            aria-invalid={Boolean(errors.speaker)}
+            readOnly={pending}
+            dir={dir}
+            className="h-10"
+            {...register("speaker")}
+          />
+          <FieldError message={errors.speaker?.message} />
         </div>
         <div className="grid content-start gap-2">
           <Label htmlFor={`${ids}-cover`}>Cover image</Label>
@@ -549,6 +619,37 @@ export function ResearchForm({
           <FieldError message={errors.markdown?.message} />
         </TabsContent>
       </Tabs>
+
+      {/* References: a small rich-text box for a few bullets and links. */}
+      <div className="grid gap-2">
+        <Label id={`${ids}-references-label`}>
+          References{" "}
+          <span className="font-normal text-muted-foreground">
+            (optional · paste or type links, they become clickable)
+          </span>
+        </Label>
+        <div dir={dir} className="min-w-0">
+          <Controller
+            key={editorKey}
+            control={control}
+            name="references"
+            render={({ field }) => (
+              <RichTextEditor
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                disabled={pending}
+                invalid={Boolean(errors.references)}
+                aria-labelledby={`${ids}-references-label`}
+                allowLinks
+                allowHighlight={false}
+                contentClassName="[&_.ProseMirror]:min-h-20 [&_.ProseMirror]:text-sm"
+              />
+            )}
+          />
+        </div>
+        <FieldError message={errors.references?.message} />
+      </div>
 
       {/* Save bar: pinned to the bottom of the screen while the form is in
           view, resting at the end of the form otherwise. */}

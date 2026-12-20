@@ -14,6 +14,8 @@ const base = {
   body: "<p>Hi</p>",
   markdown: "",
   isLtr: true,
+  speaker: "",
+  references: "",
 };
 
 describe("researchFormSchema", () => {
@@ -58,6 +60,35 @@ describe("researchFormSchema isLtr", () => {
     expect(researchFormSchema.safeParse(noDirection).success).toBe(false);
     expect(
       researchFormSchema.safeParse({ ...base, isLtr: "rtl" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("researchFormSchema title", () => {
+  it("joins wrapped / pasted lines into one line", () => {
+    const parsed = researchFormSchema.parse({
+      ...base,
+      title: "  First line\n  second\tline ",
+    });
+    expect(parsed.title).toBe("First line second line");
+  });
+});
+
+describe("researchFormSchema speaker and references", () => {
+  it("are optional and trimmed", () => {
+    const parsed = researchFormSchema.parse({ ...base, speaker: "  Dr. A  " });
+    expect(parsed.speaker).toBe("Dr. A");
+    expect(researchFormSchema.parse(base).references).toBe("");
+  });
+
+  it("limit their length", () => {
+    expect(
+      researchFormSchema.safeParse({ ...base, speaker: "x".repeat(121) })
+        .success,
+    ).toBe(false);
+    expect(
+      researchFormSchema.safeParse({ ...base, references: "x".repeat(20_001) })
+        .success,
     ).toBe(false);
   });
 });

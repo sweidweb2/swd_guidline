@@ -47,6 +47,38 @@ describe("sanitizeRichText", () => {
   });
 });
 
+describe("sanitizeRichText with links", () => {
+  it("keeps http(s) and mailto links, opening in a new tab", () => {
+    expect(
+      sanitizeRichText(
+        '<ul><li><a href="https://example.com/a?b=1" class="x" onclick="alert(1)">Ex</a></li></ul>',
+        { links: true },
+      ),
+    ).toBe(
+      '<ul><li><a href="https://example.com/a?b=1" target="_blank" rel="noopener noreferrer nofollow">Ex</a></li></ul>',
+    );
+    expect(
+      sanitizeRichText('<p><a href="mailto:a@b.co">Mail</a></p>', {
+        links: true,
+      }),
+    ).toContain('href="mailto:a@b.co"');
+  });
+
+  it("turns unsafe links into plain text", () => {
+    for (const href of [
+      "javascript:alert(1)",
+      " JavaScript:alert(1)",
+      "data:text/html,x",
+      "//evil.example",
+      "/relative",
+    ]) {
+      expect(
+        sanitizeRichText(`<p><a href="${href}">X</a></p>`, { links: true }),
+      ).toBe("<p><span>X</span></p>");
+    }
+  });
+});
+
 describe("sanitizeRichText colors", () => {
   it("keeps palette colors and normalizes rgb() to hex", () => {
     expect(

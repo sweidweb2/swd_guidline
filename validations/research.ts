@@ -10,12 +10,17 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
  */
 export const researchFormSchema = z
   .object({
+    // The title box wraps; line breaks (e.g. pasted) become spaces.
     title: z
       .string()
-      .trim()
-      .max(
-        RESEARCH_LIMITS.titleMax,
-        `Title must be at most ${RESEARCH_LIMITS.titleMax} characters`,
+      .transform((v) => v.replace(/\s+/g, " ").trim())
+      .pipe(
+        z
+          .string()
+          .max(
+            RESEARCH_LIMITS.titleMax,
+            `Title must be at most ${RESEARCH_LIMITS.titleMax} characters`,
+          ),
       ),
     category: z
       .string()
@@ -36,6 +41,18 @@ export const researchFormSchema = z
       ),
     /** Text direction: true = English (LTR), false = Arabic (RTL). */
     isLtr: z.boolean(),
+    /** Optional: who presented the research. */
+    speaker: z
+      .string()
+      .trim()
+      .max(
+        RESEARCH_LIMITS.speakerMax,
+        `Speaker must be at most ${RESEARCH_LIMITS.speakerMax} characters`,
+      ),
+    /** Optional editor HTML (bullets, links); sanitized on the server. */
+    references: z
+      .string()
+      .max(RESEARCH_LIMITS.referencesMax, "The references are too long"),
   })
   .refine((v) => v.body.trim() !== "" || v.markdown.trim() !== "", {
     message: "Write the research text or add markdown",

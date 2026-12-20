@@ -26,6 +26,7 @@ import {
   CheckIcon,
   HighlighterIcon,
   ItalicIcon,
+  LinkIcon,
   ListIcon,
   ListOrderedIcon,
   Redo2Icon,
@@ -84,6 +85,11 @@ export type RichTextEditorProps = {
   allowTables?: boolean;
   /** Highlighter (text background, HIGHLIGHT_COLORS); on by default. */
   allowHighlight?: boolean;
+  /**
+   * Links: typed or pasted URLs become links, plus a Link button. Save with
+   * sanitizeRichText(html, { links: true }) so they're kept.
+   */
+  allowLinks?: boolean;
 };
 
 /**
@@ -103,6 +109,7 @@ export default function RichTextEditorCore({
   contentClassName,
   allowTables = false,
   allowHighlight = true,
+  allowLinks = false,
 }: RichTextEditorProps) {
   const tableExtensions = useMemo(
     () =>
@@ -134,7 +141,16 @@ export default function RichTextEditorCore({
         code: false,
         codeBlock: false,
         horizontalRule: false,
-        link: false,
+        link: allowLinks
+          ? {
+              openOnClick: false,
+              autolink: true,
+              linkOnPaste: true,
+              defaultProtocol: "https",
+              // Same rule as the sanitizer: web and mail links only.
+              isAllowedUri: (url) => isSafeLink(url),
+            }
+          : false,
         strike: false,
       }),
       TextStyle,
@@ -177,6 +193,7 @@ export default function RichTextEditorCore({
         disabled={disabled}
         allowTables={allowTables}
         allowHighlight={allowHighlight}
+        allowLinks={allowLinks}
       />
       <div
         className={cn(
@@ -198,11 +215,13 @@ function Toolbar({
   disabled,
   allowTables,
   allowHighlight,
+  allowLinks,
 }: {
   editor: Editor | null;
   disabled: boolean;
   allowTables: boolean;
   allowHighlight: boolean;
+  allowLinks: boolean;
 }) {
   const state = useEditorState({
     editor,
@@ -214,6 +233,7 @@ function Toolbar({
         underline: e.isActive("underline"),
         bulletList: e.isActive("bulletList"),
         orderedList: e.isActive("orderedList"),
+        link: allowLinks && e.isActive("link"),
         fontSize:
           (e.getAttributes("textStyle").fontSize as string | undefined) ?? null,
         color: toPaletteHex(
@@ -331,6 +351,15 @@ function Toolbar({
         disabled={off}
         onClick={() => editor?.chain().focus().toggleOrderedList().run()}
       />
+      {allowLinks ? (
+        <ToolButton
+          label={state?.link ? "Remove link" : "Link"}
+          icon={LinkIcon}
+          active={state?.link}
+          disabled={off}
+          onClick={() => editor && toggleLink(editor)}
+        />
+      ) : null}
 
       {allowTables ? (
         <TableMenu
@@ -357,6 +386,42 @@ function Toolbar({
       />
     </div>
   );
+}
+
+/** http(s) or mailto, the only links the sanitizer keeps. */
+function isSafeLink(url: string): boolean {
+  return /^(https?:\/\/|mailto:)/i.test(url.trim());
+}
+
+/**
+ * Link button: removes the link under the cursor, or asks for a URL and
+ * links the selected text (or inserts the URL itself when nothing is
+ * selected). "example.com" becomes "https://example.com".
+ */
+function toggleLink(editor: Editor) {
+  if (editor.isActive("link")) {
+    editor.chain().focus().extendMarkRange("link").unsetLink().run();
+    return;
+  }
+  const typed = window.prompt("Link URL", "https://")?.trim();
+  if (!typed || typed === "https://") return;
+  const href = /^[a-z][a-z0-9+.-]*:/i.test(typed) ? typed : `https://${typed}`;
+  if (!isSafeLink(href)) {
+    window.alert("Use a web (https://) or email (mailto:) link.");
+    return;
+  }
+  const chain = editor.chain().focus();
+  if (editor.state.selection.empty) {
+    chain
+      .insertContent({
+        type: "text",
+        text: typed,
+        marks: [{ type: "link", attrs: { href } }],
+      })
+      .run();
+  } else {
+    chain.extendMarkRange("link").setLink({ href }).run();
+  }
 }
 
 function ToolButton({
