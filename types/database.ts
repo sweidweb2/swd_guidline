@@ -120,6 +120,38 @@ export type Database = {
         };
         Relationships: [];
       };
+      concepts: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          has_resources: boolean;
+          id: string;
+          name: string;
+          order_nb: number;
+          resources: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name: string;
+          order_nb?: number;
+          resources?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name?: string;
+          order_nb?: number;
+          resources?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       cv_sections: {
         Row: {
           body: string;
@@ -724,6 +756,10 @@ export type Database = {
         Args: { p_bucket: string; p_paths: string[] };
         Returns: string[];
       };
+      create_concept: {
+        Args: { p_name: string; p_position: number; p_resources: string };
+        Returns: string;
+      };
       create_project: {
         Args: {
           p_description: string | null;
@@ -750,6 +786,10 @@ export type Database = {
         Returns: boolean;
       };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      move_concept: {
+        Args: { p_id: string; p_position: number };
+        Returns: number;
+      };
       move_cv_section: {
         Args: { p_id: string; p_position: number };
         Returns: number;
@@ -782,6 +822,16 @@ export type Database = {
       storage_usage: {
         Args: never;
         Returns: { bucket_id: string; bytes: number; objects: number }[];
+      };
+      update_concept: {
+        Args: {
+          p_expected_updated_at: string;
+          p_id: string;
+          p_name: string;
+          p_position: number;
+          p_resources: string;
+        };
+        Returns: string;
       };
       update_project:
         | {
