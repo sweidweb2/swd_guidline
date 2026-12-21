@@ -32,6 +32,7 @@ const PUBLIC_TABLE_ORDER = {
   prompts: 16,
   researches: 17,
   startup_investors: 18,
+  concepts: 19,
 } as const satisfies Record<PublicTable, number>;
 
 export const BACKUP_PUBLIC_TABLES = (
