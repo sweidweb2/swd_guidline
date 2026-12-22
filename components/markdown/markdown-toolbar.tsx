@@ -22,6 +22,7 @@ import {
   wrapSelection,
   type MarkdownEdit,
 } from "@/lib/markdown/edit";
+import { toggleHighlight } from "@/lib/markdown/highlight";
 import { cn } from "@/lib/utils";
 
 export type MarkdownAction = {
@@ -37,7 +38,8 @@ const ACTIONS: (MarkdownAction | "divider")[] = [
     label: "Highlight",
     keys: "Ctrl+Shift+H",
     icon: HighlighterIcon,
-    edit: (v, s, e) => wrapSelection(v, s, e, "=="),
+    // Per line / cell, around formatting, merging overlaps (see the module).
+    edit: toggleHighlight,
   },
   {
     label: "Bold",
