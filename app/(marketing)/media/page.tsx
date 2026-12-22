@@ -1,9 +1,15 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRightIcon, ImagesIcon, ShapesIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  FileTextIcon,
+  ImagesIcon,
+  ShapesIcon,
+} from "lucide-react";
 
 import { IllustrationPreview } from "@/components/media/illustration-preview";
+import { FileIconTile } from "@/components/pricing-files/file-icon";
 import { publicPath } from "@/constants/routes";
 import { getMediaOverview } from "@/data/media";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
@@ -12,11 +18,11 @@ import { cn } from "@/lib/utils";
 export const metadata = buildMarketingMetadata({
   path: publicPath("media"),
   title: "Media",
-  description: "Illustrations and inspirational images.",
+  description: "Illustrations, inspirational images and documents.",
 });
 
 export default async function MediaPage() {
-  const { illustrations, images } = await getMediaOverview();
+  const { illustrations, images, documents } = await getMediaOverview();
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
@@ -25,11 +31,11 @@ export default async function MediaPage() {
           Media
         </h1>
         <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-          Visual assets to reuse in designs.
+          Visual assets and documents to reuse in projects.
         </p>
       </header>
 
-      <ul className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
         <li className="flex">
           <MediaGroupCard
             href={publicPath("media/illustrations")}
@@ -70,6 +76,31 @@ export default async function MediaPage() {
                   sizes="(min-width: 768px) 15vw, 30vw"
                   className="object-cover"
                 />
+              </div>
+            ))}
+          </MediaGroupCard>
+        </li>
+        <li className="flex">
+          <MediaGroupCard
+            href={publicPath("media/documents")}
+            title="Documents"
+            description="Files to keep at hand, by category."
+            icon={<FileTextIcon className="size-4" />}
+            count={documents.count}
+            noun={["document", "documents"]}
+          >
+            {documents.preview.map((item) => (
+              <div
+                key={item.id}
+                className="flex aspect-square min-w-0 flex-col items-center justify-center gap-2 overflow-hidden rounded-lg bg-muted/60 p-2"
+              >
+                <FileIconTile name={item.name} />
+                <span
+                  dir="auto"
+                  className="w-full truncate text-center text-[0.7rem] text-muted-foreground"
+                >
+                  {item.name}
+                </span>
               </div>
             ))}
           </MediaGroupCard>

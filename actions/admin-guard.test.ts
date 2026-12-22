@@ -24,6 +24,7 @@ const NOT_ALLOWED = {
   message: "You are not allowed to do that",
 };
 
+const documents = await import("@/actions/documents");
 const cv = await import("@/actions/cv");
 const prompts = await import("@/actions/prompts");
 const researches = await import("@/actions/researches");
@@ -40,6 +41,12 @@ beforeEach(() => {
 
 describe("server actions reject non-admins", () => {
   const cases: [string, () => Promise<unknown>][] = [
+    ["deleteDocument", () => documents.deleteDocument(ID)],
+    ["getDocumentUrl", () => documents.getDocumentUrl(ID, "open")],
+    [
+      "createDocumentUpload",
+      () => documents.createDocumentUpload({ name: "a.pdf", size: 1 }),
+    ],
     ["deleteCv", () => cv.deleteCv(ID)],
     ["deletePrompt", () => prompts.deletePrompt(ID)],
     ["deleteResearch", () => researches.deleteResearch(ID)],
@@ -65,6 +72,7 @@ describe("server actions reject non-admins", () => {
   });
 
   it("discard helpers do nothing", async () => {
+    await documents.discardDocumentUpload(`files/${ID}.pdf`);
     await pricings.discardPricingCover("covers/u/x.webp");
     await researches.discardResearchImage("researches/u/x.webp");
     expect(createClient).not.toHaveBeenCalled();

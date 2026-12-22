@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Illustration } from "@/types/illustration";
 
 export type MediaOverview = {
+  documents: { count: number; preview: { id: string; name: string }[] };
   illustrations: { count: number; preview: Illustration[] };
   images: {
     count: number;
@@ -20,7 +21,7 @@ export type MediaOverview = {
  */
 export async function getMediaOverview(): Promise<MediaOverview> {
   const supabase = await createClient();
-  const [illustrations, images] = await Promise.all([
+  const [illustrations, images, documents] = await Promise.all([
     supabase
       .from("illustrations")
       .select("id, name, svg", { count: "exact" })
@@ -31,13 +32,22 @@ export async function getMediaOverview(): Promise<MediaOverview> {
       .select("id, image_path, orientation", { count: "exact" })
       .order("created_at", { ascending: false })
       .limit(3),
+    supabase
+      .from("documents_resources")
+      .select("id, name", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .limit(3),
   ]);
 
-  const error = illustrations.error ?? images.error;
+  const error = illustrations.error ?? images.error ?? documents.error;
   if (error) throw error;
 
   const bucket = supabase.storage.from(INSPIRATION_IMAGES_BUCKET);
   return {
+    documents: {
+      count: documents.count ?? 0,
+      preview: documents.data ?? [],
+    },
     illustrations: {
       count: illustrations.count ?? 0,
       preview: illustrations.data ?? [],

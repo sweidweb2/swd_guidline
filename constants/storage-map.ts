@@ -1,3 +1,4 @@
+import { DOCUMENTS_BUCKET } from "@/constants/documents";
 import { INSPIRATION_IMAGES_BUCKET } from "@/constants/inspiration-images";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { PROJECT_IMAGES_BUCKET } from "@/constants/projects";
@@ -46,6 +47,17 @@ export const STORAGE_BUCKETS_INFO: Record<string, BucketInfo> = {
         depth: 1,
         match: /^images$/,
         purpose: "One image per inspiration (inspiration_images.image_path)",
+      },
+    ],
+  },
+  [DOCUMENTS_BUCKET]: {
+    purpose: "Private documents in the Media hub",
+    usedBy: "Media → Documents page",
+    folders: [
+      {
+        depth: 1,
+        match: /^files$/,
+        purpose: "One file per document (documents_resources.path)",
       },
     ],
   },
@@ -121,12 +133,14 @@ export function folderPurpose(
 
 /**
  * Buckets whose files are checked against a table column (see
- * storage_map_objects() in 20261215100000_storage_map.sql). Only their files
+ * storage_map_objects(), last redefined in
+ * 20261222100000_create_documents_resources.sql). Only their files
  * can be marked unused, so only they can be deleted from the Storage map.
  */
 export const STORAGE_TRACKED_BUCKETS = [
   PROJECT_IMAGES_BUCKET,
   INSPIRATION_IMAGES_BUCKET,
+  DOCUMENTS_BUCKET,
   PRICING_FILES_BUCKET,
   RESEARCH_IMAGES_BUCKET,
 ] as const;

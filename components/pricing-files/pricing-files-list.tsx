@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import {
   DownloadIcon,
   EllipsisVerticalIcon,
@@ -10,7 +10,6 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useRouter } from "nextjs-toploader/app";
-import { toast } from "sonner";
 
 import { deletePricingFile, getPricingFileUrl } from "@/actions/pricing-files";
 import { FileIconTile } from "@/components/pricing-files/file-icon";
@@ -36,6 +35,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { formatBytes } from "@/lib/format-bytes";
 import { useActionToast } from "@/hooks/use-action-toast";
+import { useFileLink } from "@/hooks/use-file-link";
 import type { PricingFile } from "@/types/pricing-file";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -44,40 +44,6 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   timeZone: "UTC",
 });
-
-/** Opens or downloads a file through a short-lived signed URL. */
-function useFileLink() {
-  const [busy, setBusy] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
-
-  function go(file: PricingFile, mode: "open" | "download") {
-    // Open the tab now (inside the click) so popup blockers allow it.
-    const tab = mode === "open" ? window.open("", "_blank") : null;
-    setBusy(`${file.id}:${mode}`);
-    startTransition(async () => {
-      const result = await getPricingFileUrl(file.id, mode);
-      setBusy(null);
-      if (result.status !== "success") {
-        tab?.close();
-        toast.error(result.message);
-        return;
-      }
-      if (tab) {
-        tab.opener = null;
-        tab.location.href = result.url;
-      } else {
-        const a = document.createElement("a");
-        a.href = result.url;
-        a.rel = "noopener";
-        document.body.append(a);
-        a.click();
-        a.remove();
-      }
-    });
-  }
-
-  return { busy, go };
-}
 
 function FileRowMenu({ file }: { file: PricingFile }) {
   const router = useRouter();
@@ -169,7 +135,7 @@ export function PricingFilesList({
   files: PricingFile[];
   editable?: boolean;
 }) {
-  const { busy, go } = useFileLink();
+  const { busy, go } = useFileLink(getPricingFileUrl);
 
   if (files.length === 0) {
     return (

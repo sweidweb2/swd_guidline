@@ -1,3 +1,4 @@
+import { DOCUMENTS_BUCKET } from "@/constants/documents";
 import { INSPIRATION_IMAGES_BUCKET } from "@/constants/inspiration-images";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { PROJECT_IMAGES_BUCKET } from "@/constants/projects";
@@ -23,6 +24,12 @@ export const IMAGE_SOURCES = [
     column: "image_path",
     bucket: INSPIRATION_IMAGES_BUCKET,
     private: false,
+  },
+  {
+    source: "public.documents_resources",
+    column: "path",
+    bucket: DOCUMENTS_BUCKET,
+    private: true,
   },
   {
     source: "public.pricings",

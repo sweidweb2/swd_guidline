@@ -29,6 +29,7 @@ const PUBLIC_TABLE_ORDER = {
   web_pricing_standards: 13,
   illustrations: 14,
   inspiration_images: 15,
+  documents_resources: 21,
   prompts: 16,
   researches: 17,
   startup_investors: 18,
@@ -71,7 +72,7 @@ export const BACKUP_FORMATS = [
     value: "images",
     label: "Files (.zip)",
     description:
-      "Every stored file: project & media images, pricing covers & files, research covers",
+      "Every stored file: project & media images, media documents, pricing covers & files, research covers",
   },
 ] as const;
 
