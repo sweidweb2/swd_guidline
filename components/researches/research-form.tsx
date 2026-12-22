@@ -492,6 +492,37 @@ export function ResearchForm({
         </div>
       </div>
 
+      {/* References: a small rich-text box for a few bullets and links. */}
+      <div className="grid gap-2">
+        <Label id={`${ids}-references-label`}>
+          References{" "}
+          <span className="font-normal text-muted-foreground">
+            (optional · paste or type links, they become clickable)
+          </span>
+        </Label>
+        <div dir={dir} className="min-w-0">
+          <Controller
+            key={editorKey}
+            control={control}
+            name="references"
+            render={({ field }) => (
+              <RichTextEditor
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                disabled={pending}
+                invalid={Boolean(errors.references)}
+                aria-labelledby={`${ids}-references-label`}
+                allowLinks
+                allowHighlight={false}
+                contentClassName="[&_.ProseMirror]:min-h-20 [&_.ProseMirror]:text-sm"
+              />
+            )}
+          />
+        </div>
+        <FieldError message={errors.references?.message} />
+      </div>
+
       {/* Content: the rich text and the markdown share one spot, switched by
           tabs. Both stay mounted (forceMount) so each keeps its value and
           stays registered while the other is shown; both are saved. */}
@@ -590,37 +621,6 @@ export function ResearchForm({
           <FieldError message={errors.markdown?.message} />
         </TabsContent>
       </Tabs>
-
-      {/* References: a small rich-text box for a few bullets and links. */}
-      <div className="grid gap-2">
-        <Label id={`${ids}-references-label`}>
-          References{" "}
-          <span className="font-normal text-muted-foreground">
-            (optional · paste or type links, they become clickable)
-          </span>
-        </Label>
-        <div dir={dir} className="min-w-0">
-          <Controller
-            key={editorKey}
-            control={control}
-            name="references"
-            render={({ field }) => (
-              <RichTextEditor
-                value={field.value}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                disabled={pending}
-                invalid={Boolean(errors.references)}
-                aria-labelledby={`${ids}-references-label`}
-                allowLinks
-                allowHighlight={false}
-                contentClassName="[&_.ProseMirror]:min-h-20 [&_.ProseMirror]:text-sm"
-              />
-            )}
-          />
-        </div>
-        <FieldError message={errors.references?.message} />
-      </div>
 
       {/* Save bar: pinned to the bottom of the screen while the form is in
           view, resting at the end of the form otherwise. */}
