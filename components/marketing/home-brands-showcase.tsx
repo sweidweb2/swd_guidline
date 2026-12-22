@@ -76,7 +76,8 @@ function BrandColumn({
     <div aria-hidden className="relative h-[26rem] w-36 shrink-0 lg:w-44">
       {brands.map((brand, index) => (
         <div
-          key={brand.name}
+          // Each brand appears twice per column.
+          key={`${brand.name}-${index}`}
           className="absolute top-1/2 left-1/2 transition-[transform,filter,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none"
           style={tileStyle(index, brands.length, tick, direction, side)}
         >
@@ -85,6 +86,11 @@ function BrandColumn({
       ))}
     </div>
   );
+}
+
+/** Each brand once (the columns repeat them). */
+function unique(brands: HomeBrand[]) {
+  return [...new Map(brands.map((b) => [b.name, b])).values()];
 }
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
@@ -165,7 +171,7 @@ export function HomeBrandsShowcase({
         aria-hidden
         className="mt-8 flex flex-wrap justify-center gap-3 md:hidden"
       >
-        {[...left, ...right].map((brand) => (
+        {unique([...left, ...right]).map((brand) => (
           <li key={brand.name}>
             <BrandTile brand={brand} className="size-12" />
           </li>

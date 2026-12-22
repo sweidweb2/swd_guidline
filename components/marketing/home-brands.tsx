@@ -2,16 +2,18 @@ import Link from "next/link";
 import { ArrowRightIcon } from "lucide-react";
 
 import { HomeBrandsShowcase } from "@/components/marketing/home-brands-showcase";
-import { HOME_BRANDS_LEFT, HOME_BRANDS_RIGHT } from "@/constants/home-brands";
+import {
+  HOME_BRANDS,
+  HOME_BRANDS_LEFT,
+  HOME_BRANDS_RIGHT,
+} from "@/constants/home-brands";
 import { publicPath } from "@/constants/routes";
 
 /**
  * Home section: "Brands I've worked with" — two animated logo columns
- * around the text (placeholder logos for now, see constants/home-brands).
+ * around the text (logos in constants/home-brands).
  */
 export function HomeBrands() {
-  const brands = [...HOME_BRANDS_LEFT, ...HOME_BRANDS_RIGHT];
-
   return (
     <section
       aria-labelledby="brands-heading"
@@ -39,7 +41,7 @@ export function HomeBrands() {
           </p>
           {/* The logos are images; screen readers get the names. */}
           <p className="sr-only">
-            Brands: {brands.map((b) => b.name).join(", ")}.
+            Brands: {HOME_BRANDS.map((b) => b.name).join(", ")}.
           </p>
           <Link
             href={publicPath("portfolio")}
