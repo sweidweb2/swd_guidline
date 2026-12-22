@@ -22,9 +22,9 @@ export default function HomePage() {
       <ProjectLifecycle />
       <HomeMindset />
       <HomeNiches />
-      <HomeBrands />
       <HomeTools />
       <HomePrinciples />
+      <HomeBrands />
       <HomeCta />
     </main>
   );
