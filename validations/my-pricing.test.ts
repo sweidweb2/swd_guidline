@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { formatAmount } from "@/constants/pricings";
-import { isOwnCoverPath, pricingFormSchema } from "@/validations/my-pricing";
+import {
+  isOwnCoverPath,
+  pricingFormSchema,
+  pricingWithProjectSchema,
+} from "@/validations/my-pricing";
 
 describe("pricingFormSchema", () => {
   it("parses amounts with commas, $ and spaces", () => {
@@ -14,6 +18,7 @@ describe("pricingFormSchema", () => {
       projectName: "Sweid Web",
       totalAmount: 2499.9,
       hourPrice: null,
+      freelanceProjectId: null,
     });
     expect(
       pricingFormSchema.parse({ projectName: "Ab", totalAmount: 0 })
@@ -90,5 +95,29 @@ describe("isOwnCoverPath", () => {
     expect(isOwnCoverPath(`covers/${U}/x/${F}.webp`, U)).toBe(false);
     expect(isOwnCoverPath(`covers/${U}/${F}.webp.exe`, U)).toBe(false);
     expect(isOwnCoverPath(null, U)).toBe(false);
+  });
+});
+
+describe("pricing project", () => {
+  const base = { projectName: "Ab", totalAmount: "100" };
+  const id = "6f1c2c1e-6a4b-4f43-9d55-3c1f3f0a9b11";
+
+  it("is optional in the base schema and must be a uuid", () => {
+    expect(pricingFormSchema.parse(base).freelanceProjectId).toBeNull();
+    expect(
+      pricingFormSchema.parse({ ...base, freelanceProjectId: "" })
+        .freelanceProjectId,
+    ).toBeNull();
+    expect(
+      pricingFormSchema.safeParse({ ...base, freelanceProjectId: "x" }).success,
+    ).toBe(false);
+  });
+
+  it("is required when creating (or keeping a connection)", () => {
+    expect(pricingWithProjectSchema.safeParse(base).success).toBe(false);
+    expect(
+      pricingWithProjectSchema.parse({ ...base, freelanceProjectId: id })
+        .freelanceProjectId,
+    ).toBe(id);
   });
 });

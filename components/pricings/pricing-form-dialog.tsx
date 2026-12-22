@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "nextjs-toploader/app";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 
 import {
   createPricing,
@@ -24,15 +25,25 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { PRICING_COVER_LIMITS } from "@/constants/pricing-covers";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { PRICING_CURRENCY, PRICING_LIMITS } from "@/constants/pricings";
+import { publicPath } from "@/constants/routes";
 import { useActionToast } from "@/hooks/use-action-toast";
 import { coverStateOf, saveWithCover } from "@/lib/storage/cover-upload";
 import type { MyPricing } from "@/types/my-pricing";
 import type { CoverState } from "@/types/cover";
+import type { FreelanceProjectOption } from "@/types/freelance-project";
 import {
   pricingFormSchema,
+  pricingWithProjectSchema,
   type PricingFormInput,
   type PricingFormValues,
 } from "@/validations/my-pricing";
@@ -45,20 +56,29 @@ function defaultsOf(pricing?: MyPricing): PricingFormInput {
       pricing?.hourPrice !== null && pricing?.hourPrice !== undefined
         ? pricing.hourPrice.toFixed(2)
         : "",
+    freelanceProjectId: pricing?.freelanceProject?.id ?? "",
   };
 }
 
-/** Create or edit a pricing (project name, amounts, optional cover). */
+/**
+ * Create or edit a pricing (its freelance project, name, amounts, optional
+ * cover). A new pricing needs a project; an older one without a project can
+ * still be saved, and connected by picking one.
+ */
 export function PricingFormDialog({
   open,
   onOpenChange,
   pricing,
+  projects,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   pricing?: MyPricing;
+  /** Freelance projects to pick from. */
+  projects: FreelanceProjectOption[];
 }) {
   const editing = Boolean(pricing);
+  const projectRequired = !pricing || pricing.freelanceProject !== null;
   const ids = useId();
   const router = useRouter();
   const { pending, run } = useActionToast();
@@ -68,11 +88,16 @@ export function PricingFormDialog({
   const [optimizing, setOptimizing] = useState(false);
   const {
     register,
+    control,
     handleSubmit,
     reset,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<PricingFormInput, unknown, PricingFormValues>({
-    resolver: zodResolver(pricingFormSchema),
+    resolver: zodResolver(
+      projectRequired ? pricingWithProjectSchema : pricingFormSchema,
+    ),
     mode: "onBlur",
     reValidateMode: "onChange",
     defaultValues: defaultsOf(pricing),
@@ -131,6 +156,93 @@ export function PricingFormDialog({
           onSubmit={handleSubmit(onSubmit)}
           noValidate
         >
+          <div className="grid gap-2">
+            <Label htmlFor={`${ids}-project`}>
+              Freelance project
+              {projectRequired ? (
+                <span aria-hidden className="text-destructive">
+                  *
+                </span>
+              ) : null}
+            </Label>
+            {projects.length === 0 ? (
+              <p className="rounded-lg border border-dashed px-3 py-2.5 text-sm text-muted-foreground">
+                No freelance projects yet.{" "}
+                <Link
+                  href={publicPath("projects")}
+                  className="font-medium text-link underline-offset-4 hover:underline"
+                >
+                  Add one on Projects
+                </Link>{" "}
+                first.
+              </p>
+            ) : (
+              <Controller
+                control={control}
+                name="freelanceProjectId"
+                render={({ field }) => (
+                  <Select
+                    value={field.value ?? ""}
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      // A new pricing starts with the project's name.
+                      if (!getValues("projectName").trim()) {
+                        const picked = projects.find((p) => p.id === value);
+                        if (picked) {
+                          setValue(
+                            "projectName",
+                            picked.name.slice(0, PRICING_LIMITS.projectNameMax),
+                            { shouldValidate: true },
+                          );
+                        }
+                      }
+                    }}
+                    disabled={pending}
+                  >
+                    <SelectTrigger
+                      id={`${ids}-project`}
+                      aria-invalid={Boolean(errors.freelanceProjectId)}
+                      aria-describedby={
+                        projectRequired ? undefined : `${ids}-project-hint`
+                      }
+                      className="h-10 w-full *:data-[slot=select-value]:min-w-0 sm:h-9"
+                      onBlur={field.onBlur}
+                    >
+                      <SelectValue placeholder="Pick a project" />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      align="start"
+                      className="max-h-80"
+                    >
+                      {projects.map((project) => (
+                        <SelectItem key={project.id} value={project.id}>
+                          <span className="truncate">
+                            {project.name}
+                            <span className="text-muted-foreground">
+                              {" "}
+                              · {project.clientName}
+                            </span>
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            )}
+            {!projectRequired ? (
+              <p
+                id={`${ids}-project-hint`}
+                className="text-xs text-amber-700 dark:text-amber-300"
+              >
+                This pricing isn&apos;t connected to a project yet. Pick one to
+                connect it.
+              </p>
+            ) : null}
+            <FieldError message={errors.freelanceProjectId?.message} />
+          </div>
+
           <div className="grid gap-2">
             <Label htmlFor={`${ids}-name`}>
               Project name
@@ -237,7 +349,11 @@ export function PricingFormDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" loading={pending} disabled={optimizing}>
+            <Button
+              type="submit"
+              loading={pending}
+              disabled={optimizing || (!editing && projects.length === 0)}
+            >
               {pending
                 ? editing
                   ? "Saving…"

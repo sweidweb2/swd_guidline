@@ -24,3 +24,10 @@ export type FreelanceProject = {
   /** Edit version (the row's updated_at, as the database wrote it). */
   updatedAt: string;
 };
+
+/** A project to pick (e.g. the pricing form's project select). */
+export type FreelanceProjectOption = {
+  id: string;
+  name: string;
+  clientName: string;
+};

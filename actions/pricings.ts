@@ -29,6 +29,7 @@ import {
   isOwnCoverPath,
   pricingFormSchema,
   pricingIdSchema,
+  pricingWithProjectSchema,
   type PricingFormInput,
 } from "@/validations/my-pricing";
 
@@ -36,6 +37,26 @@ export type PricingActionResult =
   | { status: "success"; id: string }
   | { status: "error"; message: string }
   | { status: "validation_error"; message: string };
+
+const PROJECT_REQUIRED = "Pick the project this pricing is for";
+
+/**
+ * Database errors about the pricing's project, in plain words: 23503 = the
+ * project was deleted meanwhile; 23502 = the pricings_check_freelance_project
+ * trigger (no project on a new or connected pricing).
+ */
+function saveError(error: { code?: string }): PricingActionResult {
+  if (error.code === "23503") {
+    return {
+      status: "validation_error",
+      message: "That project no longer exists. Pick another one.",
+    };
+  }
+  if (error.code === "23502") {
+    return { status: "validation_error", message: PROJECT_REQUIRED };
+  }
+  return internalError("actions.pricings", error);
+}
 
 function revalidatePricings() {
   revalidatePath(publicPath("pricings"));
@@ -81,7 +102,8 @@ export async function createPricing(
   if (!auth.ok) return auth.result;
   const { user } = auth;
 
-  const parsed = pricingFormSchema.safeParse(input);
+  // Every new pricing is for a freelance project.
+  const parsed = pricingWithProjectSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
 
   const supabase = await createClient();
@@ -98,10 +120,11 @@ export async function createPricing(
       total_amount: parsed.data.totalAmount,
       hour_price: parsed.data.hourPrice,
       cover_image: cover.path,
+      freelance_project_id: parsed.data.freelanceProjectId,
     })
     .select("id")
     .single();
-  if (error) return internalError("actions.pricings", error);
+  if (error) return saveError(error);
 
   revalidatePricings();
   return { status: "success", id: data.id };
@@ -126,12 +149,17 @@ export async function updatePricing(
   const supabase = await createClient();
   const { data: current, error: currentError } = await supabase
     .from("pricings")
-    .select("cover_image")
+    .select("cover_image, freelance_project_id")
     .eq("id", parsedId.data)
     .eq("user_id", user.id)
     .maybeSingle();
   if (currentError) return internalError("actions.pricings", currentError);
   if (!current) return { status: "error", message: "Pricing not found" };
+  // Older pricings may stay unconnected; a connected one can only move to
+  // another project.
+  if (current.freelance_project_id && !parsed.data.freelanceProjectId) {
+    return { status: "validation_error", message: PROJECT_REQUIRED };
+  }
 
   const cover = await checkCover(supabase, COVERS, user.id, coverImage);
   if (!cover.ok) return cover.result;
@@ -145,6 +173,7 @@ export async function updatePricing(
       total_amount: parsed.data.totalAmount,
       hour_price: parsed.data.hourPrice,
       cover_image: cover.path,
+      freelance_project_id: parsed.data.freelanceProjectId,
     })
     .eq("id", parsedId.data)
     .eq("user_id", user.id);
@@ -155,7 +184,7 @@ export async function updatePricing(
   )
     .select("id")
     .maybeSingle();
-  if (error) return internalError("actions.pricings", error);
+  if (error) return saveError(error);
   if (!data) return { status: "error", message: STALE_MESSAGE };
 
   // The old cover was replaced or removed: delete its file.
