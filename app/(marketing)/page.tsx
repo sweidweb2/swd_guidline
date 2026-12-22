@@ -22,8 +22,8 @@ export default function HomePage() {
       <ProjectLifecycle />
       <HomeMindset />
       <HomeNiches />
-      <HomeTools />
       <HomeBrands />
+      <HomeTools />
       <HomePrinciples />
       <HomeCta />
     </main>

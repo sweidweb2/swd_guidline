@@ -34,7 +34,7 @@ export const HOME_BRANDS: HomeBrand[] = [
   {
     name: "Münster German",
     logo: "/images/brands/munster.webp",
-    bg: "#1C1C1E",
+    bg: "#FFFFFF",
     fit: "wide",
   },
   {
@@ -48,6 +48,24 @@ export const HOME_BRANDS: HomeBrand[] = [
     logo: "/images/brands/aviora-wear.webp",
     bg: "#F5EFE6",
     fit: "wide",
+  },
+  {
+    name: "Telecel Global Services",
+    logo: "/images/brands/telecel.webp",
+    bg: "#FFFFFF",
+    fit: "icon",
+  },
+  {
+    name: "Africa Startup Initiative",
+    logo: "/images/brands/africa-startup-initiative.webp",
+    bg: "#FFFFFF",
+    fit: "icon",
+  },
+  {
+    name: "SWD Guideline",
+    logo: "/images/brands/swd-pen.webp",
+    bg: "#FFFFFF",
+    fit: "icon",
   },
 ];
 
