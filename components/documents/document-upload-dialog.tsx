@@ -226,7 +226,7 @@ export function DocumentUploadDialog({
         </DialogHeader>
         <form
           className="grid min-w-0 gap-4"
-          onSubmit={handleSubmit(onSubmit)}
+          onSubmit={(event) => void handleSubmit(onSubmit)(event)}
           noValidate
         >
           <DocumentCategoryFields
