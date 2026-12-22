@@ -12,6 +12,7 @@ export const PUBLIC_PAGE_SLUGS = [
   "prompts",
   "researches",
   "learning",
+  "projects",
   "media",
   "media/illustrations",
   "media/images",

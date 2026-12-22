@@ -32,6 +32,8 @@ const pricingFiles = await import("@/actions/pricing-files");
 const investors = await import("@/actions/startup-investors");
 const standards = await import("@/actions/standards");
 const projects = await import("@/actions/projects");
+const concepts = await import("@/actions/concepts");
+const freelance = await import("@/actions/freelance-projects");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -56,6 +58,9 @@ describe("server actions reject non-admins", () => {
     ["deleteStartupInvestor", () => investors.deleteStartupInvestor(ID)],
     ["deleteStandard", () => standards.deleteStandard(ID)],
     ["deleteProject", () => projects.deleteProject(ID)],
+    ["deleteConcept", () => concepts.deleteConcept(ID)],
+    ["moveConcept", () => concepts.moveConcept(ID, 1)],
+    ["deleteFreelanceProject", () => freelance.deleteFreelanceProject(ID)],
   ];
 
   it.each(cases)("%s", async (_name, run) => {

@@ -232,6 +232,67 @@ export type Database = {
         };
         Relationships: [];
       };
+      freelance_projects: {
+        Row: {
+          client_name: string;
+          client_number: string | null;
+          completed_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          deadline: string | null;
+          description: string | null;
+          id: string;
+          live_url: string | null;
+          name: string;
+          niche: string | null;
+          notes: string | null;
+          repo_url: string | null;
+          start_date: string;
+          status: Database["public"]["Enums"]["freelance_project_status"];
+          type: Database["public"]["Enums"]["freelance_project_type"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_name: string;
+          client_number?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deadline?: string | null;
+          description?: string | null;
+          id?: string;
+          live_url?: string | null;
+          name: string;
+          niche?: string | null;
+          notes?: string | null;
+          repo_url?: string | null;
+          start_date: string;
+          status?: Database["public"]["Enums"]["freelance_project_status"];
+          type: Database["public"]["Enums"]["freelance_project_type"];
+          updated_at?: string;
+        };
+        Update: {
+          client_name?: string;
+          client_number?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deadline?: string | null;
+          description?: string | null;
+          id?: string;
+          live_url?: string | null;
+          name?: string;
+          niche?: string | null;
+          notes?: string | null;
+          repo_url?: string | null;
+          start_date?: string;
+          status?: Database["public"]["Enums"]["freelance_project_status"];
+          type?: Database["public"]["Enums"]["freelance_project_type"];
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       illustrations: {
         Row: {
           created_at: string;
@@ -861,7 +922,22 @@ export type Database = {
           };
     };
     Enums: {
-      [_ in never]: never;
+      freelance_project_status:
+        | "lead"
+        | "in_progress"
+        | "on_hold"
+        | "completed"
+        | "cancelled";
+      freelance_project_type:
+        | "web"
+        | "mobile"
+        | "desktop"
+        | "web_mobile"
+        | "web_desktop"
+        | "desktop_mobile"
+        | "cross_platform"
+        | "api"
+        | "other";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -991,6 +1067,25 @@ export const Constants = {
     Enums: {},
   },
   public: {
-    Enums: {},
+    Enums: {
+      freelance_project_status: [
+        "lead",
+        "in_progress",
+        "on_hold",
+        "completed",
+        "cancelled",
+      ],
+      freelance_project_type: [
+        "web",
+        "mobile",
+        "desktop",
+        "web_mobile",
+        "web_desktop",
+        "desktop_mobile",
+        "cross_platform",
+        "api",
+        "other",
+      ],
+    },
   },
 } as const;
