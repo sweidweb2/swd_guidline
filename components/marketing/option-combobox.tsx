@@ -34,7 +34,7 @@ type OptionComboboxProps = {
   /** Filter mode: adds an item for `""` with this label plus a clear button. */
   allLabel?: string;
   clearLabel?: string;
-  /** Extra action-style item below the options (e.g. "Other (create new)"). */
+  /** Extra action-style item shown first, above the options (e.g. "Other (create new)"). */
   extraOption?: ComboboxOption & { icon: ReactNode };
   groupHeading?: string;
   id?: string;
@@ -136,6 +136,21 @@ export function OptionCombobox({
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
+            {extraOption ? (
+              <>
+                <CommandGroup>
+                  <CommandItem
+                    value={extraOption.label}
+                    data-checked={value === extraOption.value}
+                    onSelect={() => select(extraOption.value)}
+                  >
+                    {extraOption.icon}
+                    {extraOption.label}
+                  </CommandItem>
+                </CommandGroup>
+                {items.length > 0 ? <CommandSeparator /> : null}
+              </>
+            ) : null}
             {items.length > 0 ? (
               <CommandGroup heading={groupHeading}>
                 {items.map((option) => (
@@ -155,21 +170,6 @@ export function OptionCombobox({
                   </CommandItem>
                 ))}
               </CommandGroup>
-            ) : null}
-            {extraOption ? (
-              <>
-                <CommandSeparator />
-                <CommandGroup>
-                  <CommandItem
-                    value={extraOption.label}
-                    data-checked={value === extraOption.value}
-                    onSelect={() => select(extraOption.value)}
-                  >
-                    {extraOption.icon}
-                    {extraOption.label}
-                  </CommandItem>
-                </CommandGroup>
-              </>
             ) : null}
           </CommandList>
         </Command>
