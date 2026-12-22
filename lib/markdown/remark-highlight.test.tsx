@@ -36,6 +36,19 @@ describe("==highlight== in markdown", () => {
     expect(html("x ==== y")).not.toContain("<mark");
   });
 
+  it("needs text right inside the markers (a == b stays plain)", () => {
+    expect(html("a == b == c")).not.toContain("<mark");
+    expect(html("==**bold**==")).toContain(
+      '<mark class="md-highlight"><strong>bold</strong></mark>',
+    );
+  });
+
+  it("works across lines of one paragraph", () => {
+    expect(html("==line one\nline two==")).toContain(
+      '<mark class="md-highlight">line one\nline two</mark>',
+    );
+  });
+
   it("never lets HTML through", () => {
     expect(html("==<script>x</script>==")).not.toContain("<script>");
   });
