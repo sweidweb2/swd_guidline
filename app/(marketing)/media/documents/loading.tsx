@@ -9,9 +9,12 @@ export default function DocumentsLoading() {
       <Skeleton className="h-5 w-20" />
       <Skeleton className="mt-4 h-9 w-56" />
       <Skeleton className="mt-3 h-4 w-28" />
-      <div className="mt-8 grid gap-2">
-        {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-[4.25rem] w-full rounded-xl" />
+      <div className="mt-8 flex flex-wrap gap-3 sm:gap-4">
+        {Array.from({ length: 10 }, (_, i) => (
+          <Skeleton
+            key={i}
+            className="aspect-square w-[calc(50%-0.375rem)] rounded-xl sm:w-48"
+          />
         ))}
       </div>
     </main>

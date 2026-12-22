@@ -37,7 +37,7 @@ const DocumentEditDialog = dynamic(
   { loading: () => null },
 );
 
-/** Edit / delete menu of a document row in edit mode. */
+/** Edit / delete menu of a document card in edit mode. */
 export function DocumentActions({
   document: doc,
   categories,
@@ -59,7 +59,7 @@ export function DocumentActions({
             variant="ghost"
             size="icon"
             aria-label={`More actions for ${doc.name}`}
-            className="size-9"
+            className="size-8"
           >
             <EllipsisVerticalIcon />
           </Button>
