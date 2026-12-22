@@ -48,6 +48,7 @@ export function siteFooterLabels(): SiteFooterLabels {
         label: "Researches",
       },
       { href: publicPath("learning"), label: "Learning" },
+      { href: publicPath("projects"), label: "Projects" },
       { href: publicPath("media"), label: "Media" },
     ],
     connect: [],
