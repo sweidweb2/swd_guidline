@@ -142,7 +142,10 @@ export function FreelanceProjectFormDialog({
     if (!pending) onOpenChange(false);
   }
 
-  function onSubmit(values: FreelanceProjectValues) {
+  // Validated here; the action gets the raw form input and parses it again
+  // with the same schema.
+  function onSubmit() {
+    const values = getValues();
     run(
       () =>
         project
