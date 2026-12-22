@@ -2,12 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import {
-  CloudUploadIcon,
-  DownloadIcon,
-  ExternalLinkIcon,
-  FolderOpenIcon,
-} from "lucide-react";
+import { CloudUploadIcon, DownloadIcon, FolderOpenIcon } from "lucide-react";
 
 import { getDocumentUrl } from "@/actions/documents";
 import { DocumentActions } from "@/components/documents/document-actions";
@@ -41,7 +36,7 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-/** Documents, filterable by category. `editable` adds upload / edit / delete. */
+/** Documents as wrapping square cards, filterable by category. `editable` adds upload / edit / delete. */
 export function DocumentsBoard({
   documents,
   categories,
@@ -106,65 +101,61 @@ export function DocumentsBoard({
           )}
         </div>
       ) : (
-        <ul className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card">
+        <ul className="flex flex-wrap gap-3 sm:gap-4">
           {shown.map((doc) => {
             const opening = busy === `${doc.id}:open`;
             const downloading = busy === `${doc.id}:download`;
             return (
               <li
                 key={doc.id}
-                className="flex items-center gap-3 px-3 py-3 transition-colors hover:bg-muted/40 sm:gap-4 sm:px-4"
+                className="relative flex aspect-square w-[calc(50%-0.375rem)] flex-col rounded-xl border border-border bg-card p-3 transition-colors focus-within:border-primary/60 hover:border-primary/60 hover:bg-muted/40 sm:w-48"
               >
-                <FileIconTile name={doc.name} />
-                <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-1">
+                  <FileIconTile name={doc.name} />
+                  {/* Above the name button, which covers the whole card. */}
+                  <div className="relative z-10 -mt-1 -mr-1 flex items-center">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8"
+                      aria-label={`Download ${doc.name}`}
+                      aria-busy={downloading}
+                      disabled={downloading}
+                      onClick={() => go(doc, "download")}
+                    >
+                      {downloading ? <Spinner /> : <DownloadIcon />}
+                    </Button>
+                    {editable ? (
+                      <DocumentActions document={doc} categories={categories} />
+                    ) : null}
+                  </div>
+                </div>
+                <div className="mt-auto grid min-w-0 gap-1.5 pt-2">
                   <button
                     type="button"
                     dir="auto"
                     onClick={() => go(doc, "open")}
-                    className="block max-w-full truncate text-left text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none sm:text-base"
-                    title={doc.name}
-                  >
-                    {doc.name}
-                  </button>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
-                    <Badge variant="secondary" className="max-w-full">
-                      <span className="truncate">{doc.category}</span>
-                    </Badge>
-                    <span>
-                      {formatBytes(doc.size)} · Added{" "}
-                      {dateFormat.format(new Date(doc.createdAt))}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-0.5">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="hidden size-9 sm:inline-flex"
-                    aria-label={`Open ${doc.name}`}
                     aria-busy={opening}
                     disabled={opening}
-                    onClick={() => go(doc, "open")}
+                    title={doc.name}
+                    className="cursor-pointer text-start text-sm leading-snug font-medium text-foreground after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
                   >
-                    {opening ? <Spinner /> : <ExternalLinkIcon />}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-9"
-                    aria-label={`Download ${doc.name}`}
-                    aria-busy={downloading}
-                    disabled={downloading}
-                    onClick={() => go(doc, "download")}
-                  >
-                    {downloading ? <Spinner /> : <DownloadIcon />}
-                  </Button>
-                  {editable ? (
-                    <DocumentActions document={doc} categories={categories} />
-                  ) : null}
+                    <span className="line-clamp-2 break-words">{doc.name}</span>
+                  </button>
+                  <Badge variant="secondary" className="max-w-full">
+                    <span className="truncate">{doc.category}</span>
+                  </Badge>
+                  <p className="truncate text-[0.7rem] text-muted-foreground tabular-nums">
+                    {formatBytes(doc.size)} ·{" "}
+                    {dateFormat.format(new Date(doc.createdAt))}
+                  </p>
                 </div>
+                {opening ? (
+                  <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-card/70">
+                    <Spinner className="size-5" />
+                  </span>
+                ) : null}
               </li>
             );
           })}
