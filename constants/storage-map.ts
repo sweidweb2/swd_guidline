@@ -134,7 +134,7 @@ export function folderPurpose(
 /**
  * Buckets whose files are checked against a table column (see
  * storage_map_objects(), last redefined in
- * 20261222100000_create_documents_resources.sql). Only their files
+ * 20261222110000_create_documents_resources.sql). Only their files
  * can be marked unused, so only they can be deleted from the Storage map.
  */
 export const STORAGE_TRACKED_BUCKETS = [
