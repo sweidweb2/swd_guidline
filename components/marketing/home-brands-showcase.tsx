@@ -8,14 +8,12 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { PauseIcon, PlayIcon } from "lucide-react";
 
 import { BrandTile } from "@/components/marketing/brand-tile";
 import {
   HOME_BRANDS_INTERVAL_MS,
   type HomeBrand,
 } from "@/constants/home-brands";
-import { cn } from "@/lib/utils";
 
 /** Slot spacing and look by distance from the middle (0 = centre). */
 const STEP_PX = 70;
@@ -104,8 +102,8 @@ function subscribeReducedMotion(onChange: () => void) {
 /**
  * Two stacked logo columns around the section text (md and up). Every few
  * seconds the left column moves down one logo and the right one moves up.
- * The animation pauses while hovered, off screen, in a background tab, with
- * reduced motion, or with the pause button. Small screens get a static row.
+ * The animation pauses while hovered, off screen, in a background tab,
+ * or with reduced motion. Small screens get a static row.
  */
 export function HomeBrandsShowcase({
   left,
@@ -121,7 +119,6 @@ export function HomeBrandsShowcase({
   const [tick, setTick] = useState(0);
   const [inView, setInView] = useState(false);
   const [hovered, setHovered] = useState(false);
-  const [paused, setPaused] = useState(false);
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     () => window.matchMedia(REDUCED_MOTION).matches,
@@ -139,7 +136,7 @@ export function HomeBrandsShowcase({
     return () => observer.disconnect();
   }, []);
 
-  const running = inView && !hovered && !paused && !reducedMotion;
+  const running = inView && !hovered && !reducedMotion;
   useEffect(() => {
     if (!running) return;
     const id = window.setInterval(() => {
@@ -177,25 +174,6 @@ export function HomeBrandsShowcase({
           </li>
         ))}
       </ul>
-
-      {!reducedMotion ? (
-        <button
-          type="button"
-          onClick={() => setPaused((p) => !p)}
-          aria-pressed={paused}
-          aria-label={paused ? "Play logo animation" : "Pause logo animation"}
-          title={paused ? "Play" : "Pause"}
-          className={cn(
-            "absolute right-0 bottom-0 hidden size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none md:inline-flex",
-          )}
-        >
-          {paused ? (
-            <PlayIcon className="size-4" />
-          ) : (
-            <PauseIcon className="size-4" />
-          )}
-        </button>
-      ) : null}
     </div>
   );
 }
