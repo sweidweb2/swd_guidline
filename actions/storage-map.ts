@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { ROUTES } from "@/constants/routes";
+import { DOCUMENTS_BUCKET } from "@/constants/documents";
 import { INSPIRATION_IMAGES_BUCKET } from "@/constants/inspiration-images";
 import { PRICING_COVERS_FOLDER } from "@/constants/pricing-covers";
 import { PROJECT_IMAGES_BUCKET } from "@/constants/projects";
@@ -45,6 +46,14 @@ function findReference(
       .from("inspiration_images")
       .select("id")
       .eq("image_path", path)
+      .limit(1)
+      .maybeSingle();
+  }
+  if (bucketId === DOCUMENTS_BUCKET) {
+    return admin
+      .from("documents_resources")
+      .select("id")
+      .eq("path", path)
       .limit(1)
       .maybeSingle();
   }

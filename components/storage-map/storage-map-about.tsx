@@ -26,7 +26,7 @@ const HOW_IT_WORKS = [
   },
   {
     title: "Unused files",
-    body: "A file is unused when no row in the database points at it (projects.image_path, inspiration_images.image_path, pricing_project_files.path or pricings.cover_image). These are leftovers, for example from an upload that was cancelled.",
+    body: "A file is unused when no row in the database points at it (projects.image_path, inspiration_images.image_path, documents_resources.path, pricing_project_files.path or pricings.cover_image). These are leftovers, for example from an upload that was cancelled.",
   },
   {
     title: "Deleting",

@@ -16,6 +16,7 @@ export const PUBLIC_PAGE_SLUGS = [
   "media",
   "media/illustrations",
   "media/images",
+  "media/documents",
 ] as const;
 
 export type PublicPageSlug = (typeof PUBLIC_PAGE_SLUGS)[number];

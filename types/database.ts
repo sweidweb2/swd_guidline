@@ -192,6 +192,40 @@ export type Database = {
           },
         ];
       };
+      documents_resources: {
+        Row: {
+          category: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          name: string;
+          path: string;
+          size: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name: string;
+          path: string;
+          size: number;
+          updated_at?: string;
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name?: string;
+          path?: string;
+          size?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       cvs: {
         Row: {
           address: string | null;
