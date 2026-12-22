@@ -303,6 +303,7 @@ export function ResearchesWorkspace({
           // starts again from the first page.
           resetKey={`${active}-${q}`}
           itemLabel="researches"
+          maxColumns={4}
           items={shown.map((research) => ({
             key: research.id,
             heightRatio: estimateHeightRatio(research),
