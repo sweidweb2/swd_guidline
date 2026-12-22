@@ -1,3 +1,4 @@
+import { HomeBrands } from "@/components/marketing/home-brands";
 import { HomeCta } from "@/components/marketing/home-cta";
 import { HomeHero } from "@/components/marketing/home-hero";
 import { HomeMindset } from "@/components/marketing/home-mindset";
@@ -22,6 +23,7 @@ export default function HomePage() {
       <HomeMindset />
       <HomeNiches />
       <HomeTools />
+      <HomeBrands />
       <HomePrinciples />
       <HomeCta />
     </main>
