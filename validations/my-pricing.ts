@@ -51,7 +51,25 @@ export const pricingFormSchema = z.object({
       (n) => n === null || n <= PRICING_LIMITS.hourPriceMax,
       `Hour price must be at most ${PRICING_LIMITS.hourPriceMax.toLocaleString("en-US")}`,
     ),
+  /** The freelance project this pricing is for; "" or null → null. */
+  freelanceProjectId: z
+    .union([z.literal(""), z.uuid("Pick a project from the list")])
+    .nullish()
+    .transform((v) => v || null),
 });
+
+/**
+ * The pricing's project with a "must be set" rule: a new pricing needs one,
+ * and so does a pricing that already has one (it can be moved, not
+ * disconnected). Older pricings without a project can still be saved.
+ */
+export const pricingWithProjectSchema = pricingFormSchema.refine(
+  (v) => v.freelanceProjectId !== null,
+  {
+    path: ["freelanceProjectId"],
+    message: "Pick the project this pricing is for",
+  },
+);
 
 export const pricingIdSchema = z.uuid("Invalid pricing");
 

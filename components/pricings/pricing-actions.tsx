@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useActionToast } from "@/hooks/use-action-toast";
+import type { FreelanceProjectOption } from "@/types/freelance-project";
 import type { MyPricing } from "@/types/my-pricing";
 
 // Loaded the first time the dialog opens (keeps forms out of the page bundle).
@@ -36,7 +37,13 @@ const PricingFormDialog = dynamic(
 );
 
 /** ⋮ menu on a pricing card in edit mode: edit / delete. */
-export function PricingActions({ pricing }: { pricing: MyPricing }) {
+export function PricingActions({
+  pricing,
+  projects,
+}: {
+  pricing: MyPricing;
+  projects: FreelanceProjectOption[];
+}) {
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -86,6 +93,7 @@ export function PricingActions({ pricing }: { pricing: MyPricing }) {
           open={editOpen}
           onOpenChange={setEditOpen}
           pricing={pricing}
+          projects={projects}
         />
       ) : null}
 

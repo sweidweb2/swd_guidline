@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDownIcon, MenuIcon } from "lucide-react";
@@ -189,9 +189,37 @@ function NavDropdown({
   pathname: string;
 }) {
   const active = items.some((item) => isNavActive(pathname, item.href));
+  // Opens on hover with a mouse (and still on click / keyboard / touch).
+  // A short delay lets the pointer cross the gap to the menu.
+  const [open, setOpen] = useState(false);
+  const closeTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
+  function hoverOpen(event: PointerEvent) {
+    if (event.pointerType !== "mouse") return;
+    window.clearTimeout(closeTimer.current);
+    setOpen(true);
+  }
+
+  function hoverClose(event: PointerEvent) {
+    if (event.pointerType !== "mouse") return;
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setOpen(false), 150);
+  }
+
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
+    <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger
+        asChild
+        onPointerEnter={hoverOpen}
+        onPointerLeave={hoverClose}
+        onPointerDown={(event) => {
+          // Already open from hovering: a click keeps it open instead of
+          // toggling it shut.
+          if (event.pointerType === "mouse" && open) event.preventDefault();
+        }}
+      >
         <Button
           variant="ghost"
           size="sm"
@@ -207,6 +235,8 @@ function NavDropdown({
       <DropdownMenuContent
         align="center"
         className="min-w-44"
+        onPointerEnter={hoverOpen}
+        onPointerLeave={hoverClose}
         // After navigating, don't leave a focus ring on the trigger.
         onCloseAutoFocus={(event) => event.preventDefault()}
       >

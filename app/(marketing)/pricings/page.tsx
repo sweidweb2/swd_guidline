@@ -17,6 +17,7 @@ import {
 import { formatAmount } from "@/constants/pricings";
 import { publicPath, ROUTES } from "@/constants/routes";
 import { getSessionUserId } from "@/data/auth";
+import { getFreelanceProjectOptions } from "@/data/freelance-projects";
 import { getPricings } from "@/data/pricings";
 import { buildMarketingMetadata } from "@/lib/seo/marketing-metadata";
 import type { MyPricing } from "@/types/my-pricing";
@@ -159,14 +160,17 @@ export default async function PricingsPage() {
 
 /** Only the signed-in user's own pricings, in both Edit and Preview. */
 async function SignedIn({ userId }: { userId: string }) {
-  const pricings = await getPricings(userId);
+  const [pricings, projects] = await Promise.all([
+    getPricings(userId),
+    getFreelanceProjectOptions(),
+  ]);
   return (
     <ModeSwitch
       edit={
         <div className="mt-6">
           <PricingsHeading pricings={pricings} showStandards />
           <PricingGuideCta />
-          <PricingsEditGrid pricings={pricings} />
+          <PricingsEditGrid pricings={pricings} projects={projects} />
         </div>
       }
       preview={

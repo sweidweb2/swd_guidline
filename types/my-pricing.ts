@@ -1,3 +1,5 @@
+import type { FreelanceProjectOption } from "@/types/freelance-project";
+
 export type MyPricing = {
   id: string;
   projectName: string;
@@ -5,6 +7,8 @@ export type MyPricing = {
   totalAmount: number;
   /** Optional hourly rate, same currency. */
   hourPrice: number | null;
+  /** The freelance project it quotes; null for older, unconnected ones. */
+  freelanceProject: FreelanceProjectOption | null;
   updatedAt: string;
   /** Files attached on the details page. */
   fileCount: number;

@@ -6,6 +6,7 @@ import { PRICING_COVER_URL_TTL_SECONDS } from "@/constants/pricing-covers";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { signCoverUrls } from "@/lib/storage/covers";
 import { createClient } from "@/lib/supabase/server";
+import type { FreelanceProjectOption } from "@/types/freelance-project";
 import type { MyPricing } from "@/types/my-pricing";
 import type { PricingFile } from "@/types/pricing-file";
 
@@ -16,6 +17,14 @@ const COVER_URLS = {
   ttlSeconds: PRICING_COVER_URL_TTL_SECONDS,
   context: "data.pricings.covers",
 };
+
+function toProjectOption(
+  project: { id: string; name: string; client_name: string } | null,
+): FreelanceProjectOption | null {
+  return project
+    ? { id: project.id, name: project.name, clientName: project.client_name }
+    : null;
+}
 
 /** Covers only ever show at card size: each maps to its thumbnail's URL. */
 function signCovers(supabase: Supabase, paths: string[]) {
@@ -31,7 +40,7 @@ export async function getPricings(userId: string): Promise<MyPricing[]> {
   const { data, error } = await supabase
     .from("pricings")
     .select(
-      "id, project_name, total_amount, hour_price, updated_at, cover_image, pricing_project_files(count)",
+      "id, project_name, total_amount, hour_price, updated_at, cover_image, pricing_project_files(count), freelance_project:freelance_projects(id, name, client_name)",
     )
     .eq("user_id", userId)
     .order("created_at", { ascending: true });
@@ -49,6 +58,7 @@ export async function getPricings(userId: string): Promise<MyPricing[]> {
     // numeric may come back as a string
     totalAmount: Number(row.total_amount),
     hourPrice: row.hour_price === null ? null : Number(row.hour_price),
+    freelanceProject: toProjectOption(row.freelance_project),
     updatedAt: row.updated_at,
     fileCount: row.pricing_project_files[0]?.count ?? 0,
     coverImage: row.cover_image,
@@ -68,7 +78,7 @@ export const getPricing = cache(async function getPricing(
   const { data, error } = await supabase
     .from("pricings")
     .select(
-      "id, project_name, total_amount, hour_price, updated_at, cover_image, pricing_project_files(count)",
+      "id, project_name, total_amount, hour_price, updated_at, cover_image, pricing_project_files(count), freelance_project:freelance_projects(id, name, client_name)",
     )
     .eq("id", id)
     .eq("user_id", userId)
@@ -84,6 +94,7 @@ export const getPricing = cache(async function getPricing(
     projectName: data.project_name,
     totalAmount: Number(data.total_amount),
     hourPrice: data.hour_price === null ? null : Number(data.hour_price),
+    freelanceProject: toProjectOption(data.freelance_project),
     updatedAt: data.updated_at,
     fileCount: data.pricing_project_files[0]?.count ?? 0,
     coverImage: data.cover_image,

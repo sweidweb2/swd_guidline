@@ -415,6 +415,7 @@ export type Database = {
         Row: {
           cover_image: string | null;
           created_at: string;
+          freelance_project_id: string | null;
           hour_price: number | null;
           id: string;
           project_name: string;
@@ -426,6 +427,7 @@ export type Database = {
         Insert: {
           cover_image?: string | null;
           created_at?: string;
+          freelance_project_id?: string | null;
           hour_price?: number | null;
           id?: string;
           project_name: string;
@@ -436,6 +438,7 @@ export type Database = {
         Update: {
           cover_image?: string | null;
           created_at?: string;
+          freelance_project_id?: string | null;
           hour_price?: number | null;
           id?: string;
           project_name?: string;
@@ -443,7 +446,15 @@ export type Database = {
           updated_at?: string;
           user_id?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "pricings_freelance_project_id_fkey";
+            columns: ["freelance_project_id"];
+            isOneToOne: false;
+            referencedRelation: "freelance_projects";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       pricing_project_files: {
         Row: {

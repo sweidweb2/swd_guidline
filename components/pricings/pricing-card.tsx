@@ -102,6 +102,16 @@ export function PricingCard({
               {pricing.projectName}
             </Link>
           </h2>
+          {pricing.freelanceProject ? (
+            <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground break-words">
+              {pricing.freelanceProject.name} ·{" "}
+              {pricing.freelanceProject.clientName}
+            </p>
+          ) : actions ? (
+            <p className="mt-0.5 text-sm text-amber-700 dark:text-amber-300">
+              Not connected to a project
+            </p>
+          ) : null}
           {/* Prices start hidden on every visit; click a price or the eye. */}
           <div className="mt-1 flex items-center gap-1.5">
             <SpoilerText

@@ -30,6 +30,8 @@ const NOT_FOUND = actionError("Project not found");
 
 function revalidate() {
   revalidatePath(publicPath("projects"));
+  // Pricing cards show their project's name and client.
+  revalidatePath(publicPath("pricings"));
 }
 
 function toColumns(v: FreelanceProjectValues) {

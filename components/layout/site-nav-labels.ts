@@ -30,13 +30,18 @@ type NavLink = { slug: PublicPageSlug; label: string };
 const NAV: (NavLink | { label: string; items: NavLink[] })[] = [
   { slug: "", label: "Home" },
   { slug: "about", label: "About" },
-  { slug: "inspirations", label: "Inspirations" },
   { slug: "pricings", label: "Pricings" },
   { slug: "prompts", label: "Prompts" },
   { slug: "researches", label: "Researches" },
   { slug: "learning", label: "Learning" },
   { slug: "projects", label: "Projects" },
-  { slug: "media", label: "Media" },
+  {
+    label: "Resources",
+    items: [
+      { slug: "media", label: "Media" },
+      { slug: "inspirations", label: "Inspirations" },
+    ],
+  },
   {
     label: "My portfolio",
     items: [
