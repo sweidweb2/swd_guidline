@@ -17,8 +17,10 @@ export type MasonryItem = {
   node: ReactNode;
 };
 
-// Tailwind breakpoints: 1 column, 2 from `sm`, 3 from `lg`.
+// Tailwind breakpoints: 1 column, 2 from `sm`, 3 from `lg` (and 4 from
+// `xl` for boards that allow it).
 const QUERIES = [
+  { query: "(min-width: 1280px)", columns: 4 },
   { query: "(min-width: 1024px)", columns: 3 },
   { query: "(min-width: 640px)", columns: 2 },
 ] as const;
@@ -43,11 +45,20 @@ function getColumns() {
  */
 const getServerColumns = () => null;
 
-const LAYOUTS = [
-  { columns: 1, className: "flex sm:hidden" },
-  { columns: 2, className: "hidden sm:flex lg:hidden" },
-  { columns: 3, className: "hidden lg:flex" },
-] as const;
+/** Layouts by the most columns a board allows (3 by default, or 4). */
+const LAYOUTS = {
+  3: [
+    { columns: 1, className: "flex sm:hidden" },
+    { columns: 2, className: "hidden sm:flex lg:hidden" },
+    { columns: 3, className: "hidden lg:flex" },
+  ],
+  4: [
+    { columns: 1, className: "flex sm:hidden" },
+    { columns: 2, className: "hidden sm:flex lg:hidden" },
+    { columns: 3, className: "hidden lg:flex xl:hidden" },
+    { columns: 4, className: "hidden xl:flex" },
+  ],
+} as const;
 
 /**
  * Masonry board: each tile goes to the shortest column, so the order reads
@@ -62,12 +73,15 @@ export function Masonry({
   pageSize = MASONRY_PAGE_SIZE,
   resetKey,
   itemLabel,
+  maxColumns = 3,
 }: {
   items: MasonryItem[];
   pageSize?: number;
   resetKey?: string;
   /** Plural noun for the "Show more" button, e.g. "images". */
   itemLabel?: string;
+  /** Most columns on wide screens: 3, or 4 from `xl` for full-width pages. */
+  maxColumns?: 3 | 4;
 }) {
   const { shown, remaining, showMore } = useIncrementalList({
     total: items.length,
@@ -80,10 +94,12 @@ export function Masonry({
     getServerColumns,
   );
   const page = items.slice(0, shown);
+  const all: readonly { columns: number; className: string }[] =
+    LAYOUTS[maxColumns];
+  const columns =
+    columnCount === null ? null : Math.min(columnCount, maxColumns);
   const layouts =
-    columnCount === null
-      ? LAYOUTS
-      : LAYOUTS.filter((l) => l.columns === columnCount);
+    columns === null ? all : all.filter((l) => l.columns === columns);
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5 lg:gap-6">
@@ -92,7 +108,7 @@ export function Masonry({
           key={layout.columns}
           className={cn(
             "items-start gap-4 sm:gap-5 lg:gap-6",
-            columnCount === null ? layout.className : "flex",
+            columns === null ? layout.className : "flex",
           )}
         >
           {distributeIntoColumns(

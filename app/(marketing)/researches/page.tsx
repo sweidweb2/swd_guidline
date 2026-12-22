@@ -60,7 +60,7 @@ export default async function ResearchesPage() {
   const userId = await getSessionUserId();
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
+    <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
       {userId ? (
         <SignedIn userId={userId} />
       ) : (
