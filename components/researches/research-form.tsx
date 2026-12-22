@@ -11,6 +11,7 @@ import {
   type ComponentProps,
 } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { EyeIcon, PencilLineIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "nextjs-toploader/app";
 import {
@@ -268,6 +269,52 @@ function LanguageToggle({
   );
 }
 
+/**
+ * Write / Preview switch for the markdown, shown in the sticky save bar
+ * while the Markdown tab is open (two toggle buttons; the chosen one is
+ * pressed).
+ */
+function MarkdownViewSwitch({
+  value,
+  onChange,
+  controls,
+}: {
+  value: "write" | "preview";
+  onChange: (value: "write" | "preview") => void;
+  /** ids of the panels it shows / hides. */
+  controls: string;
+}) {
+  const options = [
+    { value: "write", label: "Write", icon: PencilLineIcon },
+    { value: "preview", label: "Preview", icon: EyeIcon },
+  ] as const;
+  return (
+    <div
+      role="group"
+      aria-label="Markdown view"
+      className="inline-flex h-10 shrink-0 items-center rounded-lg bg-muted p-[3px] sm:h-8"
+    >
+      {options.map(({ value: option, label, icon: Icon }) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={value === option}
+          aria-controls={controls}
+          onClick={() => onChange(option)}
+          className={cn(
+            "inline-flex h-full items-center gap-1.5 rounded-md px-3 text-sm font-medium text-foreground/60 transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:px-2.5",
+            value === option &&
+              "bg-background text-foreground shadow-sm dark:bg-input/30",
+          )}
+        >
+          <Icon aria-hidden className="size-4" />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Rendered markdown (only mounted while the Preview tab is open). */
 function MarkdownPreviewPane({
   control,
@@ -292,9 +339,9 @@ function MarkdownPreviewPane({
 /**
  * Full-page research form (new research, and a research's page in Edit
  * mode): a large title, category + cover side by side, a tall rich-text
- * editor with highlighting, and markdown with Write / Preview tabs. Save sits
- * in a bar pinned to the bottom of the screen; leaving with unsaved changes
- * asks first.
+ * editor with highlighting, and markdown. Save sits in a bar pinned to the
+ * bottom of the screen, which also holds the markdown's Write / Preview
+ * switch; leaving with unsaved changes asks first.
  */
 export function ResearchForm({
   research,
@@ -316,12 +363,31 @@ export function ResearchForm({
     coverStateOf(research?.imagePath, research?.imageUrl),
   );
   const [optimizing, setOptimizing] = useState(false);
-  const [tab, setTab] = useState("write");
+  const [tab, setTab] = useState<"write" | "preview">("write");
   // Open on markdown only when that's all the research has.
   const [contentTab, setContentTab] = useState(() =>
     research?.markdown?.trim() && !research.body?.trim() ? "markdown" : "text",
   );
   const markdownRef = useRef<HTMLTextAreaElement | null>(null);
+  const markdownSectionRef = useRef<HTMLDivElement | null>(null);
+
+  /**
+   * Write / Preview from the save bar. If the markdown's top is scrolled
+   * out of view, bring it back so the switch is visible.
+   */
+  function switchMarkdownView(next: "write" | "preview") {
+    setTab(next);
+    const section = markdownSectionRef.current;
+    if (section && section.getBoundingClientRect().top < 0) {
+      const reduce = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      section.scrollIntoView({
+        block: "start",
+        behavior: reduce ? "auto" : "smooth",
+      });
+    }
+  }
   const {
     register,
     control,
@@ -394,7 +460,10 @@ export function ResearchForm({
       className="flex min-w-0 flex-col gap-7"
       onSubmit={handleSubmit(onSubmit, (invalid) => {
         // A markdown error on the hidden tab: bring it into view.
-        if (invalid.markdown && !invalid.body) setContentTab("markdown");
+        if (invalid.markdown && !invalid.body) {
+          setContentTab("markdown");
+          setTab("write");
+        }
       })}
       noValidate
     >
@@ -567,9 +636,10 @@ export function ResearchForm({
         </TabsContent>
 
         <TabsContent
+          ref={markdownSectionRef}
           value="markdown"
           forceMount
-          className="grid gap-2 data-[state=inactive]:hidden"
+          className="grid scroll-mt-20 gap-2 data-[state=inactive]:hidden"
         >
           <div className="flex items-end justify-between gap-3">
             <Label htmlFor={`${ids}-markdown`}>
@@ -580,44 +650,41 @@ export function ResearchForm({
             </Label>
             <MarkdownCount control={control} />
           </div>
-          <Tabs value={tab} onValueChange={setTab}>
-            <TabsList>
-              <TabsTrigger value="write">Write</TabsTrigger>
-              <TabsTrigger value="preview">Preview</TabsTrigger>
-            </TabsList>
-            {/* forceMount keeps the textarea registered while previewing. */}
-            <TabsContent
-              value="write"
-              forceMount
-              className="data-[state=inactive]:hidden"
-            >
-              <MarkdownToolbar textareaRef={markdownRef} disabled={pending} />
-              <Textarea
-                id={`${ids}-markdown`}
-                rows={18}
-                spellCheck={false}
-                placeholder={
-                  "## Sources\n- …\n\nMark ==important== text with the highlighter."
-                }
-                aria-invalid={Boolean(errors.markdown)}
-                readOnly={pending}
-                dir={dir}
-                className="min-h-[40vh] rounded-t-none font-mono text-sm leading-relaxed"
-                {...markdownField}
-                ref={(el) => {
-                  markdownField.ref(el);
-                  markdownRef.current = el;
-                }}
-                onKeyDown={(event) => {
-                  handleMarkdownShortcut(event);
-                }}
-              />
-              <MarkdownSelectionToolbar textareaRef={markdownRef} />
-            </TabsContent>
-            <TabsContent value="preview">
+          {/* Write / Preview is switched from the save bar below, so it's
+              always in reach. The textarea stays mounted while previewing,
+              so it keeps its value and stays registered. */}
+          <div
+            id={`${ids}-markdown-write`}
+            className={cn(tab !== "write" && "hidden")}
+          >
+            <MarkdownToolbar textareaRef={markdownRef} disabled={pending} />
+            <Textarea
+              id={`${ids}-markdown`}
+              rows={18}
+              spellCheck={false}
+              placeholder={
+                "## Sources\n- …\n\nMark ==important== text with the highlighter."
+              }
+              aria-invalid={Boolean(errors.markdown)}
+              readOnly={pending}
+              dir={dir}
+              className="min-h-[40vh] rounded-t-none font-mono text-sm leading-relaxed"
+              {...markdownField}
+              ref={(el) => {
+                markdownField.ref(el);
+                markdownRef.current = el;
+              }}
+              onKeyDown={(event) => {
+                handleMarkdownShortcut(event);
+              }}
+            />
+            <MarkdownSelectionToolbar textareaRef={markdownRef} />
+          </div>
+          {tab === "preview" ? (
+            <div id={`${ids}-markdown-preview`}>
               <MarkdownPreviewPane control={control} />
-            </TabsContent>
-          </Tabs>
+            </div>
+          ) : null}
           <FieldError message={errors.markdown?.message} />
         </TabsContent>
       </Tabs>
@@ -626,9 +693,20 @@ export function ResearchForm({
           view, resting at the end of the form otherwise. */}
       <div className="sticky bottom-0 z-20 -mx-4 border-t bg-background/90 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/75 sm:-mx-6 sm:px-6">
         <div className="flex items-center justify-between gap-3">
+          {contentTab === "markdown" ? (
+            <MarkdownViewSwitch
+              value={tab}
+              onChange={switchMarkdownView}
+              controls={`${ids}-markdown-write ${ids}-markdown-preview`}
+            />
+          ) : null}
           <p
             aria-live="polite"
-            className="min-w-0 truncate text-sm text-muted-foreground"
+            className={cn(
+              "min-w-0 flex-1 truncate text-sm text-muted-foreground",
+              // On phones the switch takes this spot.
+              contentTab === "markdown" && "max-sm:sr-only",
+            )}
           >
             {pending
               ? "Saving…"
