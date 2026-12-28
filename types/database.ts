@@ -725,6 +725,40 @@ export type Database = {
         };
         Relationships: [];
       };
+      resource_concepts: {
+        Row: {
+          category: string;
+          created_at: string;
+          created_by: string | null;
+          explanation: string;
+          id: string;
+          name: string;
+          resources: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: string;
+          created_at?: string;
+          created_by?: string | null;
+          explanation: string;
+          id?: string;
+          name: string;
+          resources?: string;
+          updated_at?: string;
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          created_by?: string | null;
+          explanation?: string;
+          id?: string;
+          name?: string;
+          resources?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       scope_definition: {
         Row: {
           created_at: string;
@@ -968,11 +1002,7 @@ export type Database = {
     };
     Enums: {
       freelance_project_status:
-        | "lead"
-        | "in_progress"
-        | "on_hold"
-        | "completed"
-        | "cancelled";
+        "lead" | "in_progress" | "on_hold" | "completed" | "cancelled";
       freelance_project_type:
         | "web"
         | "mobile"

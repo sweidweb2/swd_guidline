@@ -16,6 +16,7 @@ export function DocumentCategoryFields({
   onCustomChange,
   errors,
   disabled,
+  placeholder = "e.g. Contracts",
 }: {
   /** Prefix for the field ids. */
   id: string;
@@ -26,6 +27,8 @@ export function DocumentCategoryFields({
   onCustomChange: (value: string) => void;
   errors: { categoryKey?: string; customCategory?: string };
   disabled: boolean;
+  /** Example shown in the new-category input. */
+  placeholder?: string;
 }) {
   return (
     <>
@@ -49,7 +52,7 @@ export function DocumentCategoryFields({
             dir="auto"
             autoComplete="off"
             maxLength={80}
-            placeholder="e.g. Contracts"
+            placeholder={placeholder}
             value={customValue}
             onChange={(e) => onCustomChange(e.target.value)}
             aria-invalid={Boolean(errors.customCategory)}

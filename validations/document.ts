@@ -53,12 +53,12 @@ export const documentUpdateSchema = z.object({
 export type DocumentUpdateInput = z.input<typeof documentUpdateSchema>;
 
 /** An existing category, or "Other" (then customCategory is required). */
-const categoryFields = {
+export const categoryFields = {
   categoryKey: z.string().min(1, "Pick a category"),
   customCategory: z.string().optional(),
 };
 
-function checkCustomCategory(
+export function checkCustomCategory(
   value: { categoryKey: string; customCategory?: string },
   ctx: z.RefinementCtx,
 ) {
