@@ -78,28 +78,31 @@ function ProjectView({
         </div>
       </header>
 
-      <section aria-label="Pricing">
-        <h2 className="mb-3 font-heading text-lg font-semibold text-foreground">
-          Pricing
-        </h2>
-        <ProjectPricing
-          project={{
-            id: project.id,
-            name: project.name,
-            clientName: project.clientName,
-          }}
-          pricings={pricings}
-          projects={projects}
-          editable={editable}
-        />
-      </section>
+      {/* Wide screens: pricing on the left, details fill the rest. */}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+        <section aria-label="Pricing">
+          <h2 className="mb-3 font-heading text-lg font-semibold text-foreground">
+            Pricing
+          </h2>
+          <ProjectPricing
+            project={{
+              id: project.id,
+              name: project.name,
+              clientName: project.clientName,
+            }}
+            pricings={pricings}
+            projects={projects}
+            editable={editable}
+          />
+        </section>
 
-      <section aria-label="Details" className="mt-8">
-        <h2 className="mb-3 font-heading text-lg font-semibold text-foreground">
-          Details
-        </h2>
-        <FreelanceProjectDetails project={project} />
-      </section>
+        <section aria-label="Details">
+          <h2 className="mb-3 font-heading text-lg font-semibold text-foreground">
+            Details
+          </h2>
+          <FreelanceProjectDetails project={project} />
+        </section>
+      </div>
     </div>
   );
 }
@@ -118,7 +121,7 @@ export default async function ProjectDetailsPage(
   const view = { project, pricings, projects };
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
+    <main className="flex w-full flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
       <ModeSwitch
         back={{ href: publicPath("projects"), label: "Projects" }}
         edit={<ProjectView {...view} editable />}
