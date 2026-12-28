@@ -6,9 +6,12 @@ import { PlusIcon } from "lucide-react";
 export function CreatePricingCard({
   onClick,
   disabled,
+  hint = "Add a project and its total",
 }: {
   onClick: () => void;
   disabled?: boolean;
+  /** Line under the title. */
+  hint?: string;
 }) {
   return (
     <button
@@ -104,9 +107,7 @@ export function CreatePricingCard({
           Create pricing
         </span>
         <span className="text-sm text-muted-foreground">
-          {disabled
-            ? "You've reached the pricing limit"
-            : "Add a project and its total"}
+          {disabled ? "You've reached the pricing limit" : hint}
         </span>
       </span>
     </button>

@@ -48,15 +48,21 @@ import {
   type PricingFormValues,
 } from "@/validations/my-pricing";
 
-function defaultsOf(pricing?: MyPricing): PricingFormInput {
+function defaultsOf(
+  pricing?: MyPricing,
+  project?: FreelanceProjectOption,
+): PricingFormInput {
   return {
-    projectName: pricing?.projectName ?? "",
+    projectName:
+      pricing?.projectName ??
+      project?.name.slice(0, PRICING_LIMITS.projectNameMax) ??
+      "",
     totalAmount: pricing ? pricing.totalAmount.toFixed(2) : "",
     hourPrice:
       pricing?.hourPrice !== null && pricing?.hourPrice !== undefined
         ? pricing.hourPrice.toFixed(2)
         : "",
-    freelanceProjectId: pricing?.freelanceProject?.id ?? "",
+    freelanceProjectId: pricing?.freelanceProject?.id ?? project?.id ?? "",
   };
 }
 
@@ -70,12 +76,15 @@ export function PricingFormDialog({
   onOpenChange,
   pricing,
   projects,
+  initialProject,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   pricing?: MyPricing;
   /** Freelance projects to pick from. */
   projects: FreelanceProjectOption[];
+  /** Create only: the project to start with (must be in `projects`). */
+  initialProject?: FreelanceProjectOption;
 }) {
   const editing = Boolean(pricing);
   const projectRequired = !pricing || pricing.freelanceProject !== null;
@@ -100,7 +109,7 @@ export function PricingFormDialog({
     ),
     mode: "onBlur",
     reValidateMode: "onChange",
-    defaultValues: defaultsOf(pricing),
+    defaultValues: defaultsOf(pricing, initialProject),
   });
 
   function onSubmit(values: PricingFormValues) {
@@ -121,7 +130,7 @@ export function PricingFormDialog({
         onSuccess: () => {
           onOpenChange(false);
           if (!editing) {
-            reset(defaultsOf());
+            reset(defaultsOf(undefined, initialProject));
             setCover({ kind: "none" });
           }
           router.refresh();
@@ -137,7 +146,7 @@ export function PricingFormDialog({
         if (pending) return;
         onOpenChange(next);
         if (!next) {
-          reset(defaultsOf(pricing));
+          reset(defaultsOf(pricing, initialProject));
           setCover(coverStateOf(pricing?.coverImage, pricing?.coverUrl));
         }
       }}

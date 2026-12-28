@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import Link from "next/link";
 import {
   CalendarIcon,
   ExternalLinkIcon,
@@ -14,11 +15,11 @@ import {
   TimingBadge,
   TypeBadge,
 } from "@/components/freelance-projects/project-badges";
+import { freelanceProjectPath } from "@/constants/routes";
 import { formatDate, projectTiming } from "@/lib/freelance-projects/dates";
 import type { FreelanceProject } from "@/types/freelance-project";
 
 export type FreelanceProjectCardHandlers = {
-  onOpen: (id: string) => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
 };
@@ -26,7 +27,7 @@ export type FreelanceProjectCardHandlers = {
 const ICON_BUTTON =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:size-8";
 
-/** One project: status, name (opens the preview), client, dates, links. */
+/** One project: status, name (the whole card opens its details page), client, dates, links. */
 export const FreelanceProjectCard = memo(function FreelanceProjectCard({
   project,
   today,
@@ -42,14 +43,14 @@ export const FreelanceProjectCard = memo(function FreelanceProjectCard({
   const timing = projectTiming(project, today);
 
   return (
-    <li className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs transition-shadow hover:shadow-sm">
+    <li className="relative flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs transition-[box-shadow,border-color] hover:border-foreground/20 hover:shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap gap-1.5">
           <StatusBadge status={project.status} />
           <TypeBadge type={project.type} />
         </div>
         {editable ? (
-          <div className="-mt-1.5 -mr-1.5 flex shrink-0">
+          <div className="relative z-10 -mt-1.5 -mr-1.5 flex shrink-0">
             <button
               type="button"
               onClick={() => handlers.onEdit(id)}
@@ -74,14 +75,13 @@ export const FreelanceProjectCard = memo(function FreelanceProjectCard({
 
       <div className="min-w-0">
         <h2 className="font-heading text-base leading-snug font-semibold">
-          <button
-            type="button"
-            onClick={() => handlers.onOpen(id)}
-            aria-haspopup="dialog"
-            className="rounded-sm text-left text-foreground underline-offset-4 [overflow-wrap:anywhere] hover:text-primary hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          {/* Stretched link: the whole card opens the details page. */}
+          <Link
+            href={freelanceProjectPath(id)}
+            className="rounded-sm text-foreground [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
           >
             {name}
-          </button>
+          </Link>
         </h2>
         <p className="mt-0.5 text-sm text-muted-foreground [overflow-wrap:anywhere]">
           {project.clientName}
@@ -103,7 +103,7 @@ export const FreelanceProjectCard = memo(function FreelanceProjectCard({
         </span>
         <TimingBadge timing={timing} />
         {project.repoUrl || project.liveUrl ? (
-          <span className="ml-auto flex items-center gap-0.5">
+          <span className="relative z-10 ml-auto flex items-center gap-0.5">
             {project.repoUrl ? (
               <a
                 href={project.repoUrl}

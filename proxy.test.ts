@@ -37,6 +37,7 @@ const PAGES = [
   "/portfolio",
   "/cv/abc",
   "/pricings/p1",
+  "/projects/p1",
   "/researches",
   "/dashboard",
   "/dashboard/users",
