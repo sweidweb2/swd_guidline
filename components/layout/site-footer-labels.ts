@@ -50,6 +50,7 @@ export function siteFooterLabels(): SiteFooterLabels {
       { href: publicPath("learning"), label: "Learning" },
       { href: publicPath("projects"), label: "Projects" },
       { href: publicPath("media"), label: "Media" },
+      { href: publicPath("concepts"), label: "Concepts" },
     ],
     connect: [],
     socialHeading: "Follow",

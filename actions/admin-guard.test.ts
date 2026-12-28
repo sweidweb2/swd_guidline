@@ -34,6 +34,7 @@ const investors = await import("@/actions/startup-investors");
 const standards = await import("@/actions/standards");
 const projects = await import("@/actions/projects");
 const concepts = await import("@/actions/concepts");
+const resourceConcepts = await import("@/actions/resource-concepts");
 const freelance = await import("@/actions/freelance-projects");
 
 beforeEach(() => {
@@ -67,6 +68,31 @@ describe("server actions reject non-admins", () => {
     ["deleteProject", () => projects.deleteProject(ID)],
     ["deleteConcept", () => concepts.deleteConcept(ID)],
     ["moveConcept", () => concepts.moveConcept(ID, 1)],
+    [
+      "createResourceConcept",
+      () =>
+        resourceConcepts.createResourceConcept({
+          category: "Backend",
+          name: "Caching",
+          explanation: "Keep it close.",
+          resources: "",
+        }),
+    ],
+    [
+      "updateResourceConcept",
+      () =>
+        resourceConcepts.updateResourceConcept(
+          ID,
+          {
+            category: "Backend",
+            name: "Caching",
+            explanation: "Keep it close.",
+            resources: "",
+          },
+          "2026-12-28T00:00:00+00:00",
+        ),
+    ],
+    ["deleteResourceConcept", () => resourceConcepts.deleteResourceConcept(ID)],
     ["deleteFreelanceProject", () => freelance.deleteFreelanceProject(ID)],
   ];
 
