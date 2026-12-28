@@ -34,16 +34,23 @@ function signCovers(supabase: Supabase, paths: string[]) {
 /**
  * A user's own pricings, oldest first. Filtered by owner here as well as by
  * RLS, so another person's work never shows even if a policy is widened.
+ * With `freelanceProjectId`, only the ones connected to that project.
  */
-export async function getPricings(userId: string): Promise<MyPricing[]> {
+export async function getPricings(
+  userId: string,
+  freelanceProjectId?: string,
+): Promise<MyPricing[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("pricings")
     .select(
       "id, project_name, total_amount, hour_price, updated_at, cover_image, pricing_project_files(count), freelance_project:freelance_projects(id, name, client_name)",
     )
-    .eq("user_id", userId)
-    .order("created_at", { ascending: true });
+    .eq("user_id", userId);
+  if (freelanceProjectId) {
+    query = query.eq("freelance_project_id", freelanceProjectId);
+  }
+  const { data, error } = await query.order("created_at", { ascending: true });
   if (error) throw error;
 
   const rows = data ?? [];

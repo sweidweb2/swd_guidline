@@ -41,6 +41,11 @@ export function researchPath(id: string): string {
   return `/researches/${id}`;
 }
 
+/** Details page of a freelance project (its pricing and details). */
+export function freelanceProjectPath(id: string): string {
+  return `/projects/${id}`;
+}
+
 /** Details page of a pricing (its files). */
 export function pricingPath(id: string): string {
   return `/pricings/${id}`;

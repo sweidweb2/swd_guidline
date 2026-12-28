@@ -9,7 +9,7 @@ import {
   type PricingCoverExt,
 } from "@/constants/pricing-covers";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
-import { publicPath } from "@/constants/routes";
+import { freelanceProjectPath, publicPath } from "@/constants/routes";
 import {
   internalError,
   requireAdminUser,
@@ -60,6 +60,8 @@ function saveError(error: { code?: string }): PricingActionResult {
 
 function revalidatePricings() {
   revalidatePath(publicPath("pricings"));
+  // Project details pages show their pricing.
+  revalidatePath(freelanceProjectPath("[projectId]"), "page");
 }
 
 const COVERS: CoverStore = {

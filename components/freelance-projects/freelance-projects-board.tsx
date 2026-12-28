@@ -9,7 +9,6 @@ import {
   FreelanceProjectCard,
   type FreelanceProjectCardHandlers,
 } from "@/components/freelance-projects/freelance-project-card";
-import { FreelanceProjectPreviewDialog } from "@/components/freelance-projects/freelance-project-preview-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,8 +36,8 @@ const FreelanceProjectFormDialog = dynamic(
 type FormState = { mode: "create" } | { mode: "edit"; id: string } | null;
 
 /**
- * Freelance projects as cards. A project's name opens its details; in edit
- * mode cards also have edit and delete buttons, and there is a New project
+ * Freelance projects as cards. A card opens the project's details page;
+ * in edit mode cards also have edit and delete buttons, and there is a New project
  * button.
  */
 export function FreelanceProjectsBoard({
@@ -51,14 +50,12 @@ export function FreelanceProjectsBoard({
   today: string;
   editable?: boolean;
 }) {
-  const [viewingId, setViewingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const { pending: deleting, run } = useActionToast();
 
   const handlers = useMemo<FreelanceProjectCardHandlers>(
     () => ({
-      onOpen: (id) => setViewingId(id),
       onEdit: (id) => setForm({ mode: "edit", id }),
       onDelete: (id) => setDeletingId(id),
     }),
@@ -67,7 +64,6 @@ export function FreelanceProjectsBoard({
 
   const byId = (id: string | null) =>
     id ? (projects.find((p) => p.id === id) ?? null) : null;
-  const viewing = byId(viewingId);
   const editing = form?.mode === "edit" ? byId(form.id) : null;
   const toDelete = byId(deletingId);
   const full = projects.length >= FREELANCE_PROJECT_LIMITS.maxRows;
@@ -124,23 +120,6 @@ export function FreelanceProjectsBoard({
           ))}
         </ul>
       )}
-
-      {viewing ? (
-        <FreelanceProjectPreviewDialog
-          key={viewing.id}
-          project={viewing}
-          today={today}
-          onOpenChange={(open) => !open && setViewingId(null)}
-          onEdit={
-            editable
-              ? () => {
-                  setViewingId(null);
-                  setForm({ mode: "edit", id: viewing.id });
-                }
-              : undefined
-          }
-        />
-      ) : null}
 
       {editable && (form?.mode === "create" || editing) ? (
         <FreelanceProjectFormDialog

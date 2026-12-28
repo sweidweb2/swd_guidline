@@ -10,7 +10,7 @@ import {
   STALE_MESSAGE,
   validationError,
 } from "@/actions/_shared";
-import { publicPath } from "@/constants/routes";
+import { freelanceProjectPath, publicPath } from "@/constants/routes";
 import { createClient } from "@/lib/supabase/server";
 import {
   freelanceProjectIdSchema,
@@ -30,6 +30,7 @@ const NOT_FOUND = actionError("Project not found");
 
 function revalidate() {
   revalidatePath(publicPath("projects"));
+  revalidatePath(freelanceProjectPath("[projectId]"), "page");
   // Pricing cards show their project's name and client.
   revalidatePath(publicPath("pricings"));
 }
