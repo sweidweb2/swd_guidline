@@ -39,7 +39,7 @@ export function ProjectPricing({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
         {pricings.length === 0 ? (
           <li className="flex">
             <CreatePricingCard
