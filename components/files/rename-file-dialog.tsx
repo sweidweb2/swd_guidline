@@ -5,7 +5,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "nextjs-toploader/app";
 import { useForm } from "react-hook-form";
 
-import { renamePricingFile } from "@/actions/pricing-files";
 import { FieldError } from "@/components/forms/field-error";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,19 +19,30 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PRICING_FILE_LIMITS } from "@/constants/pricing-files";
 import { useActionToast } from "@/hooks/use-action-toast";
-import type { PricingFile } from "@/types/pricing-file";
 import {
   pricingFileRenameSchema,
   type PricingFileRenameInput,
   type PricingFileRenameValues,
 } from "@/validations/pricing-file";
 
+export type FileActionResult =
+  | { status: "success" }
+  | { status: "error" | "validation_error"; message: string };
+
+export type FileRename = (
+  id: string,
+  name: string,
+) => Promise<FileActionResult>;
+
 export function RenameFileDialog({
   file,
+  rename,
   open,
   onOpenChange,
 }: {
-  file: PricingFile;
+  file: { id: string; name: string };
+  /** Server action that saves the new name. */
+  rename: FileRename;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -52,7 +62,7 @@ export function RenameFileDialog({
   });
 
   function onSubmit(values: PricingFileRenameValues) {
-    run(() => renamePricingFile(file.id, values.name), {
+    run(() => rename(file.id, values.name), {
       success: "File renamed",
       onSuccess: () => {
         onOpenChange(false);

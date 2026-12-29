@@ -591,6 +591,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      research_documents: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          path: string;
+          research_id: string;
+          size: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          path: string;
+          research_id: string;
+          size: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          path?: string;
+          research_id?: string;
+          size?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "research_documents_research_id_fkey";
+            columns: ["research_id"];
+            isOneToOne: false;
+            referencedRelation: "researches";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       researches: {
         Row: {
           body: string;
@@ -920,6 +962,10 @@ export type Database = {
       delete_project: {
         Args: { p_id: string };
         Returns: { deleted_image_path: string }[];
+      };
+      delete_research: {
+        Args: { p_id: string };
+        Returns: { deleted_image: string | null; deleted_paths: string[] }[];
       };
       hit_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number };

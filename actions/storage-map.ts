@@ -18,6 +18,7 @@ import {
   requireAdminUser,
   type ActionResult,
 } from "@/actions/_shared";
+import { RESEARCH_DOCUMENTS_BUCKET } from "@/constants/research-documents";
 import { RESEARCH_IMAGES_BUCKET } from "@/constants/researches";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -52,6 +53,14 @@ function findReference(
   if (bucketId === DOCUMENTS_BUCKET) {
     return admin
       .from("documents_resources")
+      .select("id")
+      .eq("path", path)
+      .limit(1)
+      .maybeSingle();
+  }
+  if (bucketId === RESEARCH_DOCUMENTS_BUCKET) {
+    return admin
+      .from("research_documents")
       .select("id")
       .eq("path", path)
       .limit(1)

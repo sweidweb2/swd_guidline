@@ -28,6 +28,7 @@ const documents = await import("@/actions/documents");
 const cv = await import("@/actions/cv");
 const prompts = await import("@/actions/prompts");
 const researches = await import("@/actions/researches");
+const researchDocuments = await import("@/actions/research-documents");
 const pricings = await import("@/actions/pricings");
 const pricingFiles = await import("@/actions/pricing-files");
 const investors = await import("@/actions/startup-investors");
@@ -56,6 +57,36 @@ describe("server actions reject non-admins", () => {
     [
       "createResearchImageUpload",
       () => researches.createResearchImageUpload("webp"),
+    ],
+    [
+      "createResearchDocumentUpload",
+      () =>
+        researchDocuments.createResearchDocumentUpload({
+          researchId: ID,
+          name: "a.pdf",
+          size: 1,
+        }),
+    ],
+    [
+      "createResearchDocument",
+      () =>
+        researchDocuments.createResearchDocument({
+          researchId: ID,
+          name: "a.pdf",
+          path: "x",
+        }),
+    ],
+    [
+      "renameResearchDocument",
+      () => researchDocuments.renameResearchDocument(ID, "b.pdf"),
+    ],
+    [
+      "deleteResearchDocument",
+      () => researchDocuments.deleteResearchDocument(ID),
+    ],
+    [
+      "getResearchDocumentUrl",
+      () => researchDocuments.getResearchDocumentUrl(ID, "open"),
     ],
     ["deletePricing", () => pricings.deletePricing(ID)],
     [
@@ -106,6 +137,10 @@ describe("server actions reject non-admins", () => {
     await documents.discardDocumentUpload(`files/${ID}.pdf`);
     await pricings.discardPricingCover("covers/u/x.webp");
     await researches.discardResearchImage("researches/u/x.webp");
+    await researchDocuments.discardResearchDocumentUpload({
+      researchId: ID,
+      path: `researches/${ID}/${ID}/${ID}.pdf`,
+    });
     expect(createClient).not.toHaveBeenCalled();
   });
 });

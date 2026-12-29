@@ -3,6 +3,10 @@ import { INSPIRATION_IMAGES_BUCKET } from "@/constants/inspiration-images";
 import { PRICING_FILES_BUCKET } from "@/constants/pricing-files";
 import { PROJECT_IMAGES_BUCKET } from "@/constants/projects";
 import {
+  RESEARCH_DOCUMENTS_BUCKET,
+  RESEARCH_DOCUMENTS_FOLDER,
+} from "@/constants/research-documents";
+import {
   RESEARCH_IMAGES_BUCKET,
   RESEARCH_IMAGES_FOLDER,
 } from "@/constants/researches";
@@ -113,6 +117,30 @@ export const STORAGE_BUCKETS_INFO: Record<string, BucketInfo> = {
       },
     ],
   },
+  [RESEARCH_DOCUMENTS_BUCKET]: {
+    purpose: "Private documents attached to researches",
+    usedBy: "Research details page",
+    folders: [
+      {
+        depth: 1,
+        match: new RegExp(`^${RESEARCH_DOCUMENTS_FOLDER}$`),
+        purpose:
+          "Research documents, grouped by owner (research_documents.path)",
+      },
+      {
+        depth: 2,
+        match: UUID,
+        under: RESEARCH_DOCUMENTS_FOLDER,
+        purpose: "One user's documents (folder name = user id)",
+      },
+      {
+        depth: 3,
+        match: UUID,
+        under: RESEARCH_DOCUMENTS_FOLDER,
+        purpose: "One research's documents (folder name = research id)",
+      },
+    ],
+  },
 };
 
 /** Purpose of a folder from its path segments, or null if not described. */
@@ -134,7 +162,7 @@ export function folderPurpose(
 /**
  * Buckets whose files are checked against a table column (see
  * storage_map_objects(), last redefined in
- * 20261222110000_create_documents_resources.sql). Only their files
+ * 20261229120000_create_research_documents.sql). Only their files
  * can be marked unused, so only they can be deleted from the Storage map.
  */
 export const STORAGE_TRACKED_BUCKETS = [
@@ -143,6 +171,7 @@ export const STORAGE_TRACKED_BUCKETS = [
   DOCUMENTS_BUCKET,
   PRICING_FILES_BUCKET,
   RESEARCH_IMAGES_BUCKET,
+  RESEARCH_DOCUMENTS_BUCKET,
 ] as const;
 
 export type StorageTrackedBucket = (typeof STORAGE_TRACKED_BUCKETS)[number];

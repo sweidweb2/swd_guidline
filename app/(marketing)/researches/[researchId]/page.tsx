@@ -7,15 +7,25 @@ import { ModeSwitch } from "@/components/content/mode-switch";
 import { MarkdownPreview } from "@/components/prompts/markdown-preview";
 import { ResearchCover } from "@/components/researches/research-cover";
 import { ResearchDetailActions } from "@/components/researches/research-detail-actions";
+import { ResearchDocuments } from "@/components/researches/research-documents";
 import { ResearchForm } from "@/components/researches/research-form";
 import { publicPath } from "@/constants/routes";
 import { getSessionUserId } from "@/data/auth";
+import { getResearchDocuments } from "@/data/research-documents";
 import { getResearch, getResearchCategories } from "@/data/researches";
+import { cn } from "@/lib/utils";
 import type { Research } from "@/types/research";
 import { researchIdSchema } from "@/validations/research";
 
 // Private page: never indexed.
 const PRIVATE = { robots: { index: false, follow: false } } as const;
+
+/** Content with the documents at its right (below it on small screens). */
+const WITH_SIDEBAR =
+  "grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]";
+/** Stays in view while the content scrolls; scrolls itself when taller. */
+const SIDEBAR =
+  "min-w-0 lg:sticky lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   month: "long",
@@ -58,7 +68,7 @@ function ResearchArticle({
   const dir = research.isLtr ? "ltr" : "rtl";
   const lang = research.isLtr ? undefined : "ar";
   return (
-    <article className="mx-auto w-full max-w-3xl">
+    <article className="w-full min-w-0">
       <Link
         href={publicPath("researches")}
         className="inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -102,11 +112,14 @@ function ResearchArticle({
       </header>
 
       {research.imageUrl ? (
-        <ResearchCover
-          url={research.imageUrl}
-          category={research.category}
-          className="mt-6 aspect-[16/9] rounded-xl border"
-        />
+        // The cover sits at the side the text starts from.
+        <div dir={dir}>
+          <ResearchCover
+            url={research.imageUrl}
+            category={research.category}
+            className="mt-6 aspect-[16/9] w-full max-w-4xl rounded-xl border"
+          />
+        </div>
       ) : null}
 
       {research.body ? (
@@ -158,23 +171,25 @@ export default async function ResearchPage(
   props: PageProps<"/researches/[researchId]">,
 ) {
   const { researchId } = await props.params;
-  // The form's category suggestions load alongside the research (only the
+  // The form's category suggestions and the documents load alongside the research (only the
   // category column; a signed-out visitor gets a 404 either way).
   const userId = await getSessionUserId();
-  const [found, suggestions] = await Promise.all([
+  const validId = researchIdSchema.safeParse(researchId).success;
+  const [found, suggestions, documents] = await Promise.all([
     loadResearch(researchId),
     userId ? getResearchCategories(userId) : null,
+    userId && validId ? getResearchDocuments(researchId, userId) : [],
   ]);
   if (!found || !suggestions) notFound();
   const { research } = found;
   const { categories } = suggestions;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
+    <main className="flex w-full flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:py-12">
       <ModeSwitch
         edit={
           // Edit mode: the research is shown in its inputs, edited in place.
-          <div className="mx-auto mt-6 w-full max-w-5xl">
+          <div className="mt-6 w-full">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
               <Link
                 href={publicPath("researches")}
@@ -185,21 +200,41 @@ export default async function ResearchPage(
               </Link>
               <ResearchDetailActions research={research} editable />
             </div>
-            {/* Remounts with the saved values after each save. */}
-            <ResearchForm
-              key={research.updatedAt}
-              research={research}
-              categories={categories}
-            />
+            <div className={WITH_SIDEBAR}>
+              {/* Remounts with the saved values after each save. */}
+              <ResearchForm
+                key={research.updatedAt}
+                research={research}
+                categories={categories}
+              />
+              {/* Documents save on their own, apart from the form. */}
+              <aside className={cn(SIDEBAR, "lg:top-32")}>
+                <ResearchDocuments
+                  researchId={research.id}
+                  documents={documents}
+                  editable
+                />
+              </aside>
+            </div>
           </div>
         }
         preview={
-          <ResearchArticle
-            research={research}
-            actions={
-              <ResearchDetailActions research={research} editable={false} />
-            }
-          />
+          <div className={documents.length > 0 ? WITH_SIDEBAR : undefined}>
+            <ResearchArticle
+              research={research}
+              actions={
+                <ResearchDetailActions research={research} editable={false} />
+              }
+            />
+            {documents.length > 0 ? (
+              <aside className={cn(SIDEBAR, "lg:top-20")}>
+                <ResearchDocuments
+                  researchId={research.id}
+                  documents={documents}
+                />
+              </aside>
+            ) : null}
+          </div>
         }
       />
     </main>
