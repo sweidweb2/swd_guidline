@@ -16,7 +16,7 @@ import {
 import { publicPath } from "@/constants/routes";
 import { useActionToast } from "@/hooks/use-action-toast";
 
-/** Confirm + delete a research (and its cover). */
+/** Confirm + delete a research (with its cover and documents). */
 export function ResearchDeleteDialog({
   id,
   title,
@@ -45,7 +45,8 @@ export function ResearchDeleteDialog({
             Delete “{title}”?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            This research and its cover image are removed for good.
+            This research, its cover image and its documents are removed for
+            good.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

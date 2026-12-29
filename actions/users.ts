@@ -8,6 +8,10 @@ import {
   PRICING_FILES_FOLDER,
 } from "@/constants/pricing-files";
 import {
+  RESEARCH_DOCUMENTS_BUCKET,
+  RESEARCH_DOCUMENTS_FOLDER,
+} from "@/constants/research-documents";
+import {
   RESEARCH_IMAGES_BUCKET,
   RESEARCH_IMAGES_FOLDER,
 } from "@/constants/researches";
@@ -129,6 +133,7 @@ const USER_FOLDERS = [
   { bucket: PRICING_FILES_BUCKET, folder: PRICING_FILES_FOLDER },
   { bucket: PRICING_FILES_BUCKET, folder: PRICING_COVERS_FOLDER },
   { bucket: RESEARCH_IMAGES_BUCKET, folder: RESEARCH_IMAGES_FOLDER },
+  { bucket: RESEARCH_DOCUMENTS_BUCKET, folder: RESEARCH_DOCUMENTS_FOLDER },
 ] as const;
 
 /** Every object path under `prefix` (folders are walked, pages followed). */

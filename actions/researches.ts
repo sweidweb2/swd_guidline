@@ -10,6 +10,7 @@ import {
   RESEARCH_LIMITS,
   type ResearchImageExt,
 } from "@/constants/researches";
+import { RESEARCH_DOCUMENTS_BUCKET } from "@/constants/research-documents";
 import { publicPath, researchPath } from "@/constants/routes";
 import {
   internalError,
@@ -26,6 +27,7 @@ import {
   signCoverUpload,
   type CoverStore,
 } from "@/lib/storage/covers";
+import { removeObjects } from "@/lib/storage/objects";
 import { createClient } from "@/lib/supabase/server";
 import {
   isOwnResearchImagePath,
@@ -283,23 +285,30 @@ export async function deleteResearch(
 ): Promise<ResearchActionResult> {
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.result;
-  const { user } = auth;
 
   const parsedId = researchIdSchema.safeParse(id);
   if (!parsedId.success) return NOT_FOUND;
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("researches")
-    .delete()
-    .eq("id", parsedId.data)
-    .eq("user_id", user.id)
-    .select("id, image_path")
-    .maybeSingle();
+  // One transaction (RPC): deletes the research and its documents' rows and
+  // returns every path they used, so no row disappears without its file being
+  // removed below (the owner check is inside the function).
+  const { data: rows, error } = await supabase.rpc("delete_research", {
+    p_id: parsedId.data,
+  });
   if (error) return internalError("actions.researches", error);
-  if (!data) return NOT_FOUND;
+  const deleted = rows?.[0];
+  if (!deleted) return NOT_FOUND;
 
-  if (data.image_path) await removeCover(supabase, COVERS, data.image_path);
+  if (deleted.deleted_image) {
+    await removeCover(supabase, COVERS, deleted.deleted_image);
+  }
+  await removeObjects(
+    supabase,
+    RESEARCH_DOCUMENTS_BUCKET,
+    deleted.deleted_paths ?? [],
+    "actions.researches.documents",
+  );
   revalidateResearches();
-  return { status: "success", id: data.id };
+  return { status: "success", id: parsedId.data };
 }

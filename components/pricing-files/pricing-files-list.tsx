@@ -1,40 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import {
-  DownloadIcon,
-  EllipsisVerticalIcon,
-  ExternalLinkIcon,
-  FolderOpenIcon,
-  PencilIcon,
-  Trash2Icon,
-} from "lucide-react";
-import { useRouter } from "nextjs-toploader/app";
+import { DownloadIcon, ExternalLinkIcon, FolderOpenIcon } from "lucide-react";
 
-import { deletePricingFile, getPricingFileUrl } from "@/actions/pricing-files";
+import {
+  deletePricingFile,
+  getPricingFileUrl,
+  renamePricingFile,
+} from "@/actions/pricing-files";
+import { FileRowMenu } from "@/components/files/file-row-menu";
 import { FileIconTile } from "@/components/pricing-files/file-icon";
-import { RenameFileDialog } from "@/components/pricing-files/rename-file-dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { formatBytes } from "@/lib/format-bytes";
-import { useActionToast } from "@/hooks/use-action-toast";
 import { useFileLink } from "@/hooks/use-file-link";
 import type { PricingFile } from "@/types/pricing-file";
 
@@ -44,88 +21,6 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   timeZone: "UTC",
 });
-
-function FileRowMenu({ file }: { file: PricingFile }) {
-  const router = useRouter();
-  const [renameOpen, setRenameOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const { pending, run } = useActionToast();
-
-  return (
-    <>
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={`More actions for ${file.name}`}
-            className="size-9"
-          >
-            <EllipsisVerticalIcon />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setRenameOpen(true)}>
-            <PencilIcon />
-            Rename
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() => setDeleteOpen(true)}
-          >
-            <Trash2Icon />
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <RenameFileDialog
-        key={renameOpen ? "open" : "closed"}
-        file={file}
-        open={renameOpen}
-        onOpenChange={setRenameOpen}
-      />
-
-      <AlertDialog
-        open={deleteOpen}
-        onOpenChange={(next) => !pending && setDeleteOpen(next)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="break-all">
-              Delete “{file.name}”?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              The file ({formatBytes(file.size)}) is removed from storage for
-              good.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              loading={pending}
-              onClick={(event) => {
-                event.preventDefault();
-                run(() => deletePricingFile(file.id), {
-                  success: "File deleted",
-                  onSuccess: () => {
-                    setDeleteOpen(false);
-                    router.refresh();
-                  },
-                });
-              }}
-              className="bg-destructive text-white hover:bg-destructive/90"
-            >
-              {pending ? "Deleting…" : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
-  );
-}
 
 /** A pricing's files. `editable` adds rename / delete. */
 export function PricingFilesList({
@@ -198,7 +93,13 @@ export function PricingFilesList({
             >
               {busy === `${file.id}:download` ? <Spinner /> : <DownloadIcon />}
             </Button>
-            {editable ? <FileRowMenu file={file} /> : null}
+            {editable ? (
+              <FileRowMenu
+                file={file}
+                onRename={renamePricingFile}
+                onDelete={deletePricingFile}
+              />
+            ) : null}
           </div>
         </li>
       ))}
