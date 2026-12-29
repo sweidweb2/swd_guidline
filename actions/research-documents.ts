@@ -8,7 +8,6 @@ import {
   RESEARCH_DOCUMENT_LIMITS,
   RESEARCH_DOCUMENT_TYPES,
   RESEARCH_DOCUMENT_URL_TTL_SECONDS,
-  RESEARCH_DOCUMENT_VIEW_TTL_SECONDS,
   RESEARCH_DOCUMENTS_BUCKET,
   RESEARCH_DOCUMENTS_FOLDER,
 } from "@/constants/research-documents";
@@ -257,10 +256,10 @@ export async function deleteResearchDocument(
   return { status: "success" };
 }
 
-/** Short-lived link to view, open or download (the bucket is private). */
+/** Short-lived open / download link (the bucket is private). */
 export async function getResearchDocumentUrl(
   id: string,
-  mode: "view" | "open" | "download",
+  mode: "open" | "download",
 ): Promise<{ status: "success"; url: string } | Failure> {
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.result;
@@ -282,9 +281,7 @@ export async function getResearchDocumentUrl(
     .from(RESEARCH_DOCUMENTS_BUCKET)
     .createSignedUrl(
       doc.path,
-      mode === "view"
-        ? RESEARCH_DOCUMENT_VIEW_TTL_SECONDS
-        : RESEARCH_DOCUMENT_URL_TTL_SECONDS,
+      RESEARCH_DOCUMENT_URL_TTL_SECONDS,
       mode === "download" ? { download: doc.name } : undefined,
     );
   if (signError || !data) {

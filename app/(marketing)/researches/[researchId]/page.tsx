@@ -22,7 +22,7 @@ const PRIVATE = { robots: { index: false, follow: false } } as const;
 
 /** Content with the documents at its right (below it on small screens). */
 const WITH_SIDEBAR =
-  "grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_28rem] 2xl:grid-cols-[minmax(0,1fr)_38rem]";
+  "grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]";
 /** Stays in view while the content scrolls; scrolls itself when taller. */
 const SIDEBAR =
   "min-w-0 lg:sticky lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto";

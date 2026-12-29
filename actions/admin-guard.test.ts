@@ -86,7 +86,7 @@ describe("server actions reject non-admins", () => {
     ],
     [
       "getResearchDocumentUrl",
-      () => researchDocuments.getResearchDocumentUrl(ID, "view"),
+      () => researchDocuments.getResearchDocumentUrl(ID, "open"),
     ],
     ["deletePricing", () => pricings.deletePricing(ID)],
     [

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { isViewableDocument } from "@/constants/research-documents";
 import {
   isResearchDocumentPath,
   researchDocumentUploadSchema,
@@ -41,13 +40,5 @@ describe("researchDocumentUploadSchema", () => {
     expect(passes({ size: 0 })).toBe(false);
     expect(passes({ size: 25 * 1024 * 1024 + 1 })).toBe(false);
     expect(passes({ researchId: "x" })).toBe(false);
-  });
-});
-
-describe("isViewableDocument", () => {
-  it("shows PDFs and text in the page, not Office files", () => {
-    expect(isViewableDocument("a.PDF")).toBe(true);
-    expect(isViewableDocument("a.txt")).toBe(true);
-    expect(isViewableDocument("a.docx")).toBe(false);
   });
 });
